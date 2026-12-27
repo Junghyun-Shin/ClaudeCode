@@ -226,14 +226,14 @@ test('layout tables match pipeline/common/layout.py', () => {
 });
 
 test('emitter ids are those of layout.emitter_ids()', () => {
-  assert.equal(DEVICE_IDS.length, 2 + 8 * 13 + 5 + 1 + 4);
+  assert.equal(DEVICE_IDS.length, 2 + 8 * 13 + 5 + 2 + 4); // room, LED groups, levels, sign and label, lamps
   assert.equal(new Set(DEVICE_IDS).size, DEVICE_IDS.length);
   // built from the tables parsed out of layout.py
   const py = parseLayoutPy();
   const want = ['room.key', 'room.fill'];
   for (let k = 0; k < py.N_DIGITS; k++) for (const g of py.LED_GROUPS) want.push(`led.${k}.${g}`);
   for (const n of py.LEVELS) want.push(`level.${n}`);
-  want.push('sign');
+  want.push('sign', 'label');
   for (const n of py.LAMPS) want.push(`lamp.${n}`);
   assert.deepEqual(DEVICE_IDS, want);
   // and the function itself, when Python is there
@@ -1643,7 +1643,7 @@ test('determinism: same inputs, same outputs', () => {
   const b = JSON.stringify(scriptedRun(42, 10));
   assert.equal(a, b);
   assert.notEqual(a, JSON.stringify(scriptedRun(43, 10)));
-  note(`two runs of 601 frames with 116 emitters: ${a.length} bytes of output, identical`);
+  note(`two runs of 601 frames with ${DEVICE_IDS.length} emitters: ${a.length} bytes of output, identical`);
   // the outputs at a given time do not depend on the frame rate: 100 Hz, 50 Hz and 10 Hz loops agree bit for bit
   // wherever they all have a frame (the actions fall on those common frames)
   const fine = scriptedRun(7, 10), mid = scriptedRun(7, 20), coarse = scriptedRun(7, 100);

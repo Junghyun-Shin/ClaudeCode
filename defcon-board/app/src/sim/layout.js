@@ -71,7 +71,7 @@ export function emitterIds() {
   const ids = ['room.key', 'room.fill'];
   for (let k = 0; k < N_DIGITS; k++) for (const g of LED_GROUPS) ids.push(`led.${k}.${g}`);
   for (const n of LEVELS) ids.push(`level.${n}`);
-  ids.push('sign');
+  ids.push('sign', 'label');
   for (const n of LAMPS) ids.push(`lamp.${n}`);
   return ids;
 }

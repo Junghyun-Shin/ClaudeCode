@@ -259,8 +259,10 @@ await t.test("load order classes", () => {
       loadClass({ id: "led.2.a", kind: "led" }, false),
       loadClass({ id: "lamp.power", kind: "lamp" }, true),
       loadClass({ id: "lamp.power", kind: "lamp" }, false),
+      loadClass({ id: "label", kind: "label" }, true),
+      loadClass({ id: "label" }, false),
     ],
-    [0, 0, 1, 2, 3, 4, 3, 4],
+    [0, 0, 1, 2, 3, 4, 3, 4, 0, 0],
   );
 });
 

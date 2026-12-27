@@ -47,9 +47,9 @@ const tierNames = [];
 const urlPath = (tier, file) => `/__mount/${FIXTURE_MOUNT}/${tier}/${file}`;
 /** Tiles in manifest order with their emitter. */
 const flatTiles = (man) => man.emitters.flatMap((e) => e.tiles.map((tile) => ({ emitter: e, file: tile.file, rect: tile.rect, size: tile.size, bytes: tile.bytes })));
-/** Load class of an emitter (spec section 4): room.*, sign, level.*, lit ones, the rest. */
+/** Load class of an emitter (spec section 4): room.* and label, sign, level.*, lit ones, the rest. */
 function loadClassOf(e, weights) {
-  if (e.id.startsWith("room.")) return 0;
+  if (e.id.startsWith("room.") || e.id === "label") return 0;
   if (e.id === "sign") return 1;
   if (e.id.startsWith("level.")) return 2;
   const w = weights[e.id];

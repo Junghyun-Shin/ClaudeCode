@@ -128,6 +128,14 @@ def build(plates_dir, tier):
         + (0.015 * np.exp(-d2 / (2 * 6.0 ** 2)) + 0.003 / (1 + d2 / 200.0))[..., None] * np.array([1.0, 0.25, 0.2])
     pw.add_emitter("sign", "sign", near_far(g, X, Y, f, (s[0] - 5, s[1] - 5, s[2] + 5, s[3] + 5)))
 
+    # ---- label lights: the lamps behind the four label plates of the unit ----
+    f = np.zeros((H, W), np.float32)
+    for m in range(4):
+        cx = L.UNIT_X0 + (m + 0.5) * L.MODULE_DX
+        f += box(X, Y, (cx - 7.5, -5.4, cx + 7.5, -2.4)) * (np.sin((X - cx) * 2.1) > -0.1)
+    row = (L.UNIT_X0, -7.5, L.UNIT_X1, -0.3)
+    pw.add_emitter("label", "label", near_far(g, X, Y, f[..., None] * np.array([0.30, 0.27, 0.20]), row)[:1])
+
     # ---- indicator lamps ----
     for name, (cx, cy) in L.LAMPS.items():
         d2 = (X - cx) ** 2 + (Y - cy) ** 2
@@ -144,7 +152,7 @@ def build(plates_dir, tier):
     disp = D.resolve(dict(exposure=1.0, glare=[[2.0, 0.05], [12.0, 0.03]]))
     return pw.write(synthetic=True, board=dict(px_per_unit=g["ppu"], origin_px=list(g["origin"])),
                     safe_rect=L.rect_px(g, safe), regions=regions, display=disp,
-                    defaults={"room.key": 1.0, "room.fill": 1.0, "sign": 1.0})
+                    defaults={"room.key": 1.0, "room.fill": 1.0, "sign": 1.0, "label": 1.0})
 
 
 if __name__ == "__main__":

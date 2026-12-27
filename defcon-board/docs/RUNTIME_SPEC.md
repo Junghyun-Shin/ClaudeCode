@@ -79,6 +79,8 @@ Emitter ids (see `layout.emitter_ids()`):
     level.<n>                           n = 1..5, backlight of the number panel n
     sign                                optional internal backlight of the DEFCON sign (the sign itself is
                                         painted and lit by the room; default weight 0)
+    label                               the lamps behind the four label plates of the countdown unit (kind
+                                        "label", default weight 1: lit whenever the device is on)
     lamp.days.red, lamp.days.green, lamp.days.blue, lamp.seconds.red     indicator lamps
 
 Tiles:
@@ -116,7 +118,8 @@ Tiers and loading:
 - Choose the smallest tier whose plate pixels are at least the device pixels the plate will cover (after the
   viewport fit of section 6), bounded by a memory heuristic (`navigator.deviceMemory`, GPU limits, a setting).
 - Progressive: show the smallest tier first, then upgrade in the background and swap atomically.
-- Load order inside a tier: room.*, sign, level.*, the LED groups that are currently lit, then everything else.
+- Load order inside a tier: room.* and label (the lamps behind the label plates, lit whenever the device is on),
+  sign, level.*, the LED groups that are currently lit, then everything else.
   Until an emitter's tiles are present its weight is treated as zero and the loading indicator stays visible.
 - Report progress (bytes loaded / total). Free the old tier's GPU resources after a swap.
 - Handle device loss / context loss by rebuilding from the decoded data (keep or re-fetch as memory allows).

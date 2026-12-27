@@ -303,13 +303,16 @@ export function validateManifest(obj, manifestUrl) {
 }
 
 /**
- * Load order class of an emitter (spec section 4): room.*, sign, level.*, lit emitters, everything else.
+ * Load order class of an emitter (spec section 4): room.* and the label lights, sign, level.*, lit emitters,
+ * everything else.
  * @param {{id: string, kind?: string}} emitter
  * @param {boolean} lit true when the emitter currently has a non-zero weight
  */
 export function loadClass(emitter, lit) {
   const id = emitter.id;
   if (emitter.kind === "room" || id.startsWith("room.")) return 0;
+  // the lamps behind the four label plates burn whenever the device is on: part of the first picture
+  if (emitter.kind === "label" || id === "label") return 0;
   if (emitter.kind === "sign" || id === "sign") return 1;
   if (emitter.kind === "level" || id.startsWith("level.")) return 2;
   return lit ? 3 : 4;
