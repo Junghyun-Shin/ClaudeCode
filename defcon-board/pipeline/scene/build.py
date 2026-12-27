@@ -18,6 +18,7 @@ import bpy  # noqa: I001  (bpy must be imported before bmesh)
 import bmesh
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.geometry import delaunay_2d_cdt
 
 from ..common import layout as L
 from . import glyphs
@@ -66,7 +67,22 @@ SCREWS_FACE = ((13.4, 7.17), (54.7, 8.58))
 SIGN_X0, SIGN_Y0, SIGN_X1, SIGN_Y1 = 16.6, 13.15, 49.4, 19.75
 SIGN_ZF, SIGN_ZB = -0.25, 2.3
 TRAY_Y0, TRAY_Y1 = 20.1, 24.1
+# Open frame between the sign and the number panels. Reference frame 1 shows its upper member at Y 20.25 .. 20.62,
+# its lower one at 24.05 .. 24.38 and the post in the middle at X 32.65 .. 33.17, measured on the plane Z 0; the
+# frame stands in the plane of the panel frames, where that camera sees everything 0.13 higher.
+STAND_Y0, STAND_Y1 = 20.12, 24.25
+STAND_W, STAND_POST = 0.35, (32.65, 33.15)
 PANEL_ZF, PANEL_ZB = 0.20, 3.0
+PANEL_FRAME_W = 0.45                      # frame members: 0.40 to 0.51 in reference frame 1 (fits across three joints)
+# Number panels (docs/SPEC.md, "Number panels"): a black face with the numerals sunk into it as pockets of white
+# translucent material. The face lies behind the lip of the frame. Depth of the pockets: reference frame 2, 39
+# degrees from the right, shows the unlit strokes narrower than frame 1 by 0.235 times the tangent of the view
+# angle (eight strokes, scatter 0.045).
+FACE_STEP = 0.05
+NUMERAL_DEPTH = 0.22
+# glyphs.py holds the outlines as reference frame 1 sees them on the plane Z 0.38, from 34 degrees below; the
+# rims of the pockets lie on the front of the face, nearer to that camera, hence lower by the parallax.
+NUMERAL_DROP = 0.09
 # The wall (docs/SPEC.md, "Wall"): rows of perforated sheets, each in a light rim, with a dark channel between
 # the rows and between neighbours. Clamp plates bridge the channels between the rows. The wall is not parallel
 # to the board: it recedes towards the bottom. The shadows of the unit and of the number panels on it, and the
@@ -248,6 +264,45 @@ def plate_with_holes(sc, name, rect, holes, z0, z1, mat=None):
             if j == ny - 2 or not present[i, j + 1]:
                 faces.append((vid(i, j + 1, 0), vid(i, j + 1, 1), vid(i + 1, j + 1, 1), vid(i + 1, j + 1, 0)))
     return _mesh_obj(sc, name, verts, faces, mat)
+
+
+def plate_with_pockets(sc, name, rect, polys, z0, z1, mat=None, pocket_mat=None):
+    """Plate x0,y0,x1,y1 with its front at z0 and pockets of any outline sunk into it down to z1 (`polys`: lists
+    of (x, y) in board units, which may touch or overlap). Two objects: the front face around the pockets (`name`)
+    and the walls and floors of the pockets (`name`_pockets)."""
+    x0, y0, x1, y1 = rect
+    pts, edges = [], []
+    for loop in [[(x0, y0), (x1, y0), (x1, y1), (x0, y1)]] + polys:
+        o = len(pts)
+        pts += [Vector((x, -y)) for x, y in loop]              # y up, as the viewer sees the board
+        edges += [(o + i, o + (i + 1) % len(loop)) for i in range(len(loop))]
+    pts, _, tris, _, _, _ = delaunay_2d_cdt(pts, edges, [], 0, 1e-6)
+
+    def inside(p, loop):
+        hit = False
+        for (ax, ay), (bx, by) in zip(loop, loop[1:] + loop[:1]):
+            if (ay > p[1]) != (by > p[1]) and p[0] < ax + (p[1] - ay) * (bx - ax) / (by - ay):
+                hit = not hit
+        return hit
+    n = len(pts)
+    front, pockets, sides = [], [], set()
+    for tri in tris:
+        a, b, c = (pts[i] for i in tri)
+        if (b - a).cross(c - a) < 0:
+            tri = tri[::-1]                                    # counter-clockwise: the normal points to the viewer
+        centre = ((a.x + b.x + c.x) / 3, -(a.y + b.y + c.y) / 3)
+        if any(inside(centre, loop) for loop in polys):
+            pockets.append(tuple(i + n for i in tri))          # floor
+        else:
+            front.append(tuple(tri))
+            sides |= {(tri[i], tri[(i + 1) % 3]) for i in range(3)}
+    for a, b in sides:
+        on_rim = any(abs(pts[a][k] - v) < 1e-6 and abs(pts[b][k] - v) < 1e-6
+                     for k, v in ((0, x0), (0, x1), (1, -y0), (1, -y1)))
+        if (b, a) not in sides and not on_rim:                 # an edge of a pocket: its wall faces into the pocket
+            pockets.append((a, a + n, b + n, b))
+    _mesh_obj(sc, name, [(p.x, -p.y, z0) for p in pts], front, mat)
+    _mesh_obj(sc, name + "_pockets", [(p.x, -p.y, z) for z in (z0, z1) for p in pts], pockets, pocket_mat)
 
 
 def frame(sc, name, rect, w, z0, z1, mat=None):
@@ -745,32 +800,19 @@ def mat_lens(name, color, strength, on_color):
     return t.surface(t.add_shader(p.outputs[0], t.emission(t.rgb(on_color), t.math("MULTIPLY", prof, strength))))
 
 
-def mat_panel_face(name, mask_path, numeral_refl, numeral_trans):
-    """Glossy black acrylic face with a translucent white numeral."""
-    t = NT(name)
-    m = t.image(mask_path).outputs["Color"]
-    n = t.noise(6.0, detail=2.0, distortion=0.3)
-    wav = t.bump(n, strength=0.05, distance=0.003)
-    smear = t.noise(18.0, detail=5.0, rough=0.75, stretch=(1, 1, 0.25))
-    white = t.mix_shader(0.5, t.diffuse(numeral_refl), t.translucent(numeral_trans))
-    body = t.mix_shader(m, t.diffuse(c709(0.030, 0.034, 0.030)), white)
-    # Wiping marks only just broaden the mirror image: reference frame 1 looks at these faces 6 degrees off the
-    # mirror direction of the key lamps and shows no veil at all on them.
-    rough = t.math("ADD", 0.030, t.math("MULTIPLY", t.ramp(smear, 0.45, 0.8), 0.020))
-    sh = t.mix_shader(t.fresnel(1.49, wav), body, t.glossy((1, 1, 1, 1), rough, wav))
-    return t.surface(sh)
-
-
 def mat_sign_face(name, mask_path, mottle_path):
+    """Face of the sign: a red coat with the letters left open, on a pale translucent sheet. The mottle map says
+    how far the red has thinned towards the sheet."""
     t = NT(name)
     m = t.image(mask_path).outputs["Color"]
-    mo = t.image(mottle_path).outputs["Color"]
+    thin = t.image(mottle_path).outputs["Color"]
     fine = t.noise(350.0, detail=3.0)
-    blot = t.ramp(mo, 0.28, 0.88)
-    red_t = t.mix_rgb(blot, t.rgb(c709(0.62, 0.030, 0.022)), t.rgb(c709(0.80, 0.16, 0.12)))
-    red_r = t.mix_rgb(blot, t.rgb(c709(0.56, 0.038, 0.024)), t.rgb(c709(0.65, 0.11, 0.077)))
-    wht_t = t.mix_rgb(t.math("MULTIPLY", blot, 0.25), t.rgb(c709(0.80, 0.74, 0.64)), t.rgb(c709(0.62, 0.57, 0.50)))
-    wht_r = t.mix_rgb(t.math("MULTIPLY", blot, 0.30), t.rgb(c709(0.76, 0.64, 0.50)), t.rgb(c709(0.60, 0.50, 0.40)))
+    wht_t, wht_r = t.rgb(c709(0.80, 0.74, 0.64)), t.rgb(c709(0.76, 0.64, 0.50))
+    red_t = t.mix_rgb(thin, t.rgb(c709(0.60, 0.030, 0.022)), wht_t)
+    red_r = t.mix_rgb(thin, t.rgb(c709(0.55, 0.038, 0.024)), wht_r)
+    # the blotches run on across the letters, as a slight dulling (reference frame 1)
+    wht_t = t.mix_rgb(thin, wht_t, t.rgb(c709(0.62, 0.57, 0.50)))
+    wht_r = t.mix_rgb(thin, wht_r, t.rgb(c709(0.60, 0.50, 0.40)))
     red = t.mix_shader(0.15, t.diffuse(red_r), t.translucent(red_t))
     wht = t.mix_shader(0.15, t.diffuse(wht_r), t.translucent(wht_t))
     body = t.mix_shader(m, red, wht)
@@ -946,44 +988,47 @@ def build_sign(sc, M, cfg):
     # light box
     t = 0.1
     zf = SIGN_ZF + 0.35
-    box(sc, "sign_box_top", x0, x1, y0, y0 + t, zf, SIGN_ZB, M["olive_dark"])
-    box(sc, "sign_box_bot", x0, x1, y1 - t, y1, zf, SIGN_ZB, M["olive_dark"])
-    box(sc, "sign_box_l", x0, x0 + t, y0, y1, zf, SIGN_ZB, M["olive_dark"])
-    box(sc, "sign_box_r", x1 - t, x1, y0, y1, zf, SIGN_ZB, M["olive_dark"])
-    box(sc, "sign_box_back", x0, x1, y0, y1, SIGN_ZB - t, SIGN_ZB, M["olive_dark"])
+    box(sc, "sign_box_top", x0, x1, y0, y0 + t, zf, SIGN_ZB, M["box_dark"])
+    box(sc, "sign_box_bot", x0, x1, y1 - t, y1, zf, SIGN_ZB, M["box_dark"])
+    box(sc, "sign_box_l", x0, x0 + t, y0, y1, zf, SIGN_ZB, M["box_dark"])
+    box(sc, "sign_box_r", x1 - t, x1, y0, y1, zf, SIGN_ZB, M["box_dark"])
+    box(sc, "sign_box_back", x0, x1, y0, y1, SIGN_ZB - t, SIGN_ZB, M["box_dark"])
     open_box(sc, "sign_box_liner", x0 + t + 0.01, x1 - t - 0.01, y0 + t + 0.01, y1 - t - 0.01, SIGN_ZF + 0.21,
              SIGN_ZB - t - 0.01, M["lightbox"])
     parts = [cylinder_x(yy, 1.35, x0 + 1.6, x1 - 1.6, 0.33) for yy in (y0 + 2.0, y1 - 2.0)]
     ob = merged(sc, "sign_tubes", parts, M["emit_sign"])
     ob.lightgroup = emitter_group("sign")
-    # tray frame below the sign
-    ty0, ty1 = TRAY_Y0, TRAY_Y1
-    plate_with_holes(sc, "tray_frame", (x0, ty0, x1, ty1),
-                     [(x0 + 0.4, ty0 + 0.4, 32.8, ty1 - 0.4), (33.3, ty0 + 0.4, x1 - 0.4, ty1 - 0.4)],
-                     SIGN_ZF + 0.25, SIGN_ZF + 0.55, M["olive_dark"])
-    for nm, a, b in (("l", x0 + 0.4, 32.8), ("r", 33.3, x1 - 0.4)):
-        open_box(sc, f"tray_{nm}", a, b, ty0 + 0.4, ty1 - 0.4, SIGN_ZF + 0.55, 2.6, M["tray_dark"])
+    # open frame between the sign and the number panels, in the paint of the panel frames; the wall shows
+    # through its two bays
+    fw = STAND_W
+    plate_with_holes(sc, "sign_stand", (x0, STAND_Y0, x1, STAND_Y1),
+                     [(x0 + fw, STAND_Y0 + fw, STAND_POST[0], STAND_Y1 - fw),
+                      (STAND_POST[1], STAND_Y0 + fw, x1 - fw, STAND_Y1 - fw)],
+                     PANEL_ZF, PANEL_ZF + 0.4, M["olive"])
 
 
 BULB_DX, BULB_DY = (-3.7, 0.0, 3.7), (-3.9, 0.0, 3.9)     # nine lamps behind each numeral, 2 P behind the face
 
 
 def build_panels(sc, M, cfg):
-    w = 0.45
+    w = PANEL_FRAME_W
     for i, n in enumerate(L.LEVELS):
         x0, y0, x1, y1 = L.panel_rect(i)
         frame(sc, f"panel_frame_{n}", (x0, y0, x1, y1), w, PANEL_ZF, PANEL_ZF + 0.4, M["olive"])
-        quad(sc, f"panel_face_{n}", x0 + w - 0.05, x1 - w + 0.05, y0 + w - 0.05, y1 - w + 0.05, PANEL_ZF + 0.18,
-             M[f"panel_face_{n}"], uvs=planar_uv(x0, y0, x1, y1))
+        zp = PANEL_ZF + FACE_STEP
+        inner = (x0 + w - 0.05, y0 + w - 0.05, x1 - w + 0.05, y1 - w + 0.05)
+        cuts = [[(x0 + px, y0 + py + NUMERAL_DROP) for px, py in poly] for poly in glyphs.GLYPHS[n]]
+        plate_with_pockets(sc, f"panel_face_{n}", inner, cuts, zp, zp + NUMERAL_DEPTH, M["panel_face"],
+                           M["panel_numeral"])
         t = 0.1
         zf = PANEL_ZF + 0.4
-        box(sc, f"panel_top_{n}", x0, x1, y0, y0 + t, zf, PANEL_ZB, M["olive_dark"])
-        box(sc, f"panel_bot_{n}", x0, x1, y1 - t, y1, zf, PANEL_ZB, M["olive_dark"])
-        box(sc, f"panel_l_{n}", x0, x0 + t, y0, y1, zf, PANEL_ZB, M["olive_dark"])
-        box(sc, f"panel_r_{n}", x1 - t, x1, y0, y1, zf, PANEL_ZB, M["olive_dark"])
-        box(sc, f"panel_back_{n}", x0, x1, y0, y1, PANEL_ZB - t, PANEL_ZB, M["olive_dark"])
+        box(sc, f"panel_top_{n}", x0, x1, y0, y0 + t, zf, PANEL_ZB, M["box_dark"])
+        box(sc, f"panel_bot_{n}", x0, x1, y1 - t, y1, zf, PANEL_ZB, M["box_dark"])
+        box(sc, f"panel_l_{n}", x0, x0 + t, y0, y1, zf, PANEL_ZB, M["box_dark"])
+        box(sc, f"panel_r_{n}", x1 - t, x1, y0, y1, zf, PANEL_ZB, M["box_dark"])
+        box(sc, f"panel_back_{n}", x0, x1, y0, y1, PANEL_ZB - t, PANEL_ZB, M["box_dark"])
         open_box(sc, f"panel_liner_{n}", x0 + t + 0.01, x1 - t - 0.01, y0 + t + 0.01, y1 - t - 0.01,
-                 PANEL_ZF + 0.26, PANEL_ZB - t - 0.01, M["lightbox"])
+                 zp + NUMERAL_DEPTH + 0.04, PANEL_ZB - t - 0.01, M["lightbox"])
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
         eid = f"level.{n}"
         # Four lamps behind the face. They are emitting meshes, not point lights: with light linking in the
@@ -993,6 +1038,11 @@ def build_panels(sc, M, cfg):
                  for dx in BULB_DX for dy in BULB_DY]
         ob = merged(sc, f"bulbs_{n}", parts, M[f"emit_{eid}"], smooth=True)
         ob.lightgroup = emitter_group(eid)
+        if i:
+            # The joint to the left neighbour: a strip in the paint of the frames, set back between them. The key
+            # lamp is shuttered to the panels, so the strip has only the light of the room.
+            box(sc, f"panel_joint_{n}", x0 - (L.PANEL_PITCH - L.PANEL_W), x0, y0, y1, PANEL_ZF + 0.15,
+                PANEL_ZF + 0.4, M["olive"])
 
 
 def build_supports(sc, M, cfg):
@@ -1492,12 +1542,11 @@ def build_scene(**kw):
         for g in L.LED_GROUPS:
             eid = f"led.{k}.{g}"
             M[f"emit_{eid}"] = mat_led(f"led_{k}_{g}", vals[eid], cfg["led_color"], base=c709(*cfg["led_body"]))
-    M["olive"] = mat_paint("olive", c709(0.045, 0.072, 0.045), rough=0.5, var=0.2, wear=0.10, wear_scale=50.0,
-                           chips=0.5, seed=9, dust=0.5)
-    M["olive_dark"] = mat_paint("olive_dark", c709(0.024, 0.036, 0.022), rough=0.6, var=0.15, seed=10)
-    M["olive_sign"] = mat_paint("olive_sign", c709(0.030, 0.027, 0.023), rough=0.5, var=0.2, wear=0.10, wear_scale=50.0,
-                                chips=0.5, seed=15, dust=0.3)
-    M["tray_dark"] = mat_plain("tray_dark", c709(0.11, 0.11, 0.105), rough=0.7)
+    M["olive"] = mat_paint("olive", c709(0.045, 0.072, 0.045), rough=0.5, var=0.2, seed=9, dust=0.5)
+    # Sides of the sign box and of the panel boxes. Reference frame 1 sees their undersides in the light of the
+    # room only, as a dark blue, sRGB about (12, 20, 28): in that cool light a neutral dark paint. Satin.
+    M["box_dark"] = mat_paint("box_dark", c709(0.052, 0.060, 0.060), rough=0.35, var=0.15, seed=10)
+    M["olive_sign"] = mat_paint("olive_sign", c709(0.030, 0.027, 0.023), rough=0.5, var=0.2, seed=15, dust=0.3)
     M["lightbox"] = mat_plain("lightbox", c709(0.82, 0.82, 0.80), rough=0.7)
     M["sign_face"] = mat_sign_face("sign_face", tex["sign_mask"], tex["sign_mottle"])
     t = NT("emit_sign")
@@ -1506,8 +1555,10 @@ def build_scene(**kw):
         t = NT(f"emit_level_{n}")
         M[f"emit_level.{n}"] = t.surface(t.add_shader(
             t.diffuse(c709(0.82, 0.82, 0.80), 0.7), t.emission(t.rgb((*cfg["level_color"], 1.0)), vals[f"level.{n}"])))
-        M[f"panel_face_{n}"] = mat_panel_face(f"panel_face_{n}", tex[f"numeral_{n}"], c709(0.175, 0.26, 0.32),
-                                              c709(0.63, 0.774, 0.90))
+    M["panel_face"] = mat_plain("panel_face", c709(0.0257, 0.0295, 0.0257), rough=0.9, spec=0.15)
+    t = NT("panel_numeral")
+    M["panel_numeral"] = t.surface(t.mix_shader(0.65, t.diffuse(c709(0.146, 0.271, 0.360)),
+                                                t.translucent(c709(0.660, 0.803, 0.907))))
     # Wall paints. Reference frame 1 looks at the wall within 5 to 10 degrees of the mirror direction of the key
     # lamps and from below, where the room is bright, so the sheen of a paint shows in the pool of the wall
     # light and not where only the room lights the wall. There the clamp plates and the tubes are as dark as the
