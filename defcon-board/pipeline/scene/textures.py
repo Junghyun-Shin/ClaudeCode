@@ -7,18 +7,23 @@ import os
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+from scipy import ndimage as ndi
 
 from . import glyphs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONTS = os.path.join(os.path.dirname(HERE), "assets", "fonts")
-LABEL_FONT = os.path.join(FONTS, "SairaCondensed-800.ttf")
+LABEL_FONT = os.path.join(FONTS, "SairaCondensed-500.ttf")
 SIGN_FONT = "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf"
 SMALL_FONT = os.path.join(FONTS, "BarlowCondensed-700.ttf")
 
-LABEL_PLATE = (17.1, 4.35)            # plate size
-LABEL_CAP = (0.5, 3.8)                # cap top / bottom inside the plate (y down)
-LABEL_WIDTH = {"DAYS": 8.7, "HOURS": 11.6, "MINUTES": 16.4, "SECONDS": 16.1}
+LABEL_PLATE = (17.1, 4.3)             # plate size
+LABEL_CAP_H = 3.3                     # cap height
+LABEL_BAR_GROW = 0.09                 # the film's letters are monoline: its bars are this much thicker than the font's
+# Per word, from both reference frames rectified onto the plate: width of the ink box, offset of its centre
+# from the centre of the plate, cap top below the top edge of the plate. MINUTES sits higher than the others.
+LABEL_WORDS = {"DAYS": (8.5, -0.10, 0.50), "HOURS": (10.3, 0.18, 0.50), "MINUTES": (16.2, -0.04, 0.28),
+               "SECONDS": (15.8, -0.08, 0.50)}
 SIGN_OUTER = (32.8, 6.6)
 SIGN_CAP = (1.0, 5.6)                 # cap top / bottom inside the outer rect
 SIGN_TEXT_X = (2.6, 30.2)             # text left / right inside the outer rect
@@ -64,14 +69,16 @@ def _resize(a, w, h):
 def label_mask(word, ppu=128):
     pw, ph = LABEL_PLATE
     W, H = int(round(pw * ppu)), int(round(ph * ppu))
-    cap_px = (LABEL_CAP[1] - LABEL_CAP[0]) * ppu
-    a, m = _text_image(word, LABEL_FONT, cap_px * 2)          # 2x supersample
-    tw = LABEL_WIDTH[word] * ppu
+    width, dx, top = LABEL_WORDS[word]
+    cap_px = (LABEL_CAP_H - LABEL_BAR_GROW) * ppu
+    a, m = _text_image(word, LABEL_FONT, cap_px * 2)  # 2x supersample
+    a = ndi.maximum_filter1d(a, size=int(round(LABEL_BAR_GROW * ppu * 2)) | 1, axis=0)
+    tw = width * ppu
     natural = a.shape[1] / 2.0
     a = _resize(a, tw, a.shape[0] / 2.0)
     out = np.zeros((H, W), np.float32)
-    x0 = int(round((W - a.shape[1]) / 2))
-    y0 = int(round(LABEL_CAP[0] * ppu - m / 2.0))
+    x0 = int(round((W - a.shape[1]) / 2 + dx * ppu))
+    y0 = int(round((top + LABEL_BAR_GROW / 2) * ppu - m / 2.0))
     out[y0:y0 + a.shape[0], x0:x0 + a.shape[1]] = a
     return out, tw / natural
 
@@ -102,14 +109,14 @@ def numeral_mask(n, ppu=128, ss=4):
 
 
 def nameplate_mask(ppu=256):
-    """Small two-line maker's plate (generic wording). 3.4 x 0.6 units."""
-    W, H = int(round(3.4 * ppu)), int(round(0.6 * ppu))
+    """Maker's print (generic wording): a small mark and one line of text. 3.8 x 0.9 units."""
+    W, H = int(round(3.8 * ppu)), int(round(0.9 * ppu))
     img = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(img)
-    f1 = ImageFont.truetype(SMALL_FONT, int(H * 0.46))
-    f2 = ImageFont.truetype(SMALL_FONT, int(H * 0.34))
-    d.text((int(0.03 * W), int(0.02 * H)), "COUNTDOWN UNIT", font=f1, fill=255)
-    d.text((int(0.03 * W), int(0.56 * H)), "TYPE 4D-7  24 V DC  SER 0317", font=f2, fill=255)
+    u = ppu / 100.0
+    d.polygon([(8 * u, 72 * u), (36 * u, 6 * u), (64 * u, 72 * u)], outline=255, width=int(round(7 * u)))
+    f = ImageFont.truetype(SMALL_FONT, int(round(0.34 * ppu)))
+    d.text((int(0.85 * ppu), int(0.36 * ppu)), "COUNTDOWN UNIT 4D-7", font=f, fill=255)
     return np.asarray(img, dtype=np.float32) / 255.0
 
 
@@ -152,7 +159,7 @@ def build_all(cache):
     """Write every map into `cache` and return {name: path}."""
     out = {}
     info = {}
-    for word in LABEL_WIDTH:
+    for word in LABEL_WORDS:
         m, sc = label_mask(word)
         p = os.path.join(cache, f"label_{word.lower()}.png")
         save16(m, p)

@@ -32,18 +32,23 @@ LED of the first digit. The LED emitting surfaces define Z = 0.
 
 | Item | Value (P) | Mark |
 |---|---|---|
-| Outer front | X -4.75 .. 70.65, Y -8.2 .. 10.0 (75.4 x 18.2) | M |
-| Module cells | 4 cells of 18.85; rails centred at X 13.97, 32.94, 51.88, 0.7 wide, Y -7.9 .. 9.4 | M |
-| Front face plane | Z = -0.5 | M |
-| Label plate (black) | 17.1 x 4.35, centred in the cell, Y -6.4 .. -2.05 | M |
-| Label text | DAYS, HOURS, MINUTES, SECONDS; cap height 3.3 (Y -5.9 .. -2.6); widths 8.7 / about 11.6 / 16.4 / 16.1; upright bold condensed squared sans, cream on black. Closest open font: Saira Condensed ExtraBold, widened 4 % | M (font: I) |
-| Window (smoked glass) | 13.7 x 8.3, centred in the cell, Y -1.4 .. 6.9 | M |
-| Digit module behind the glass | about 3.9 x 7.0 around each digit, slightly lighter than the cavity | M |
-| LED | round domed red diffused, diameter about 0.62 P, orange-red core | M |
-| Indicator lamps | DAYS: red, green, blue jewels at X 0.18, 4.5, 9.0, Y 8.3; SECONDS: one red at X 60.9, Y 8.35; bezel diameter 1.5, lens 1.1; all unlit in both frames | M |
-| Rivets | small bright heads on the rails at Y 0.8 and 6.9, a row under each window, flanking each DAYS lamp at +-1.35, along the lip | M |
-| Bottom lip | Y 9.4 .. 9.95, full width, worn bare metal | M |
-| HOURS / MINUTES lower panel | outlined access panel Y 7.3 .. 9.3; small two-line nameplate on MINUTES at X 34.9 .. 38.3, Y 7.9 .. 8.5 (made generic) | M |
+| Outer front | X -4.75 .. 70.65, Y -8.2 .. 10.0 (75.4 x 18.2), read in the LED plane. Read on the face plane (next row) it is Y -8.05 .. 10.4; the model keeps the first box because the shutter of the key light and the tubes are tied to it | M |
+| Heights on the face | everything on the face (labels, windows, lamps, strips) is read from both frames rectified onto the face plane Z = -0.42, where the two frames agree within 0.1. Rectified in the LED plane, frame 1 puts it all 0.37 too high (frame 1 shifts by 0.88 per P of depth, frame 2 by 0.49) | M |
+| Module cells | 4 cells of 18.85; rails centred at X 13.97, 32.94, 51.88, 0.7 wide, Y -7.35 .. 9.7. Bare mottled metal from the top down to Y 4.1 .. 5.5 (model: 4.8, ragged), painted below: both frames read 0.05 .. 0.08 at Y -1.5 .. 3.5 and 0.012 .. 0.025 near the top | M |
+| Front face plane | Z = -0.5 (rails, strips); face paint Z = -0.42, bluish slate, about sRGB (36, 40, 42) in frame 1 | M |
+| Top strip | Y -8.2 .. -7.35 over the whole width, in front of the rails, dark blue-grey paint (frame 1 0.012 .. 0.020, frame 2 0.012 .. 0.015). On the face plane it is 0.7 tall (-8.05 .. -7.35) | M |
+| Band above the labels | Y -7.35 .. -6.03, a darker paint: 0.005 .. 0.007 in frame 1 and 0.004 .. 0.006 in frame 2, 0.35 to 0.45 of the face below. Its height is the same in both frames and the strip above it does not shift against it, so it lies on the face: neither a shadow nor the underside of a hood | M (that it is paint: I) |
+| End strips | 0.5 wide. Right: dark above Y -3, bare metal (0.05 .. 0.09) below 2.5, both frames. Left: paint, 2 to 3 times lighter above Y -3.5, dull bare metal below 7.0 (frame 1) | M |
+| Label plate (black) | 17.1 x 4.3, centred in the cell, Y -6.03 .. -1.73; a black sheet (0.003 .. 0.004 in frame 1) whose letters are translucent | M |
+| Label text | DAYS, HOURS, MINUTES, SECONDS; cap height 3.3; width of the ink 8.5 / 10.3 / 16.2 / 15.8 (frame 1: 8.57, 10.35, 16.20, 15.80; frame 2: 8.42, 10.27, 16.25, 15.85); stems 0.43 .. 0.55, bars 0.45 .. 0.50, ink covers 0.40 .. 0.48 of the word's box; MINUTES sits 0.22 higher in its plate than the others. Upright condensed squared sans. Closest open font: Saira Condensed Medium with the horizontal bars thickened by 0.09, each word stretched to its measured width (imaged like the frames: stems 0.43 .. 0.50, bars 0.48 .. 0.50, cover 0.43 .. 0.45) | M (font: I) |
+| Label light | the letters are lit from behind: brightest in the middle of each plate, falling to 0.35 .. 0.5 at the ends of the long words (frame 1 along MINUTES, eleven steps: 0.097 0.156 0.195 0.243 0.271 0.284 0.274 0.247 0.220 0.173 0.140), cream white (R/G 0.90 .. 1.08, B/G 0.63 .. 0.88), SECONDS 12 % dimmer; frame 2 shows the same shape at 0.82 .. 0.88 of the level. Model: one tubular lamp 10 long in a white box behind each sheet, as deep as the housing allows (emitter `label`) | M (lamp and box: I) |
+| Window (smoked glass) | 13.7 x 8.3, centred in the cell, Y -1.03 .. 7.27; the paint of the face runs to the opening, there is no frame around it | M |
+| Digit module behind the glass | a light grey satin face 4.34 x 7.0 behind each digit (X -0.67 .. 3.67 from its first LED column, Y -0.5 .. 6.5), 0.31 behind the LED tips: each digit sits on a lighter tile (frame 1: 0.013 against 0.005 .. 0.007 around it) with a dark gap between the two tiles. Frame 1 puts the edges of the tiles 0.3 higher; the model keeps them centred on the digit | M (depth and height: I) |
+| LED | round domed red diffused, diameter about 0.62 P, orange-red core; unlit ones show as dull red dots on the tile | M |
+| Indicator lamps | DAYS: red, green, blue at X 0.25, 4.5, 9.0; SECONDS: one amber-brown at X 60.95; all at Y 8.63. Dark glassy domes in a thin black bezel, outer diameter 1.65 .. 1.7 (21 to 22 pixels in frame 1), with a soft broad highlight; all unlit in both frames | M |
+| Screws | heads of diameter 0.18, only where the frames show them: rails and end strips at Y 1.0 and 7.17; under the windows at Y 7.12 (X 18.3, 21.6, 37.8, 41.1, 46.0); either side of each DAYS lamp at +-1.35; along the lip at X -3.8, 2.4, 8.4, 13.4, 21.6, 29.8, 37.9, 46.4, 49.4, 59.5, 69.7; on the face at (13.4, 7.17) and (54.7, 8.58) | M |
+| Bottom lip | Y 9.7 .. 10.0 in the model: the upper edge is where the frames put it (9.7 .. 9.9), the lower edge (frames: 10.4) is cut by the outer box (see Outer front). Worn bare metal under DAYS (dull: frame 1 0.04 .. 0.065) and SECONDS (0.073 .. 0.096), painted under HOURS and MINUTES (0.013 .. 0.027) | M |
+| HOURS / MINUTES lower panel | outlined access panel Y 7.7 .. 9.4; maker's label on MINUTES at X 35.0 .. 38.8, Y 8.0 .. 8.9: a faint pale print, a small mark and one line (wording and mark made generic) | M (wording: I) |
 | Housing depth | about 3 | I |
 | Tubes the unit hangs on | X 3.92 and 61.7, diameter 0.88; see Wall and mounting | M |
 
@@ -196,17 +201,27 @@ LED. Red excess over the glass against distance from the nearest lit LED, displa
 |---|---|---|---|---|---|
 | frame 1 | 0.034 | 0.017 | 0.009 | 0.005 | 0.003 |
 | frame 2 | 0.0055 | 0.0021 | 0.0011 | 0.0003 | 0 |
-| render as frame 2 | 0.0054 | 0.0023 | 0.0009 | 0.0002 | 0 |
-| render as frame 1 | 0.018 | 0.007 | 0.003 | 0.002 | 0.001 |
+| render as frame 2 | 0.0067 | 0.0030 | 0.0012 | 0.0005 | 0.0001 |
+| render as frame 1 | 0.015 | 0.007 | 0.003 | 0.001 | 0 |
 
-The haze is set so that the render matches frame 2. Frame 1 shows the same shape at about twice the amplitude;
+The haze was set so that the render matches frame 2 while the faces of the digit modules were still dark
+(measured again the same way, the render rows were then 0.0057 0.0028 0.0014 0.0008 0.0001 and 0.013 0.007
+0.004 0.002 0.001). The light faces catch some of the light of a lit LED next to it, which raises the first
+two columns; the haze is unchanged. Light that meets the pane from behind (LED light on its way out, room
+light on its way back from the modules) is reflected by Schlick's formula for an air-glass surface: Cycles'
+Fresnel node takes the back of this single-surface pane for the inside of solid glass and mirrors everything
+beyond 42 degrees back into the cavity, which made the inside of a lit zero read sRGB (64, 23, 23) on a light
+module face where frame 1 has (37, 25, 27); it now reads (34, 27, 27). [M]
+Frame 1 shows the same shape at about twice the amplitude;
 frame 1 is also the blurrier frame, and its darkest pixels sit at about 0.0012 (frame 2: 0.0001), so I
 attribute the rest to the camera (diffusion or lens flare), not to the glass. [M; attribution I]
 A wide glare lobe in the display transform would also fit the dots, but it lifts the black label plates to
 4.6 to 7 times their reference level, so it was rejected.
 
-Other materials: label plates matte black (roughness 0.85) with cream lettering; cell and trim paint dark grey
-with mottling; rails worn metal; panel faces glossy black with translucent numerals (wiping marks kept very
+Other materials: label sheets matt black (roughness 0.85) with translucent cream letters; face and strip paint
+dark slate with mottling and no chips (the frames show continuous wear, no white flecks); rails, right end
+strip and the lip under DAYS and SECONDS bare metal with mottled grime; panel faces glossy black with
+translucent numerals (wiping marks kept very
 faint: frame 1 looks at these faces 6 degrees off the mirror direction of the lamps and shows no veil); the
 lit numeral is warm white (lamps behind, colour 1.161, 0.970, 0.633 in Rec.2020 linear). [M colours, I detail]
 
@@ -220,8 +235,9 @@ Sign. In both frames the red face has the colour and level of a painted face und
 the face) as an option; its default weight is 0. [M; that it is not backlit is my reading]
 
 Default emitter strengths (`DEFAULT_VALUES`): room.key 155.4, room.fill 150.1, led 6.6, level 7.2 (raised by
-11 % after the table above, where the lit 3 read 0.88), sign 6.0, indicator lamps 1.5. Indicator lamps are
-off in both frames; their lit look is a design choice. [I]
+11 % after the table above, where the lit 3 read 0.88), sign 6.0, label 1.8 (set on the profile of the label
+text in frame 1), indicator lamps 1.5. Indicator lamps are off in both frames; their lit look is a design
+choice. [I]
 
 ## Reference cameras (pixels, image 2000 x 1054, principal point at the centre)
 
