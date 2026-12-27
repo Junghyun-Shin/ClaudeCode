@@ -1,4 +1,4 @@
-"""Texture maps generated in code (numpy + PIL): label lettering, numeral masks, the sign face, noise fields.
+"""Texture maps generated in code (numpy + PIL): label lettering, the sign face, noise fields.
 
 All maps are written as 16-bit PNG (masks) under a cache directory and loaded by the scene builder.
 Board units: 1 = one LED pitch.
@@ -7,8 +7,6 @@ import os
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-
-from . import glyphs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONTS = os.path.join(os.path.dirname(HERE), "assets", "fonts")
@@ -91,16 +89,6 @@ def sign_mask(ppu=96):
     return out, tw / natural
 
 
-def numeral_mask(n, ppu=128, ss=4):
-    size = int(round(glyphs.PANEL_SIZE * ppu))
-    img = Image.new("L", (size * ss, size * ss), 0)
-    d = ImageDraw.Draw(img)
-    for poly in glyphs.GLYPHS[n]:
-        d.polygon([(x * ppu * ss, y * ppu * ss) for x, y in poly], fill=255)
-    img = img.resize((size, size), Image.LANCZOS)
-    return np.asarray(img, dtype=np.float32) / 255.0
-
-
 def nameplate_mask(ppu=256):
     """Small two-line maker's plate (generic wording). 3.4 x 0.6 units."""
     W, H = int(round(3.4 * ppu)), int(round(0.6 * ppu))
@@ -134,13 +122,18 @@ def fractal_noise(shape, beta=2.2, seed=0, lo=None):
 
 
 def sign_mottle(ppu=96, seed=11):
-    """Blotchy 0..1 map for the sign's red field (uneven pigment / ageing)."""
+    """How far the red of the sign has thinned towards its pale ground, 0..1 (docs/SPEC.md, "DEFCON sign").
+    Reference frame 1: the green share of the red field (G/R, display-linear) is 0.10 to 0.23 in the strip above
+    the letters and 0.25 to 0.49 in the strip below them, in soft blotches a few units across, with the red itself
+    nearly constant; between the letters it is highest around the middle of the sign."""
     pw, ph = SIGN_OUTER
     W, H = int(round(pw * ppu)), int(round(ph * ppu))
-    big = fractal_noise((H, W), beta=3.0, seed=seed)
-    fine = fractal_noise((H, W), beta=1.6, seed=seed + 1)
-    v = 0.5 + 0.28 * big + 0.07 * fine
-    return np.clip(v, 0, 1).astype(np.float32)
+    big = fractal_noise((H, W), beta=3.2, seed=seed, lo=2.0)
+    fine = fractal_noise((H, W), beta=1.8, seed=seed + 1, lo=24.0)
+    u = np.linspace(0.0, 1.0, W, dtype=np.float32)[None, :]
+    v = np.linspace(0.0, 1.0, H, dtype=np.float32)[:, None]            # 0 at the top edge
+    base = (0.02 + 0.30 * v * v) * (0.45 + 0.85 * np.exp(-((u - 0.47) / 0.25) ** 2))
+    return np.clip(base * (1.0 + 0.42 * big + 0.08 * fine), 0, 0.5).astype(np.float32)
 
 
 def save16(a, path):
@@ -158,10 +151,6 @@ def build_all(cache):
         save16(m, p)
         out[f"label_{word.lower()}"] = p
         info[f"label_{word.lower()}_hscale"] = float(sc)
-    for n in glyphs.GLYPHS:
-        p = os.path.join(cache, f"numeral_{n}.png")
-        save16(numeral_mask(n), p)
-        out[f"numeral_{n}"] = p
     m, sc = sign_mask()
     p = os.path.join(cache, "sign_mask.png")
     save16(m, p)

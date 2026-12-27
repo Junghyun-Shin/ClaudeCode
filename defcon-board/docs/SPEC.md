@@ -51,15 +51,35 @@ LED of the first digit. The LED emitting surfaces define Z = 0.
 
 | Item | Value (P) | Mark |
 |---|---|---|
-| Outer frame | X 16.6 .. 49.4, Y 13.15 .. 19.75; frame 0.45 thick, olive grey | M |
-| Face | painted red, mottled, lit from the front (see Light); cream white letters DEFCON, cap height 4.6, text X 19.2 .. 46.8; upright bold grotesque (FreeSans Bold as stand-in) | M (font: I) |
-| Frame below | X 16.6 .. 49.4, Y 20.1 .. 24.1, frame 0.4, divider at X 32.8 .. 33.3, two dark openings | M (what is behind: I) |
+| Outer frame | X 16.6 .. 49.4, Y 13.15 .. 19.75; frame 0.45 thick, olive grey, plain paint (no bare metal shows in the frames) | M |
+| Face | painted red, lit from the front (see Light); cream white letters DEFCON, cap height 4.6, text X 19.2 .. 46.8; upright bold grotesque (FreeSans Bold as stand-in) | M (font: I) |
+| Red field | thinned towards its pale ground in soft blotches a few P across, least at the top and most along the bottom edge and around the middle: in frame 1 G/R (display-linear) is 0.10 .. 0.23 in the strip above the letters and 0.19 .. 0.49 in the strip below them, with R 0.20 .. 0.27 above and 0.24 .. 0.33 below | M (that it is the red coat thinning: I) |
+| Frame below | open frame X 16.6 .. 49.4, Y 20.12 .. 24.25 in the plane and paint of the panel frames (Z 0.2 .. 0.6), members 0.35, post at X 32.65 .. 33.15; in frame 1 the members read as bright as the top members of the panel frames, the lower one lies directly on them, and the two bays are dark: the wall shows through | M (depth 0.4 and Z: I) |
 
 ## Number panels 5 4 3 2 1
 
 Five square panels, left to right 5, 4, 3, 2, 1. Outer X from -0.5, pitch 13.4, each 13.1 wide; Y 24.3 .. 37.4;
-olive grey frame 0.45; glossy black face; numerals are translucent white cut-outs (stroke about 1.45), lit from
-behind when active, pale blue-grey when unlit. Lit in both frames: 3. [M]
+olive grey frame 0.45 (0.40 to 0.51 in frame 1), plain dull paint; matte black face; the numerals are pockets
+(stroke about 1.45) sunk into the face, floor and walls of one white translucent material, lit from behind when
+active, pale blue-grey when unlit. Lit in both frames: 3. [M]
+
+| Item | Value (P) | Mark |
+|---|---|---|
+| Depth of the pockets | 0.22: frame 2 (39 degrees from the right) shows the unlit strokes narrower than frame 1 by 0.235 x the tangent of its view angle (eight strokes, scatter 0.045); the upper edges of the unlit pieces are soft over 0.36 .. 0.50 in frame 1 and 0.40 .. 0.44 in frame 2 (the shadow of the upper rim), their left edges over 0.38 .. 0.55 in frame 2 (the left wall), the opposite edges sharp (0.14 .. 0.27) | M |
+| Face | front 0.05 behind the front of the frame (the strokes lie 0.13 +/- 0.1 behind the frame fronts in frame 2) | M, weak |
+| Walls of the pockets | the material of the floor: the lit 3 has equally sharp edges all round (0.11 .. 0.17) and narrows by only 0.07 .. 0.11 in frame 2, so its walls glow with it; unlit strokes are as tall in frame 1 (from below) as in frame 2 (level), so the upper walls are not dark either | M (that they are one material: I) |
+| Face | matte black, no mirror image of any lamp in either frame; sRGB luminance 25 .. 33 in frame 1 | M |
+| Joint between neighbours | a strip in the frame paint 0.15 behind the frame fronts, lit by the room only: in frame 1 the joints read as dark as the faces (sRGB luminance 32 .. 34 at 4/3 and 2/1), not black; their width there is 0.22 .. 0.30 (0.10 .. 0.16 at 5/4), 0.30 in the model | M (what closes the joint: I) |
+
+Frame 1 also shows thin straight bright lines on the unlit numerals at two heights (Y 25.2 .. 25.7 and 29.7 ..
+29.9, 0.3 wide, across panels 5, 2 and 1, also across the diagonal of the 2) and none in frame 2: mirror images
+of narrow lights about 36 degrees above the horizon in a smooth sheet. The rig has no such lights, and its key
+lamp would mirror in the foot of the 4 instead, where the film shows nothing; the numerals are therefore
+modelled without a mirror coat. [M lines; I what they are]
+
+The numeral material is 65 % translucent, 35 % diffuse (it was 50 : 50 under a mirror coat, whose back threw the
+light of the lamps back into the box); with that the lit 3 keeps its level (patch "panel 3 numeral") and the
+unlit numerals theirs. [fit]
 
 Glyph polygons (panel-relative, x from the panel's left outer edge, y from its top outer edge), traced from the
 rectified frame 1 and regularised; see `pipeline/scene/glyphs.py`.
@@ -206,9 +226,10 @@ A wide glare lobe in the display transform would also fit the dots, but it lifts
 4.6 to 7 times their reference level, so it was rejected.
 
 Other materials: label plates matte black (roughness 0.85) with cream lettering; cell and trim paint dark grey
-with mottling; rails worn metal; panel faces glossy black with translucent numerals (wiping marks kept very
-faint: frame 1 looks at these faces 6 degrees off the mirror direction of the lamps and shows no veil); the
-lit numeral is warm white (lamps behind, colour 1.161, 0.970, 0.633 in Rec.2020 linear). [M colours, I detail]
+with mottling; rails worn metal; panel faces matte black with the numerals sunk in as pockets of white
+translucent material (see Number panels); sides of the sign box and of the panel boxes a neutral dark satin
+paint (their undersides read sRGB about (12, 20, 28) in frame 1, in the cool light of the room); the lit numeral
+is warm white (lamps behind, colour 1.161, 0.970, 0.633 in Rec.2020 linear). [M colours, I detail]
 
 Number panels. Nine small lamps in a white box 2 P behind each face. Only the lit 3 is seen in the frames.
 The lamp layout is my choice, made so that the five numerals light about equally: mean brightness of the lit
