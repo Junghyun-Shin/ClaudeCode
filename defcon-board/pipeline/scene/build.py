@@ -83,8 +83,8 @@ NUMERAL_DEPTH = 0.22
 # glyphs.py holds the outlines as reference frame 1 sees them on the plane Z 0.38, from 34 degrees below; the
 # rims of the pockets lie on the front of the face, nearer to that camera, hence lower by the parallax.
 NUMERAL_DROP = 0.09
-# The wall (docs/SPEC.md, "Wall"): rows of perforated sheets, each in a light rim, with a dark channel between
-# the rows and between neighbours. Clamp plates bridge the channels between the rows. The wall is not parallel
+# The wall (docs/SPEC.md, "Wall"): rows of perforated sheets, each in a light rim, with a channel between the
+# rows and between neighbours. Clamp plates bridge the channels between the rows. The wall is not parallel
 # to the board: it recedes towards the bottom. The shadows of the unit and of the number panels on it, and the
 # parallax between the two reference frames, put it 4.4 units behind the LED plane under the unit and about
 # 6.5 under the number panels; the tubes the unit hangs on, which stay parallel to the board, limit how far
@@ -116,27 +116,47 @@ WALL_TONE = [
     [1.12, 1.00, 1.20],
     [1.00, (47.0, 1.40, 50.5, 0.78), (47.0, 1.25, 51.5, 0.90)],
 ]
-WALL_BAR = (0.03, 0.43, 1.30)             # bar inside every channel: top and bottom below the lower edge of the
-#                                           upper rim, depth of its face behind the front of the rims
-WALL_RIM_Z = (0.30, 0.20)                 # the flat front of a rim stands this far in front of its sheet; its
-#                                           sides reach this far behind the face of the sheet (reference frame
-#                                           1 sees 0.4 of the underside of a rim from 37 degrees below)
+WALL_RIM_Z = 0.30                         # the flat front of a rim stands this far in front of its sheet
+# Between the rims of two rows, and of two neighbours, lies the face of what the sheets are fastened to: a dark
+# brown band from rim to rim, this far behind the front of the rims; the sides of the rims reach back to it.
+# Under the upper rim of the middle channel reference frame 2 (11 degrees below) shows a dark line 0.10 to 0.15
+# high and frame 1 (37 degrees below) the underside of the rim 0.5 high, then 0.4 of the band in the shadow
+# of the rim and 0.45 of it lit.
+WALL_BAND = 0.72
 WALL_PLATE_W = (1.45, 1.70, 1.85)         # width of the clamp plates of the three channels (top 1.4 to 1.6 in
 #                                           both frames, middle 1.6 to 1.8, lower 1.8 to 1.9 in frame 1); they
 #                                           reach 0.5 beyond both rims (2.75, 3.2 and 3.3 high in the frames)
-WALL_BOLT_R = 0.32                        # round bolt head in the middle of a plate
+# Round bolt head in the middle of a plate: radius and height. Reference frame 2 shows a flat round top as light
+# as the plate with a narrow shadow beside it, and in frame 1 the heads read 0.8 to 1.2 of their plates: a low
+# head, flat on top, its edge rounded.
+WALL_BOLT_R, WALL_BOLT_H = 0.32, 0.12
 WALL_SEAM_PLATE = (-16.03, 53.2, 3.3, 1.65)   # the one plate seen across an upright seam (frame 1, bottom row):
 #                                           centre X, Y, length, width
 POLES_X = (3.92, 61.7)                    # the two tubes the unit hangs on
 POLE_Z, POLE_R = 1.4, 0.44
-POLE_COLLAR = (0.88, 1.3)                 # block around a tube under the unit: radius (frame 1: twice as wide as
-#                                           the tube) and height
+# Flat block under the unit where a tube leaves it: width, depth and thickness, its rear edge at the back of the
+# tube. Reference frame 1, from 38 degrees below, shows an even patch 24 pixels wide (the tube: 11.8) and 13 to
+# 16 high between the lower front edge of the unit and the tube, and no front face; frame 2 shows nothing that
+# stands out under the unit.
+POLE_BLOCK = (1.8, 1.8, 0.2)
 SLOT_PITCH = (2.40, 1.60)
 # Slots of a cluster: length, gap between the two of a row, height, gap between the two rows. Fitted to the mean
 # of 88 to 117 clusters of the right wall in reference frame 2 (19 to 23 pixels per unit), ends round: square
 # ends leave 2.5 times the residual.
 SLOT_SIZE = (0.56, 0.26, 0.21, 0.12)
 WALL_PRESS = 0.025                        # depth to which a sheet is pressed in around every cluster
+# Grime along the columns of clusters. Between the rows of clusters a sheet is darker along the columns than
+# between them, the same way round in both reference frames, which are lit from different sides (a relief would
+# swap its light and its shadow side). At the column pitch that is 5 to 7 percent of the brightness on the left
+# sheet of the third row and the middle sheet of the top row (frame 1) and on the right sheet of the second row
+# (frame 2), and 1 percent on the middle sheet of the bottom row (frame 1). How much darker a column is than
+# what lies between two columns, per sheet; where the frames do not resolve a sheet, like the three that have it.
+WALL_GRIME = [
+    [0.11, 0.11, 0.11],
+    [0.11, 0.11, 0.11],
+    [0.11, 0.11, 0.11],
+    [0.11, 0.02, 0.11],
+]
 
 CAM_FRONT = dict(x=L.PLATE_CX, y=L.PLATE_CY, dist=200.0)
 
@@ -837,13 +857,15 @@ def mat_sign_face(name, mask_path, mottle_path):
     return t.surface(sh)
 
 
-def mat_wall(name, color, tone=1.0, seed=0.0, grid=(0.0, 0.0)):
+def mat_wall(name, color, tone=1.0, seed=0.0, grid=(0.0, 0.0), grime=0.0):
     """Painted perforated sheet. The paint is matt to satin and has aged unevenly at every scale from half a unit
     to some fifteen units, without a direction, with dark stains about two units across and a few light scuffs;
-    where it is darker it is also duller. The sheet is pressed in around every slot cluster (`grid`: board X, Y
-    of one cluster), which shows under raking light as dimples and as upright bands at the pitch of the cluster
-    columns; it is slightly wavy and has fine level creases beside the clusters. `tone` scales the paint: a
-    number, or (y0, g0, y1, g1) for a tone that changes between two heights (board Y)."""
+    where it is darker it is also duller. Along every column of slot clusters (`grid`: board X, Y of one
+    cluster) it is grimy over the width of a cluster: darker by `grime` than between two columns, more in
+    some places than in others, which shows as upright bands at the pitch of the columns. The sheet is
+    pressed in around every cluster, which shows under raking light as dimples; it is slightly wavy and has
+    fine level creases beside the clusters. `tone` scales the paint: a number, or (y0, g0, y1, g1) for a tone
+    that changes between two heights (board Y)."""
     t = NT(name)
     off = (seed * 1.9, seed * 0.7, seed * 1.3)
     base = t.rgb(color)
@@ -865,12 +887,19 @@ def mat_wall(name, color, tone=1.0, seed=0.0, grid=(0.0, 0.0)):
         ko = t.mix_f(t.ramp(yb, y0, y1), g0, g1)
     else:
         ko = t.val(float(tone))
-    col = t.mix_rgb(1.0, base, t.math("MULTIPLY", k, ko), blend="MULTIPLY")
-    # relief: 0 where the sheet is pressed in (an ellipse around each cluster, joined along a column), 1 between
+    # distance of the point from the nearest cluster, along X and along Y
     du = t.math("MULTIPLY", t.math("SUBTRACT", t.math("FRACT", t.math(
         "ADD", t.math("MULTIPLY", t.math("SUBTRACT", xb, grid[0]), 1.0 / SLOT_PITCH[0]), 0.5)), 0.5), SLOT_PITCH[0])
     dv = t.math("MULTIPLY", t.math("SUBTRACT", t.math("FRACT", t.math(
         "ADD", t.math("MULTIPLY", t.math("SUBTRACT", yb, grid[1]), 1.0 / SLOT_PITCH[1]), 0.5)), 0.5), SLOT_PITCH[1])
+    # grime: 1 along a column (0.9 wide, fading out over 0.5 on both sides), less its mean over the pitch, so
+    # that the sheet as a whole keeps its tone; between 0.4 and 1.6 times as strong from place to place
+    streak = t.math("SUBTRACT", 1.0 - 1.4 / SLOT_PITCH[0], t.ramp(t.math("ABSOLUTE", du), 0.45, 0.95))
+    uneven = t.noise(5.0, detail=2.0, rough=0.5, offset=(off[1] + 7.3, off[2], off[0] + 2.9))
+    dirt = t.math("MULTIPLY", t.math("MULTIPLY", streak, grime), t.math("ADD", 0.4, t.math("MULTIPLY", uneven, 1.2)))
+    k = t.math("MULTIPLY", k, t.math("SUBTRACT", 1.0, dirt))
+    col = t.mix_rgb(1.0, base, t.math("MULTIPLY", k, ko), blend="MULTIPLY")
+    # relief: 0 where the sheet is pressed in (an ellipse around each cluster, joined along a column), 1 between
     rho = t.math("SQRT", t.math("ADD", t.math("POWER", t.math("MULTIPLY", du, 1.0 / 0.95), 2.0),
                                 t.math("POWER", t.math("MULTIPLY", dv, 1.0 / 0.55), 2.0)))
     press = t.math("ADD", t.math("MULTIPLY", t.ramp(rho, 0.85, 1.35), 0.6),
@@ -893,14 +922,19 @@ def mat_wall(name, color, tone=1.0, seed=0.0, grid=(0.0, 0.0)):
     return t.surface(p.outputs[0])
 
 
-def mat_rim(name, color, rough, spec, seed=0.0):
-    """Satin paint of the rims of the sheets, rubbed in places and dulled in others: `rough` and `spec` are
-    (dull, clean). The sheen changes along a rim in patches some six units long that reach across a channel,
-    the tone in smaller ones. Dust on what faces up."""
+def mat_rim(name, color, rough, spec, seed=0.0, upright=False):
+    """Satin paint of the rims of the sheets, dulled in places: `rough` and `spec` are (dull, clean). Most of a
+    rim has nearly the clean sheen; the dull stretches are some six units long. This wear and the tone change
+    along the rim only (`upright`: along board Y, otherwise along X), so that the two rims of a channel wear
+    alike; on top of it every rim has its own scuffs, half a unit long. Dust on what faces up."""
     t = NT(name)
     off = (seed * 3.1, seed * 1.7, seed * 2.3)
-    clean = t.ramp(t.noise(8.0, detail=2.0, rough=0.5, distortion=0.6, offset=off), 0.38, 0.62)
-    tone = t.noise(30.0, detail=3.0, rough=0.6, distortion=0.8, offset=(off[2], off[0], off[1]))
+    # object X is board X, object Z is minus board Y; a little of the other one keeps the channels apart
+    along = (0.08, 0.0, 1.0) if upright else (1.0, 0.0, 0.08)
+    clean = t.ramp(t.noise(8.0, detail=2.0, rough=0.5, distortion=0.6, offset=off, stretch=along), 0.30, 0.60)
+    scuff = t.noise(110.0, detail=2.0, rough=0.6, offset=(off[1], off[2], off[0]))
+    clean = t.math("ADD", clean, t.math("MULTIPLY", t.math("SUBTRACT", scuff, 0.5), 0.8), clamp=True)
+    tone = t.noise(30.0, detail=3.0, rough=0.6, distortion=0.8, offset=(off[2], off[0], off[1]), stretch=along)
     col = t.mix_rgb(1.0, t.rgb(color), t.math("ADD", 0.80, t.math("MULTIPLY", tone, 0.40)), blend="MULTIPLY")
     d = t.math("MULTIPLY", t.math("POWER", t.facing_up(), 2.0), 0.4, clamp=True)
     col = t.mix_rgb(d, col, t.rgb(c709(0.32, 0.31, 0.29)))
@@ -1092,14 +1126,17 @@ def build_panels(sc, M, cfg):
 
 def build_supports(sc, M, cfg):
     """The unit hangs on two tubes that come down the wall, pass through it and end on top of the outer number
-    panels (in both reference frames they run on above the unit and vanish behind the panels). Under the unit
-    each tube sits in a block twice its width; the frames show no collar above the unit or at the panels."""
+    panels (in both reference frames they run on above the unit and vanish behind the panels). Where a tube
+    leaves the unit a flat block twice its width lies under the unit; the frames show no collar above the unit
+    or at the panels."""
     parts = []
     y_end = L.panel_rect(0)[1]
+    w, d, h = POLE_BLOCK
     for px in POLES_X:
         parts.append(cylinder_y(px, POLE_Z, -70.0, L.UNIT_Y0, POLE_R))
         parts.append(cylinder_y(px, POLE_Z, L.UNIT_Y1, y_end, POLE_R))
-        parts.append(cylinder_y(px, POLE_Z, L.UNIT_Y1, L.UNIT_Y1 + POLE_COLLAR[1], POLE_COLLAR[0]))
+        box(sc, f"pole_block_{px}", px - w / 2, px + w / 2, L.UNIT_Y1, L.UNIT_Y1 + h, POLE_Z + POLE_R - d,
+            POLE_Z + POLE_R, M["pole"])
     ob = merged(sc, "poles", parts, M["pole"], smooth=False)
     set_smooth_by_angle(ob, 40)
     # cross member behind the number panels and standoffs to the wall
@@ -1208,31 +1245,56 @@ def _np_mesh(sc, name, verts, faces, mat):
     return ob
 
 
+def _bolt_head(cx, cy, z0, seg=20):
+    """Bolt head of a clamp plate on the plane Z = z0: a low disc, flat on top, with its edge rounded over a
+    quarter of its radius. Returns verts, faces."""
+    e = 0.25 * WALL_BOLT_R
+    flat = WALL_BOLT_R - e
+    # radius and height above the plate, from the middle of the top to the foot; the ring just inside the edge
+    # of the top keeps the top flat when the head is shaded smooth
+    prof = [(flat - 0.02, WALL_BOLT_H), (flat, WALL_BOLT_H)]
+    prof += [(flat + e * math.sin(a), WALL_BOLT_H - e * (1.0 - math.cos(a))) for a in (math.pi / 6, math.pi / 3)]
+    prof += [(WALL_BOLT_R, WALL_BOLT_H - e), (WALL_BOLT_R, 0.0)]
+    verts = [(cx, cy, z0 - WALL_BOLT_H)]
+    for rr, hh in prof:
+        verts += [(cx + rr * math.cos(2 * math.pi * s / seg), cy + rr * math.sin(2 * math.pi * s / seg), z0 - hh)
+                  for s in range(seg)]
+    faces = [(0, 1 + (s + 1) % seg, 1 + s) for s in range(seg)]
+    for i in range(len(prof) - 1):
+        b0, b1 = 1 + i * seg, 1 + (i + 1) * seg
+        faces += [(b0 + s, b0 + (s + 1) % seg, b1 + (s + 1) % seg, b1 + s) for s in range(seg)]
+    return verts, faces
+
+
 def build_wall(sc, M, cfg):
     """Built upright in the plane Z = WALL_Z and then leaned about the line Y = WALL_PIVOT_Y."""
     obs = []
     n = 0
-    z_rim = WALL_Z - WALL_RIM_Z[0]
-    for (y0, y1), cols, tones in zip(wall_rows(), WALL_COLS, WALL_TONE):
-        for (x0, x1), tone in zip(cols, tones):
+    z_rim = WALL_Z - WALL_RIM_Z
+    z_band = z_rim + WALL_BAND
+    for r, ((y0, y1), cols, tones, grimes) in enumerate(zip(wall_rows(), WALL_COLS, WALL_TONE, WALL_GRIME)):
+        for (x0, x1), tone, grime in zip(cols, tones, grimes):
             v, f, grid = perforated_sheet((x0 + RIM_W * 0.5, y0 + RIM_W * 0.5, x1 - RIM_W * 0.5, y1 - RIM_W * 0.5),
                                           WALL_Z, WALL_Z + 0.08, SLOT_PITCH,
                                           (x0 + RIM_W, y0 + RIM_W, x1 - RIM_W, y1 - RIM_W))
             obs.append(_np_mesh(sc, f"wall_sheet_{n}", v, f,
-                                mat_wall(f"wall_{n}", c709(*WALL_RGB), tone, seed=n, grid=grid)))
+                                mat_wall(f"wall_{n}", c709(*WALL_RGB), tone, seed=n, grid=grid, grime=grime)))
             for side, (xa, xb, ya, yb) in (("t", (x0, x1, y0, y0 + RIM_W)), ("b", (x0, x1, y1 - RIM_W, y1)),
                                            ("l", (x0, x0 + RIM_W, y0 + RIM_W, y1 - RIM_W)),
                                            ("r", (x1 - RIM_W, x1, y0 + RIM_W, y1 - RIM_W))):
-                obs.append(box(sc, f"wall_rim_{n}{side}", xa, xb, ya, yb, z_rim, WALL_Z + WALL_RIM_Z[1],
+                obs.append(box(sc, f"wall_rim_{n}{side}", xa, xb, ya, yb, z_rim, z_band + 0.05,
                                M["wall_rim" if side in "tb" else "wall_rim_up"]))
             n += 1
+        # the band between neighbours, from the middle of one upright rim to the middle of the next
+        for i, ((_, xa), (xb, _)) in enumerate(zip(cols, cols[1:])):
+            obs.append(box(sc, f"wall_band_{r}_{i}", xa - RIM_W / 2, xb + RIM_W / 2, y0 + RIM_W / 2, y1 - RIM_W / 2,
+                           z_band, z_band + 0.1, M["wall_band"]))
     obs.append(box(sc, "wall_back", -70, 140, -70, 100, WALL_Z + 1.4, WALL_Z + 1.6, M["wall_back"]))
     plates = []
     for k, ry in enumerate(WALL_RAILS_Y):
-        # the bar the sheets hang on: both reference views show it inside the channel, lighter than the sheets
-        yt = ry - WALL_RAIL_SEP[k] / 2 + RIM_W / 2
-        zb = z_rim + WALL_BAR[2]
-        obs.append(box(sc, f"wall_bar_{k}", -70, 140, yt + WALL_BAR[0], yt + WALL_BAR[1], zb, zb + 0.3, M["wall_bar"]))
+        # the band between two rows, from the middle of the upper rim to the middle of the lower one
+        obs.append(box(sc, f"wall_band_{k}", -70, 140, ry - WALL_RAIL_SEP[k] / 2, ry + WALL_RAIL_SEP[k] / 2,
+                       z_band, z_band + 0.1, M["wall_band"]))
         h = WALL_RAIL_SEP[k] / 2 + RIM_W / 2 + 0.5
         plates += [(bx - WALL_PLATE_W[k] / 2, bx + WALL_PLATE_W[k] / 2, ry - h, ry + h) for bx in WALL_BRACKETS[k]]
     sx, sy, sl, sw = WALL_SEAM_PLATE
@@ -1241,8 +1303,7 @@ def build_wall(sc, M, cfg):
     bolts = []
     for i, (xa, xb, ya, yb) in enumerate(plates):
         obs.append(box(sc, f"wbracket_{i}", xa, xb, ya, yb, z_rim - 0.20, z_rim, M["bracket"]))
-        bolts.append(dome_verts((xa + xb) / 2, (ya + yb) / 2, z_rim - 0.20, WALL_BOLT_R, 0.45 * WALL_BOLT_R,
-                                seg=16, rings=4))
+        bolts.append(_bolt_head((xa + xb) / 2, (ya + yb) / 2, z_rim - 0.20))
     obs.append(merged(sc, "wbolts", bolts, M["bracket"]))
     for bx in WALL_CAPS_X:
         obs.append(box(sc, f"wall_cap_{bx}", bx - 1.6, bx + 1.6, WALL_CAPS_Y - 0.15, WALL_CAPS_Y + 0.15,
@@ -1665,13 +1726,15 @@ def build_scene(**kw):
     # over four to eight units, on both rims of a channel alike, so the sheen of the rims is uneven. The
     # upright rims at the seams read 0.3 to 0.45 of the level rims beside them in the pool and like them
     # outside it: the same paint with little sheen. They show its colour, a neutral grey (sRGB 38, 45, 47 in
-    # frame 1 at the edge of the pool). The bar in the channels is warmer than the sheets in both frames.
+    # frame 1 at the edge of the pool). The band between the rims is brown and reads 0.53, 0.47, 0.34 (red,
+    # green, blue) of the sheet beside it in frame 2; its finish is not resolved and is the sheets' own.
     M["pole"] = mat_paint("pole", c709(0.054, 0.054, 0.051), rough=0.65, spec=1.8, var=0.15, grain=0.1, seed=11,
                           bevel=0.0)
     rim = c709(0.129, 0.1206, 0.129)
-    M["wall_rim"] = mat_rim("wall_rim", rim, rough=(0.56, 0.42), spec=(0.8, 2.7), seed=12)
-    M["wall_rim_up"] = mat_rim("wall_rim_up", rim, rough=(0.56, 0.42), spec=(0.25, 0.7), seed=17)
-    M["wall_bar"] = mat_paint("wall_bar", c709(0.22, 0.20, 0.165), rough=0.5, var=0.12, grain=0.1, seed=13, dust=0.4)
+    M["wall_rim"] = mat_rim("wall_rim", rim, rough=(0.56, 0.47), spec=(0.8, 2.1), seed=12)
+    M["wall_rim_up"] = mat_rim("wall_rim_up", rim, rough=(0.56, 0.47), spec=(0.25, 0.56), seed=17, upright=True)
+    M["wall_band"] = mat_paint("wall_band", c709(0.031, 0.027, 0.015), rough=0.60, spec=0.35, var=0.15, grain=0.1,
+                              seed=13, dust=0.0)
     M["wall_back"] = mat_plain("wall_back", c709(0.035, 0.035, 0.036), rough=0.9)
     M["bracket"] = mat_paint("bracket", c709(0.039, 0.039, 0.038), rough=0.42, spec=0.9, var=0.15, grain=0.1, wear=0.10,
                              wear_scale=40.0, seed=14, dust=0.4)
