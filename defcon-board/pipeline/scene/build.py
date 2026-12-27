@@ -1307,8 +1307,7 @@ RIG = {
 WASH_MASK = [(-600.0, -600.0, 700.0, 600.0, WALL_Z,
               dict(lean=True, ellipse=(60.0, 40.0, 170.0, 30.0, 0.075), ramp_x=(84.0, 110.0, 0.6),
                    spot=(60.0, 15.0, 13.0, 7.0, 0.9)))]
-KEY_MASK = [(L.UNIT_X0, L.UNIT_Y0, L.UNIT_X1, L.UNIT_Y1, Z_FRONT,
-             dict(ramp_y=(12.0, -8.5, 0.0), shoulder_x=(34.5, 16.0, 36.0, 0.5))),
+KEY_MASK = [(L.UNIT_X0, L.UNIT_Y0, L.UNIT_X1, L.UNIT_Y1, Z_FRONT),
             (SIGN_X0, SIGN_Y0, SIGN_X1, TRAY_Y1, SIGN_ZF)] + \
            [(*L.panel_rect(_i)[:2], *L.panel_rect(_i)[2:], PANEL_ZF) for _i in range(len(L.LEVELS))]
 
