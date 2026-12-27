@@ -10,6 +10,7 @@ Light transport is linear, so the picture for any state of the device is a weigh
                           glass is found by light sampling, and 13 groups in one render share those samples
                           (measured: 13 % noise in the halo at 2048 samples)
   level.<n>, sign         cropped to the panel / the sign, denoised
+  label                   the lamps behind the four labels of the unit, cropped to the row of labels, denoised
   lamp.*                  cropped to the neighbourhood of the lamp, denoised
 
 The denoiser was checked against 4096-sample renders: it keeps the LED dots (core within 0.4 %) and the lamp
@@ -40,11 +41,12 @@ from ..common import layout as L
 from ..common.plate_writer import PlateWriter, write_index
 
 ALIGN = 4                      # crop rectangles are multiples of this many pixels (exact 2x / 4x box filtering)
-WIN_W, WIN_Y0, WIN_Y1 = 13.7, -1.4, 6.9          # pipeline/scene/build.py
+WIN_W, WIN_Y0, WIN_Y1 = 13.7, -1.03, 7.27        # pipeline/scene/build.py
+LABEL_W, LABEL_Y0, LABEL_Y1 = 17.1, -6.03, -1.73
 RAIL_X = [13.97, 32.94, 51.88]
 RAIL_W, TRIM_W = 0.70, 0.60
 DISPLAY = dict(exposure=1.0, contrast=1.2, outset_strength=0.7, glare=[[2.0, 0.05], [12.0, 0.03]])
-DEFAULTS = {"room.key": 1.0, "room.fill": 1.0, "sign": 0.0}
+DEFAULTS = {"room.key": 1.0, "room.fill": 1.0, "sign": 0.0, "label": 1.0}
 REF_STATE = "03002234:3"
 LED_REACH = 3.5                # LED pitches around the LEDs of a group that its layer covers
 REGION_TOL = 0.02              # gate: energy of every region of the recomposed state against the check render
@@ -93,6 +95,9 @@ def plan(tier, quality):
         out.append(dict(name=f"level.{n}", emitters=[f"level.{n}"], crop=crop_px(g, L.panel_rect(i), 1.0),
                         samples=q["local"], denoise=1, groups=0))
     out.append(dict(name="sign", emitters=["sign"], crop=crop_px(g, L.SIGN, 1.0), samples=q["local"], denoise=1,
+                    groups=0))
+    label_row = (window_rect(0)[0] + (WIN_W - LABEL_W) / 2, LABEL_Y0, window_rect(3)[2] - (WIN_W - LABEL_W) / 2, LABEL_Y1)
+    out.append(dict(name="label", emitters=["label"], crop=crop_px(g, label_row, 1.5), samples=q["local"], denoise=1,
                     groups=0))
     for nm, (cx, cy) in L.LAMPS.items():
         out.append(dict(name=f"lamp.{nm}", emitters=[f"lamp.{nm}"], crop=crop_px(g, (cx, cy, cx, cy), 6.0),
@@ -206,7 +211,7 @@ def support(img, thr, pad, align):
     return x0, y0, x1, y1
 
 
-KIND = {"room": "room", "led": "led", "level": "level", "sign": "sign", "lamp": "lamp"}
+KIND = {"room": "room", "led": "led", "level": "level", "sign": "sign", "label": "label", "lamp": "lamp"}
 THRESH = 2e-6                   # scene-linear; below this a layer is treated as empty (cropped away)
 
 

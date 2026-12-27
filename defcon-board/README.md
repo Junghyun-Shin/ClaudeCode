@@ -42,8 +42,8 @@ the countdown target, hold / resume / reset, exposure, room lights, sound and th
    into the LED plane and everything is measured there in LED pitches (`docs/SPEC.md`).
 2. **Build and calibrate.** The scene is built from those measurements. Its lamps are rendered separately from
    the two reference cameras and their levels and colours are fitted to matched patches of the frames.
-3. **Bake.** 116 emitters (2 room lights, 104 LED groups, 5 number panels, the sign's optional backlight,
-   4 indicator lamps) are rendered from the front view, each alone, into scene-linear layers.
+3. **Bake.** 117 emitters (2 room lights, 104 LED groups, 5 number panels, the sign's optional backlight,
+   the lamps behind the unit's labels, 4 indicator lamps) are rendered from the front view, each alone, into scene-linear layers.
 4. **Run.** The browser forms `sum(weight x layer)` in a float target, applies the display transform (exposure,
    glare, tone curve, gamut, dither) and presents it. The simulation supplies the weights.
 
@@ -83,6 +83,6 @@ cross-check is skipped.
 
 ## Fonts
 
-Label lettering: Saira Condensed ExtraBold; small print: Barlow Condensed Bold (both SIL Open Font License 1.1,
+Label lettering: Saira Condensed Medium; small print: Barlow Condensed Bold (both SIL Open Font License 1.1,
 copies and licences in `pipeline/assets/fonts/`). Sign lettering: GNU FreeSans Bold from the system
 (`fonts-freefont-ttf`). They stand in for the lettering of the original, which is not identified.

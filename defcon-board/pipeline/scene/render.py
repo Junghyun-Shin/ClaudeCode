@@ -26,7 +26,7 @@ REF_WORK = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.
 def lit_groups(digits, level, sign=False, room=True, lamps=()):
     ids = []
     if room:
-        ids += ["room.key", "room.fill"]
+        ids += ["room.key", "room.fill", "label"]
     for k, d in enumerate(digits):
         if d is None:
             continue

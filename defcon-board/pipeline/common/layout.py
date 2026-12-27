@@ -23,7 +23,7 @@ SIGN = (16.6, 13.1, 49.4, 19.7)            # x0, y0, x1, y1 (outer frame)
 PANEL_X0, PANEL_PITCH, PANEL_W = -0.5, 13.4, 13.1
 PANEL_Y0, PANEL_Y1 = 24.3, 37.4
 LEVELS = [5, 4, 3, 2, 1]                   # left to right
-LAMPS = {"days.red": (0.18, 8.3), "days.green": (4.5, 8.3), "days.blue": (9.0, 8.3), "seconds.red": (60.9, 8.35)}
+LAMPS = {"days.red": (0.25, 8.63), "days.green": (4.5, 8.63), "days.blue": (9.0, 8.63), "seconds.red": (60.95, 8.63)}
 
 PLATE_W_UNITS, PLATE_H_UNITS = 120.0, 75.0
 PLATE_CX, PLATE_CY = 32.95, 14.65
@@ -62,6 +62,6 @@ def emitter_ids():
     ids = ["room.key", "room.fill"]
     ids += [f"led.{k}.{grp}" for k in range(N_DIGITS) for grp in LED_GROUPS]
     ids += [f"level.{n}" for n in LEVELS]
-    ids += ["sign"]
+    ids += ["sign", "label"]
     ids += [f"lamp.{n}" for n in LAMPS]
     return ids
