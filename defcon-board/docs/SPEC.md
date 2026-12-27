@@ -24,8 +24,9 @@ LED of the first digit. The LED emitting surfaces define Z = 0.
   deviate by up to 0.3 P: 0, 5.985, 18.541, 24.719, 37.711, 43.924, 56.741, 62.828. [M]
 - The front faces of the countdown unit, the sign and the number panels lie within about 1 P of one plane;
   the wall sheet is about 5 P behind it (two-view parallax). [M]
-- Vertical positions far from the LED rows (sign, number panels) carry about 3 % uncertainty: the two frames
-  disagree by that much when extrapolated. Frame 1 values are used; they make the number panels square. [M/I]
+- Positions far from the LED rows (sign, number panels, wall) carry 1 to 3 % uncertainty: the two frames
+  disagree by that much when extrapolated, because the LED dots alone leave the focal length of frame 1 nearly
+  free (see Reference cameras). Frame 1 values are used; they make the number panels square. [M/I]
 - Absolute scale is not recoverable. P = 20 mm is assumed (unit 1.51 m wide). Cosmetic only. [I]
 
 ## Countdown unit
@@ -317,7 +318,27 @@ choice. [I]
     frame 1: f = 3693 (weakly determined), centre (41.0, 182.7, -213.4) P
     frame 2: f = 1739,                      centre (101.0, 34.9, -80.1) P
 
-Rotation vectors and translations are in `ref/work/cameras.json` (local).
+Rotation vectors and translations are in `ref/work/cameras.json` (local). Both are pinhole fits to the lit LED
+dots alone (131 dots, rms 1.61 px; 113 dots, rms 1.79 px), with the principal point held at the centre.
+
+How well they are known. The dots lie in one plane and cover a small part of the picture, so they fix the view
+of the LED plane and little else:
+
+- Frame 1: the focal length is nearly free. The residual of the dots is 1.613 px at the fitted value, 1.631 at
+  0.85 times it, 1.630 at 1.2 times, 1.709 at 0.7 times and 1.773 at twice. Frame 2 is tighter: 1.790 at the
+  fitted value, 2.04 at 0.9 and at 1.1 times. [M]
+- An independent check with the two tubes, which are straight and parallel: rectified with the fitted cameras
+  their distance grows downwards by 0.023 per P in frame 1 and shrinks by 0.014 per P in frame 2. Parallel
+  tubes need a focal length of 0.84 (frame 1) and 1.12 (frame 2) times the fitted one, or 0.80 for frame 1 with
+  frame 2 unchanged and the tubes leaning 1.1 degrees. Either way the true focal length of frame 1 is about
+  0.8 to 0.84 of the fitted value. [M]
+- What that moves: with 0.84 times the focal length, readings in frame 1 shift by up to 0.17 P on the unit,
+  0.2 P on the sign, 0.5 P at the bottom of the number panels and 0.6 P at the ends of their row, and by up to
+  0.9 P at the edge of the wall. The row of number panels measures 67.75 P in frame 1 and 66.1 P in frame 2
+  with the fitted cameras, 67.2 and 66.4 with the corrected focal lengths; the model has 66.7. [M]
+- Consequence: cameras and layout are kept. A difference of less than about 0.6 P between a part and frame 1,
+  away from the LED rows, is within what the camera allows and is not treated as an error of the model; sizes
+  measured inside one part are not affected. [I]
 
 ## Product view
 
