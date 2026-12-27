@@ -97,14 +97,15 @@ def sign_mask(ppu=96):
 
 
 def nameplate_mask(ppu=256):
-    """Maker's print (generic wording): a small mark and one line of text. 3.8 x 0.9 units."""
-    W, H = int(round(3.8 * ppu)), int(round(0.9 * ppu))
+    """Maker's print (generic wording): a small mark above two lines of text. 3.8 x 1.35 units."""
+    W, H = int(round(3.8 * ppu)), int(round(1.35 * ppu))
     img = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(img)
     u = ppu / 100.0
-    d.polygon([(8 * u, 72 * u), (36 * u, 6 * u), (64 * u, 72 * u)], outline=255, width=int(round(7 * u)))
-    f = ImageFont.truetype(SMALL_FONT, int(round(0.34 * ppu)))
-    d.text((int(0.85 * ppu), int(0.36 * ppu)), "COUNTDOWN UNIT 4D-7", font=f, fill=255)
+    d.polygon([(22 * u, 46 * u), (37 * u, 8 * u), (52 * u, 46 * u)], outline=255, width=int(round(6 * u)))
+    f = ImageFont.truetype(SMALL_FONT, int(round(0.40 * ppu)))
+    d.text((int(0.10 * ppu), int(0.50 * ppu)), "COUNTDOWN UNIT 4D-7", font=f, fill=255)
+    d.text((int(0.10 * ppu), int(0.90 * ppu)), "SERIAL 00417  24 V DC", font=f, fill=255)
     return np.asarray(img, dtype=np.float32) / 255.0
 
 
