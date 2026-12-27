@@ -1472,8 +1472,8 @@ def build_scene(**kw):
             t.diffuse(c709(0.82, 0.82, 0.80), 0.7), t.emission(t.rgb((*cfg["level_color"], 1.0)), vals[f"level.{n}"])))
     M["panel_face"] = mat_plain("panel_face", c709(0.0257, 0.0295, 0.0257), rough=0.9, spec=0.15)
     t = NT("panel_numeral")
-    M["panel_numeral"] = t.surface(t.mix_shader(0.65, t.diffuse(c709(0.24, 0.357, 0.439)),
-                                                t.translucent(c709(0.629, 0.765, 0.864))))
+    M["panel_numeral"] = t.surface(t.mix_shader(0.65, t.diffuse(c709(0.146, 0.271, 0.360)),
+                                                t.translucent(c709(0.660, 0.803, 0.907))))
     # Wall paints. Reference frame 1 looks at the wall within 5 to 10 degrees of the mirror direction of the key
     # lamps and from below, where the room is bright, so the sheen of a paint shows in the pool of the wall
     # light and not where only the room lights the wall. There the clamp plates and the tubes are as dark as the
