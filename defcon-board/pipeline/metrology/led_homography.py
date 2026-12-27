@@ -5,12 +5,14 @@ dd = offset between the two digits of a window, dm = offset between windows (bot
 Variants test how regular the layout really is (free per-digit origins).
 """
 import json
+import os
 import sys
 
 import numpy as np
 from scipy.optimize import least_squares
 
-W = "/home/user/claudecode/defcon-board/ref/work/"
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the defcon-board folder
+W = ROOT + "/ref/work/"
 
 
 def load(fid):

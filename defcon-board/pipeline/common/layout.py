@@ -18,8 +18,8 @@ SEGMENTS = {0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd",
 JUNCTIONS = {"tl": "af", "tr": "ab", "ml": "feg", "mr": "bcg", "bl": "ed", "br": "cd"}
 
 UNIT_X0, UNIT_X1 = -4.75, 70.65
-UNIT_Y0, UNIT_Y1 = -8.2, 10.0
-SIGN = (16.6, 13.1, 49.4, 19.7)            # x0, y0, x1, y1 (outer frame)
+UNIT_Y0, UNIT_Y1 = -8.05, 10.4
+SIGN = (16.6, 13.15, 49.4, 19.75)          # x0, y0, x1, y1 (outer frame)
 PANEL_X0, PANEL_PITCH, PANEL_W = -0.5, 13.4, 13.1
 PANEL_Y0, PANEL_Y1 = 24.3, 37.4
 LEVELS = [5, 4, 3, 2, 1]                   # left to right

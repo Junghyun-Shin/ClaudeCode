@@ -1,11 +1,13 @@
 """Overlay a render from a reference camera on the reference frame: edges of the render drawn on the frame,
 and a checkerboard mix. Usage: overlay.py <fid> <render.png> <out_prefix>"""
+import os
 import sys
 
 import cv2
 import numpy as np
 
-R = "/home/user/claudecode/defcon-board/ref/"
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the defcon-board folder
+R = ROOT + "/ref/"
 fid, rp, out = sys.argv[1:4]
 ref = cv2.imread(R + ("ref1.png" if fid == "f1" else "ref2.png"))
 ren = cv2.imread(rp)

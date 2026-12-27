@@ -4,14 +4,16 @@ pinhole camera fits in ref/work/cameras.json.
 Usage: rectify_z.py <fid> <z0> <x0> <x1> <y0> <y1> <px_per_unit> <out.png> [grid_step]
 """
 import json
+import os
 import sys
 
 import cv2
 import numpy as np
 from scipy.spatial.transform import Rotation as Rot
 
-W = "/home/user/claudecode/defcon-board/ref/work/"
-R = "/home/user/claudecode/defcon-board/ref/"
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the defcon-board folder
+W = ROOT + "/ref/work/"
+R = ROOT + "/ref/"
 
 
 def plane_h(fid, z0):

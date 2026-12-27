@@ -64,7 +64,7 @@ SCREWS_PANE = ((18.3, 21.6, 37.8, 41.1, 46.0), 7.12)
 SCREWS_LIP = (-3.8, 2.4, 8.4, 13.4, 21.6, 29.8, 37.9, 46.4, 49.4, 59.5, 69.7)
 SCREWS_FACE = ((13.4, 7.17), (54.7, 8.58))
 
-SIGN_X0, SIGN_Y0, SIGN_X1, SIGN_Y1 = 16.6, 13.15, 49.4, 19.75
+SIGN_X0, SIGN_Y0, SIGN_X1, SIGN_Y1 = L.SIGN
 SIGN_ZF, SIGN_ZB = -0.25, 2.3
 TRAY_Y0, TRAY_Y1 = 20.1, 24.1
 # Open frame between the sign and the number panels. Reference frame 1 shows its upper member at Y 20.25 .. 20.62,
@@ -1300,7 +1300,10 @@ RIG = {
 # at b and stays there, "shoulder_x" (c, r0, r1, g): full strength within r0 of X = c, falling linearly to g at
 # r1 from it on both sides, "spot" (x, y, sx, sy, a): a Gaussian patch that is 1 + a times as bright at its centre,
 # "ellipse" (cx, cy, a, b, soft): the pool of the lamp, 1 inside the ellipse and 0 outside, with a border that is
-# 2 soft wide in units of the ellipse's radius.
+# 2 soft wide in units of the ellipse's radius, "gain": a factor on the whole opening, "profile_x" and "profile_y"
+# ((coordinate, factor), ...): a factor that runs linearly between the given points and stays constant outside
+# them, "cut": the rectangle is no opening but a shade, it takes the light away from every opening it overlaps.
+# The build option `key_mask` or `wash_mask` (same form, lists allowed) replaces a mask for one render.
 WASH_MASK = [(-600.0, -600.0, 700.0, 600.0, WALL_Z,
               dict(lean=True, ellipse=(60.0, 40.0, 170.0, 30.0, 0.075), ramp_x=(84.0, 110.0, 0.6),
                    spot=(60.0, 15.0, 13.0, 7.0, 0.9)))]
@@ -1375,7 +1378,7 @@ def light_mask(li, rects, edge=0.03):
     sp, si = t.n("ShaderNodeSeparateXYZ"), t.n("ShaderNodeSeparateXYZ")
     t.link(g.outputs["Position"], sp.inputs[0])
     t.link(g.outputs["Incoming"], si.inputs[0])
-    total = None
+    total = shade = None
     planes = {}
     for r in rects:
         x0, y0, x1, y1, z = r[:5]
@@ -1426,7 +1429,22 @@ def light_mask(li, rects, edge=0.03):
             f = t.math("MULTIPLY", t.math("SUBTRACT", t.math("ABSOLUTE", t.math("SUBTRACT", bx, cx_)), r0),
                        1.0 / (r1 - r0), clamp=True)
             m = t.math("MULTIPLY", m, t.math("SUBTRACT", 1.0, t.math("MULTIPLY", f, 1.0 - g)))
-        total = m if total is None else t.math("MAXIMUM", total, m)
+        for v, key in ((bx, "profile_x"), (by, "profile_y")):
+            if key in o:
+                pts = [(float(a), float(b)) for a, b in o[key]]
+                f = pts[0][1]
+                for (a0, g0), (a1, g1) in zip(pts, pts[1:]):
+                    f = t.math("ADD", f, t.math("MULTIPLY", t.math("MULTIPLY", t.math("SUBTRACT", v, a0),
+                                                                    1.0 / (a1 - a0), clamp=True), g1 - g0))
+                m = t.math("MULTIPLY", m, f)
+        if "gain" in o:
+            m = t.math("MULTIPLY", m, float(o["gain"]))
+        if o.get("cut"):
+            shade = m if shade is None else t.math("MAXIMUM", shade, m)
+        else:
+            total = m if total is None else t.math("MAXIMUM", total, m)
+    if shade is not None:
+        total = t.math("MULTIPLY", total, t.math("SUBTRACT", 1.0, shade, clamp=True))
     em = t.n("ShaderNodeEmission")
     t.link(total, em.inputs["Strength"])
     out = nt.nodes.new("ShaderNodeOutputLight")
@@ -1467,9 +1485,9 @@ def build_lights(sc, cfg):
         ob.lightgroup = emitter_group(cal_group(name) if split else r["emitter"])
         sc.link(ob)
         if r.get("mask") == "board" and cfg.get("mask_key", True):
-            light_mask(li, KEY_MASK)
+            light_mask(li, cfg.get("key_mask") or KEY_MASK)
         elif r.get("mask") == "wash":
-            light_mask(li, WASH_MASK)
+            light_mask(li, cfg.get("wash_mask") or WASH_MASK)
 
 
 def add_camera(sc, name, kind):
@@ -1528,12 +1546,14 @@ DEFAULT_CFG = dict(
     glass_dust=0.03,                   # share of the surface covered by dust (diffuse, lit by the room)
     wash_color=(0.924, 1.0, 0.674),    # colour of the wall wash
     mask_key=True,                     # key_pool lights the board only (shuttered spot)
+    key_mask=None,                     # replaces KEY_MASK (calibration)
+    wash_mask=None,                    # replaces WASH_MASK (calibration)
     split_lights=False,                # calibration: one light group per rig light
     rig_gain={},                       # rig light (or 'fill_room') -> multiplier
     rig={},                            # rig light -> overrides of its RIG entry
 )
 DEFAULT_VALUES = {
-    "room.key": 155.4, "room.fill": 150.1, "led": 6.6, "level": 10.28, "sign": 6.0, "label": 1.8,
+    "room.key": 155.4, "room.fill": 150.1, "led": 4.0, "level": 10.28, "sign": 6.0, "label": 1.8,
     "lamp.days.red": 1.5, "lamp.days.green": 1.5, "lamp.days.blue": 1.5, "lamp.seconds.red": 1.5,
 }
 

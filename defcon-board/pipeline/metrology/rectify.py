@@ -3,13 +3,15 @@
 Usage: rectify.py <fid> <a0> <a1> <b0> <b1> <px_per_unit> <out.png> [grid_step]
 """
 import json
+import os
 import sys
 
 import cv2
 import numpy as np
 
-W = "/home/user/claudecode/defcon-board/ref/work/"
-R = "/home/user/claudecode/defcon-board/ref/"
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the defcon-board folder
+W = ROOT + "/ref/work/"
+R = ROOT + "/ref/"
 
 
 def rectify(fid, a0, a1, b0, b1, s, grid=0, sy=None):

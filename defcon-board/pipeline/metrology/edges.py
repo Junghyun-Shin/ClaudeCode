@@ -5,12 +5,14 @@ luminance gradient of the requested polarity inside [a_lo, a_hi]; robust-fit a =
 For near-horizontal edges the roles are swapped.
 """
 import json
+import os
 import sys
 
 import cv2
 import numpy as np
 
-sys.path.insert(0, "/home/user/claudecode/defcon-board/pipeline/metrology")
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the defcon-board folder
+sys.path.insert(0, ROOT + "/pipeline/metrology")
 from rectify import rectify  # noqa: E402
 
 S = 24.0

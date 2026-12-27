@@ -4,10 +4,12 @@ Assumes square pixels, zero skew, principal point at the picture centre, and (me
 that lattice columns are perpendicular to lattice rows in the real object.
 """
 import json
+import os
 
 import numpy as np
 
-W = "/home/user/claudecode/defcon-board/ref/work/"
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the defcon-board folder
+W = ROOT + "/ref/work/"
 J = json.load(open(W + "led_homography.json"))
 
 

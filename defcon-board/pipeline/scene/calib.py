@@ -20,7 +20,7 @@ from ..common import display as D
 from ..metrology import patches as P
 from .render import passes, read_exr
 
-CLASSES = ["key_pool", "fill_room", "wall_wash", "led", "level", "sign", "lamp"]
+CLASSES = ["key_pool", "fill_room", "wall_wash", "led", "level", "sign", "label", "lamp"]
 
 
 def load(path):
@@ -39,8 +39,8 @@ def load(path):
             c = "level"
         elif g.startswith("lamp_"):
             c = "lamp"
-        elif g == "sign":
-            c = "sign"
+        elif g in ("sign", "label"):
+            c = g
         else:
             continue            # room_key / room_fill are empty when the rig is split
         out[c] = out.get(c, 0.0) + img.astype(np.float64)

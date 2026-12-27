@@ -1,11 +1,13 @@
 """Side-by-side comparison of a reference frame and a render from the same camera.
 Usage: compare.py <fid> <render.png> <out.png> [x0 y0 x1 y1 (reference pixels)] [scale]"""
+import os
 import sys
 
 import cv2
 import numpy as np
 
-R = "/home/user/claudecode/defcon-board/ref/"
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the defcon-board folder
+R = ROOT + "/ref/"
 fid, rp, out = sys.argv[1:4]
 ref = cv2.imread(R + ("ref1.png" if fid == "f1" else "ref2.png"))
 ren = cv2.imread(rp)

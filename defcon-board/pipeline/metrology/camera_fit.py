@@ -3,12 +3,14 @@
 Board coordinates: X right, Y down, Z into the wall, unit = LED pitch, origin = top-left dot of the first digit.
 """
 import json
+import os
 
 import numpy as np
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation as Rot
 
-W = "/home/user/claudecode/defcon-board/ref/work/"
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the defcon-board folder
+W = ROOT + "/ref/work/"
 J = json.load(open(W + "led_homography.json"))
 DD, DM = J["dd"], J["dm"]
 CX, CY = 1000.0, 527.0

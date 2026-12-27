@@ -12,13 +12,15 @@ wide), optionally cropped (give the crop origin); --w are light weights as in pi
 standing in for the softness of the film frame.
 """
 import argparse
+import os
 import sys
 
 import cv2
 import numpy as np
 from scipy import ndimage as ndi
 
-sys.path.insert(0, "/home/user/claudecode/defcon-board")
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the defcon-board folder
+sys.path.insert(0, ROOT)
 from pipeline.common import display as D  # noqa: E402
 from pipeline.common import layout as L  # noqa: E402
 from pipeline.metrology import patches as P  # noqa: E402

@@ -2,12 +2,14 @@
 
 Prints simplified polygons in panel-relative units (x from the panel's left outer edge, y from its top outer edge).
 """
+import os
 import sys
 
 import cv2
 import numpy as np
 
-sys.path.insert(0, "/home/user/claudecode/defcon-board/pipeline/metrology")
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the defcon-board folder
+sys.path.insert(0, ROOT + "/pipeline/metrology")
 from rectify import rectify  # noqa: E402
 
 S = 40
@@ -45,10 +47,10 @@ if __name__ == "__main__":
     tiles = []
     for fid in ("f1",):
         for lvl in (5, 4, 3, 2, 1):
-            out = f"/home/user/claudecode/defcon-board/ref/work/glyph_{fid}_{lvl}.png"
+            out = ROOT + f"/ref/work/glyph_{fid}_{lvl}.png"
             polys = trace(fid, lvl, out)
             print(f"== {fid} level {lvl}: {len(polys)} pieces")
             for p in sorted(polys, key=lambda q: (q[:, 1].min(), q[:, 0].min())):
                 print("  ", " ".join(f"({x:.2f},{y:.2f})" for x, y in p))
             tiles.append(cv2.imread(out))
-    cv2.imwrite("/home/user/claudecode/defcon-board/ref/work/glyphs_f1.png", np.hstack(tiles))
+    cv2.imwrite(ROOT + "/ref/work/glyphs_f1.png", np.hstack(tiles))

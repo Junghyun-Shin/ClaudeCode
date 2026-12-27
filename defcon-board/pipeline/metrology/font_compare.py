@@ -1,14 +1,16 @@
 """Contact sheet: rectified reference labels vs candidate open fonts at the same cap height."""
+import os
 import sys
 
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-sys.path.insert(0, "/home/user/claudecode/defcon-board/pipeline/metrology")
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the defcon-board folder
+sys.path.insert(0, ROOT + "/pipeline/metrology")
 from rectify import rectify  # noqa: E402
 
-FONTS = "/home/user/claudecode/defcon-board/pipeline/assets/fonts/"
+FONTS = ROOT + "/pipeline/assets/fonts/"
 S = 44
 
 
@@ -48,5 +50,5 @@ def sheet(text, fid, a0, a1, fonts, out):
 if __name__ == "__main__":
     fonts = ["SairaCondensed-700.ttf", "SairaCondensed-800.ttf", "SairaExtraCondensed-800.ttf", "SairaSemiCondensed-700.ttf",
              "BigShouldersDisplay-800.ttf", "Quantico-700.ttf", "BarlowCondensed-700.ttf"]
-    sheet("SECONDS", "f2", 51.9, 70.2, fonts, "/home/user/claudecode/defcon-board/ref/work/font_seconds.png")
-    sheet("MINUTES", "f2", 33.0, 51.3, fonts, "/home/user/claudecode/defcon-board/ref/work/font_minutes.png")
+    sheet("SECONDS", "f2", 51.9, 70.2, fonts, ROOT + "/ref/work/font_seconds.png")
+    sheet("MINUTES", "f2", 33.0, 51.3, fonts, ROOT + "/ref/work/font_minutes.png")
