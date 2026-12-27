@@ -1078,8 +1078,10 @@ def _aim(target, az, el, dist):
 #        give that direction (within two degrees) three times over (the shadows on the unit, the shadow of the
 #        unit and of the number panels on the wall, the shadows of the two tubes). `key_pool` is shuttered to the board: it lights the
 #        unit, the sign and the number panels and nothing of the wall beside them. `wall_wash` lights the wall,
-#        and what hangs in front of it, below a straight, slightly slanted upper edge: in reference frame 1 that
-#        edge lies at Y 13.4 left of the unit and at Y 11.4 right of it, sharp to a quarter of a unit. The pool
+#        and what hangs in front of it, inside a wide soft-edged ellipse. Reference frame 1 shows its upper
+#        border: the wall brightens over three to four units at Y 9 .. 12.5 right of the unit and at Y 12 .. 17
+#        left of it, while right under the unit it is fully lit from the edge of the unit's own (sharp) shadow
+#        at Y 12 on. A straight slanted edge fits the two sides but not the part under the unit. The pool
 #        is nearly twice as bright right of the sign as elsewhere and fades beyond the right end of the unit.
 #        The shutters are a mask in the light's own shader: every ray of the lamp is tested where it crosses
 #        the plane of the opening. Cycles' light linking would do the same but, as measured here, it then
@@ -1101,9 +1103,12 @@ RIG = {
 # sample is tested where it crosses the plane Z = z (with "lean": the wall plane, wall_z). Options: "edge" half
 # width of the soft border (default: the `edge` given to light_mask), "skew" dY/dX of the rectangle's
 # horizontal edges, "ramp_x" and "ramp_y" (a, b, g): the light falls off linearly from 1 at coordinate a to g
-# at b and stays there, "spot" (x, y, sx, sy, a): a Gaussian patch that is 1 + a times as bright at its centre.
-WASH_MASK = [(-600.0, 13.1, 700.0, 600.0, WALL_Z,
-              dict(lean=True, skew=-0.0218, edge=0.3, ramp_x=(84.0, 110.0, 0.6), spot=(60.0, 15.0, 13.0, 7.0, 0.9)))]
+# at b and stays there, "spot" (x, y, sx, sy, a): a Gaussian patch that is 1 + a times as bright at its centre,
+# "ellipse" (cx, cy, a, b, soft): the pool of the lamp, 1 inside the ellipse and 0 outside, with a border that is
+# 2 soft wide in units of the ellipse's radius.
+WASH_MASK = [(-600.0, -600.0, 700.0, 600.0, WALL_Z,
+              dict(lean=True, ellipse=(60.0, 40.0, 170.0, 30.0, 0.075), ramp_x=(84.0, 110.0, 0.6),
+                   spot=(60.0, 15.0, 13.0, 7.0, 0.9)))]
 KEY_MASK = [(L.UNIT_X0, L.UNIT_Y0, L.UNIT_X1, L.UNIT_Y1, Z_FRONT),
             (SIGN_X0, SIGN_Y0, SIGN_X1, TRAY_Y1, SIGN_ZF)] + \
            [(*L.panel_rect(_i)[:2], *L.panel_rect(_i)[2:], PANEL_ZF) for _i in range(len(L.LEVELS))]
@@ -1201,6 +1206,12 @@ def light_mask(li, rects, edge=0.03):
             b = t.math("MULTIPLY", t.math("SUBTRACT", hi + e, v), 0.5 / e, clamp=True)
             ab = t.math("MULTIPLY", a, b)
             m = ab if m is None else t.math("MULTIPLY", m, ab)
+        if "ellipse" in o:
+            ex, ey, ea, eb, es = o["ellipse"]
+            dx = t.math("MULTIPLY", t.math("SUBTRACT", bx, ex), 1.0 / ea)
+            dy = t.math("MULTIPLY", t.math("SUBTRACT", by, ey), 1.0 / eb)
+            rr = t.math("SQRT", t.math("ADD", t.math("MULTIPLY", dx, dx), t.math("MULTIPLY", dy, dy)))
+            m = t.math("MULTIPLY", m, t.math("MULTIPLY", t.math("SUBTRACT", 1.0 + es, rr), 0.5 / es, clamp=True))
         if "spot" in o:
             # a brighter patch: gain 1 + a exp(-(dx^2 / 2 sx^2 + dy^2 / 2 sy^2))
             cx_, cy_, sx_, sy_, amp = o["spot"]
@@ -1297,7 +1308,8 @@ DEFAULT_CFG = dict(
     textures=None,
     # Colours are given in the plate's colour space: linear Rec.2020 after a camera white balance of about
     # 3400 K (tungsten film look). A 2700 K filament is then (1.197, 1, 0.653), normalised to luminance 1.
-    level_color=(1.161, 0.970, 0.633),
+    # The lit numeral is that filament behind its diffuser, fitted to frame 1: slightly greener.
+    level_color=(1.116, 0.990, 0.604),
     # LED: chosen so that its sRGB-linear green and blue are equally negative, i.e. it maps to the pure display
     # red hue on sRGB and stays inside Display P3 (x, y = 0.667, 0.330; dominant wavelength about 612 nm)
     led_color=(1.0, 0.0863, 0.0, 1.0),
@@ -1315,7 +1327,7 @@ DEFAULT_CFG = dict(
     rig={},                            # rig light -> overrides of its RIG entry
 )
 DEFAULT_VALUES = {
-    "room.key": 155.4, "room.fill": 150.1, "led": 6.6, "level": 7.2, "sign": 6.0,
+    "room.key": 155.4, "room.fill": 150.1, "led": 6.6, "level": 10.28, "sign": 6.0,
     "lamp.days.red": 1.5, "lamp.days.green": 1.5, "lamp.days.blue": 1.5, "lamp.seconds.red": 1.5,
 }
 
