@@ -1076,8 +1076,12 @@ def _aim(target, az, el, dist):
 # The room light (docs/SPEC.md, "Lighting", says what the reference frames constrain and what is a choice).
 # key  : two lamps at the same place, in front of the board, 8 degrees to the left and 27 degrees up; the frames
 #        give that direction (within two degrees) three times over (the shadows on the unit, the shadow of the
-#        unit and of the number panels on the wall, the shadows of the two tubes). `key_pool` is shuttered to the board: it lights the
-#        unit, the sign and the number panels and nothing of the wall beside them. `wall_wash` lights the wall,
+#        unit and of the number panels on the wall, the shadows of the two tubes). `key_pool` is shuttered to
+#        the board: it lights the unit, the sign and the number panels and nothing of the wall beside them. The
+#        unit hangs in the upper border of its pool: in reference frame 1 the band above the labels has the
+#        blue of the room light alone, the painted face below it brightens linearly down to the lower edge
+#        (and turns from blue to neutral), and both ends of the unit get about half the light of its middle;
+#        the bare rails brighten downwards in the same way. `wall_wash` lights the wall,
 #        and what hangs in front of it, inside a wide soft-edged ellipse. Reference frame 1 shows its upper
 #        border: the wall brightens over three to four units at Y 9 .. 12.5 right of the unit and at Y 12 .. 17
 #        left of it, while right under the unit it is fully lit from the edge of the unit's own (sharp) shadow
@@ -1103,13 +1107,15 @@ RIG = {
 # sample is tested where it crosses the plane Z = z (with "lean": the wall plane, wall_z). Options: "edge" half
 # width of the soft border (default: the `edge` given to light_mask), "skew" dY/dX of the rectangle's
 # horizontal edges, "ramp_x" and "ramp_y" (a, b, g): the light falls off linearly from 1 at coordinate a to g
-# at b and stays there, "spot" (x, y, sx, sy, a): a Gaussian patch that is 1 + a times as bright at its centre,
+# at b and stays there, "shoulder_x" (c, r0, r1, g): full strength within r0 of X = c, falling linearly to g at
+# r1 from it on both sides, "spot" (x, y, sx, sy, a): a Gaussian patch that is 1 + a times as bright at its centre,
 # "ellipse" (cx, cy, a, b, soft): the pool of the lamp, 1 inside the ellipse and 0 outside, with a border that is
 # 2 soft wide in units of the ellipse's radius.
 WASH_MASK = [(-600.0, -600.0, 700.0, 600.0, WALL_Z,
               dict(lean=True, ellipse=(60.0, 40.0, 170.0, 30.0, 0.075), ramp_x=(84.0, 110.0, 0.6),
                    spot=(60.0, 15.0, 13.0, 7.0, 0.9)))]
-KEY_MASK = [(L.UNIT_X0, L.UNIT_Y0, L.UNIT_X1, L.UNIT_Y1, Z_FRONT),
+KEY_MASK = [(L.UNIT_X0, L.UNIT_Y0, L.UNIT_X1, L.UNIT_Y1, Z_FRONT,
+             dict(ramp_y=(12.0, -8.5, 0.0), shoulder_x=(34.5, 16.0, 36.0, 0.5))),
             (SIGN_X0, SIGN_Y0, SIGN_X1, TRAY_Y1, SIGN_ZF)] + \
            [(*L.panel_rect(_i)[:2], *L.panel_rect(_i)[2:], PANEL_ZF) for _i in range(len(L.LEVELS))]
 
@@ -1225,6 +1231,11 @@ def light_mask(li, rects, edge=0.03):
                 a, b, g = o[key]
                 f = t.math("MULTIPLY", t.math("SUBTRACT", v, a), 1.0 / (b - a), clamp=True)
                 m = t.math("MULTIPLY", m, t.math("SUBTRACT", 1.0, t.math("MULTIPLY", f, 1.0 - g)))
+        if "shoulder_x" in o:
+            cx_, r0, r1, g = o["shoulder_x"]
+            f = t.math("MULTIPLY", t.math("SUBTRACT", t.math("ABSOLUTE", t.math("SUBTRACT", bx, cx_)), r0),
+                       1.0 / (r1 - r0), clamp=True)
+            m = t.math("MULTIPLY", m, t.math("SUBTRACT", 1.0, t.math("MULTIPLY", f, 1.0 - g)))
         total = m if total is None else t.math("MAXIMUM", total, m)
     em = t.n("ShaderNodeEmission")
     t.link(total, em.inputs["Strength"])
