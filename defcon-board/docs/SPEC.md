@@ -237,7 +237,7 @@ numeral relative to 3 is 0.84 (5), 1.10 (4), 1.01 (2), 0.80 (1); with four lamps
 0.64. [I]
 
 Sign. In both frames the red face has the colour and level of a painted face under the key light (sign red
-1.18 to 1.22, letters 1.05, with no light of its own). The plate still carries a `sign` emitter (tubes behind
+1.21 to 1.26, letters 1.05, with no light of its own). The plate still carries a `sign` emitter (tubes behind
 the face) as an option; its default weight is 0. [M; that it is not backlit is my reading]
 
 Default emitter strengths (`DEFAULT_VALUES`): room.key 155.4, room.fill 150.1, led 6.6, level 7.2 (raised by

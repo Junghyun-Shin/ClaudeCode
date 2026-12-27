@@ -734,8 +734,8 @@ def mat_sign_face(name, mask_path, mottle_path):
     thin = t.image(mottle_path).outputs["Color"]
     fine = t.noise(350.0, detail=3.0)
     wht_t, wht_r = t.rgb(c709(0.80, 0.74, 0.64)), t.rgb(c709(0.76, 0.64, 0.50))
-    red_t = t.mix_rgb(thin, t.rgb(c709(0.62, 0.030, 0.022)), wht_t)
-    red_r = t.mix_rgb(thin, t.rgb(c709(0.565, 0.038, 0.024)), wht_r)
+    red_t = t.mix_rgb(thin, t.rgb(c709(0.60, 0.030, 0.022)), wht_t)
+    red_r = t.mix_rgb(thin, t.rgb(c709(0.55, 0.038, 0.024)), wht_r)
     # the blotches run on across the letters, as a slight dulling (reference frame 1)
     wht_t = t.mix_rgb(thin, wht_t, t.rgb(c709(0.62, 0.57, 0.50)))
     wht_r = t.mix_rgb(thin, wht_r, t.rgb(c709(0.60, 0.50, 0.40)))

@@ -125,14 +125,14 @@ def sign_mottle(ppu=96, seed=11):
     """How far the red of the sign has thinned towards its pale ground, 0..1 (docs/SPEC.md, "DEFCON sign").
     Reference frame 1: the green share of the red field (G/R, display-linear) is 0.10 to 0.23 in the strip above
     the letters and 0.25 to 0.49 in the strip below them, in soft blotches a few units across, with the red itself
-    nearly constant; between the letters it is highest around the middle of the sign."""
+    nearly constant; it is highest around the middle of the sign and least at the two ends."""
     pw, ph = SIGN_OUTER
     W, H = int(round(pw * ppu)), int(round(ph * ppu))
     big = fractal_noise((H, W), beta=3.2, seed=seed, lo=2.0)
     fine = fractal_noise((H, W), beta=1.8, seed=seed + 1, lo=24.0)
     u = np.linspace(0.0, 1.0, W, dtype=np.float32)[None, :]
     v = np.linspace(0.0, 1.0, H, dtype=np.float32)[:, None]            # 0 at the top edge
-    base = (0.02 + 0.30 * v * v) * (0.45 + 0.85 * np.exp(-((u - 0.47) / 0.25) ** 2))
+    base = (0.02 + 0.30 * v * v) * (0.15 + 1.15 * np.exp(-((u - 0.47) / 0.27) ** 2))
     return np.clip(base * (1.0 + 0.42 * big + 0.08 * fine), 0, 0.5).astype(np.float32)
 
 
