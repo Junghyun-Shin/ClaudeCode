@@ -105,22 +105,38 @@ WALL_COLS = [                             # sheets of every row: (x0, x1), outer
     [(-31.0, -16.57), (-15.48, 34.93), (36.00, 100.6)],
 ]
 WALL_CAPS_X, WALL_CAPS_Y = (9.57, 61.96), 11.65    # small caps across the seams of the second row
-WALL_RGB = (0.066, 0.066, 0.060)          # paint of the sheets, linear Rec.709
+WALL_RGB = (0.0611, 0.0595, 0.0516)       # paint of the sheets, linear Rec.709
 # Tone of every sheet relative to that paint (the sheets have not aged alike). Read from reference frame 1 where
-# the sheet is seen (second row: left 0.80, middle 1.2, right 1.1; third row: left 1.05, right 1.1; top row and
-# the left and middle sheet of the bottom row), chosen elsewhere. A tuple (y0, g0, y1, g1) is a tone that
+# the sheet is seen (second row: left 0.86, middle 1.2, right 0.98; third row: left 1.12, right 1.2; top row
+# and the left and middle sheet of the bottom row), chosen elsewhere. A tuple (y0, g0, y1, g1) is a tone that
 # changes from g0 above Y = y0 to g1 below Y = y1: the middle sheet of the bottom row is light near its top.
 WALL_TONE = [
-    [1.20, 1.08, 0.75],
-    [0.80, 1.20, 1.10],
-    [1.05, 1.00, 1.10],
+    [1.20, 0.97, 0.75],
+    [0.86, 1.20, 0.98],
+    [1.12, 1.00, 1.20],
     [1.00, (47.0, 1.40, 50.5, 0.78), (47.0, 1.25, 51.5, 0.90)],
 ]
 WALL_BAR = (0.03, 0.43, 1.30)             # bar inside every channel: top and bottom below the lower edge of the
 #                                           upper rim, depth of its face behind the front of the rims
+WALL_RIM_Z = (0.30, 0.20)                 # the flat front of a rim stands this far in front of its sheet; its
+#                                           sides reach this far behind the face of the sheet (reference frame
+#                                           1 sees 0.4 of the underside of a rim from 37 degrees below)
+WALL_PLATE_W = (1.45, 1.70, 1.85)         # width of the clamp plates of the three channels (top 1.4 to 1.6 in
+#                                           both frames, middle 1.6 to 1.8, lower 1.8 to 1.9 in frame 1); they
+#                                           reach 0.5 beyond both rims (2.75, 3.2 and 3.3 high in the frames)
+WALL_BOLT_R = 0.32                        # round bolt head in the middle of a plate
+WALL_SEAM_PLATE = (-16.03, 53.2, 3.3, 1.65)   # the one plate seen across an upright seam (frame 1, bottom row):
+#                                           centre X, Y, length, width
 POLES_X = (3.92, 61.7)                    # the two tubes the unit hangs on
 POLE_Z, POLE_R = 1.4, 0.44
+POLE_COLLAR = (0.88, 1.3)                 # block around a tube under the unit: radius (frame 1: twice as wide as
+#                                           the tube) and height
 SLOT_PITCH = (2.40, 1.60)
+# Slots of a cluster: length, gap between the two of a row, height, gap between the two rows. Fitted to the mean
+# of 88 to 117 clusters of the right wall in reference frame 2 (19 to 23 pixels per unit), ends round: square
+# ends leave 2.5 times the residual.
+SLOT_SIZE = (0.56, 0.26, 0.21, 0.12)
+WALL_PRESS = 0.025                        # depth to which a sheet is pressed in around every cluster
 
 CAM_FRONT = dict(x=L.PLATE_CX, y=L.PLATE_CY, dist=200.0)
 
@@ -821,47 +837,76 @@ def mat_sign_face(name, mask_path, mottle_path):
     return t.surface(sh)
 
 
-def mat_wall(name, color, tone=1.0, seed=0.0):
-    """Painted perforated sheet: matt paint that has aged unevenly (dark smudges some ten units across, blotches
-    of a few units, long vertical streaks), slight buckling, grime that has run down. `tone` scales the paint: a
+def mat_wall(name, color, tone=1.0, seed=0.0, grid=(0.0, 0.0)):
+    """Painted perforated sheet. The paint is matt to satin and has aged unevenly at every scale from half a unit
+    to some fifteen units, without a direction, with dark stains about two units across and a few light scuffs;
+    where it is darker it is also duller. The sheet is pressed in around every slot cluster (`grid`: board X, Y
+    of one cluster), which shows under raking light as dimples and as upright bands at the pitch of the cluster
+    columns; it is slightly wavy and has fine level creases beside the clusters. `tone` scales the paint: a
     number, or (y0, g0, y1, g1) for a tone that changes between two heights (board Y)."""
     t = NT(name)
+    off = (seed * 1.9, seed * 0.7, seed * 1.3)
     base = t.rgb(color)
-    big = t.noise(2.2, detail=3.0, rough=0.55, distortion=0.6)
-    blot = t.noise(8.0, detail=4.0, rough=0.6, distortion=1.4, offset=(3.1, 1.7, 0.4), stretch=(1.0, 1.0, 0.6))
-    k = t.math("ADD", t.math("MULTIPLY", t.math("SUBTRACT", big, 0.5), 0.90), 1.0)
-    k = t.math("MULTIPLY", k, t.math("ADD", t.math("MULTIPLY", t.math("SUBTRACT", blot, 0.5), 1.00), 1.0))
-    # smudges: where hands, cables and cleaning rags have darkened the paint
-    sm = t.noise(4.2, detail=4.0, rough=0.62, distortion=1.9, offset=(7.3 + seed * 1.7, 0.9, 2.2 + seed * 0.9),
-                 stretch=(1.0, 1.0, 0.75))
-    k = t.math("MULTIPLY", k, t.math("SUBTRACT", 1.0, t.math("MULTIPLY", t.ramp(sm, 0.44, 0.66), 0.50)))
-    streak = t.noise(3.0, detail=3.0, rough=0.6, stretch=(1.0, 1.0, 0.06))
-    fine = t.noise(34.0, detail=3.0, rough=0.6, stretch=(1.0, 1.0, 0.03))
-    kb = t.math("ADD", t.math("ADD", 1.0, t.math("MULTIPLY", t.math("SUBTRACT", streak, 0.5), 0.45)),
-                t.math("MULTIPLY", t.math("SUBTRACT", fine, 0.5), 0.16))
+    sep = t.n("ShaderNodeSeparateXYZ")
+    t.link(t.coords(), sep.inputs[0])
+    xb = t.math("MULTIPLY", sep.outputs["X"], 1.0 / S)                    # board X, Y of the point
+    yb = t.math("MULTIPLY", sep.outputs["Z"], -1.0 / S)
+    mottle = t.noise(3.0, detail=6.0, rough=0.85, distortion=0.3, offset=off)
+    stain = t.ramp(t.noise(22.0, detail=3.0, rough=0.7, distortion=0.2, offset=(off[1] + 3.1, off[2] + 1.7, off[0])),
+                   0.60, 0.67)
+    scuff = t.ramp(t.noise(45.0, detail=1.0, rough=0.5, offset=(off[2], off[0] + 5.0, off[1])), 0.70, 0.76)
+    fine = t.noise(40.0, detail=2.0, rough=0.7, offset=off)
+    k = t.math("ADD", t.math("MULTIPLY", t.math("SUBTRACT", mottle, 0.5), 1.30), 1.0)
+    k = t.math("MULTIPLY", k, t.math("ADD", t.math("MULTIPLY", t.math("SUBTRACT", fine, 0.5), 1.20), 1.0))
+    k = t.math("MULTIPLY", k, t.math("SUBTRACT", 1.0, t.math("MULTIPLY", stain, 0.32)))
+    k = t.math("MULTIPLY", k, t.math("ADD", 1.0, t.math("MULTIPLY", scuff, 0.25)))
     if isinstance(tone, tuple):
         y0, g0, y1, g1 = tone
-        sep = t.n("ShaderNodeSeparateXYZ")
-        t.link(t.coords(), sep.inputs[0])
-        yb = t.math("MULTIPLY", sep.outputs["Z"], -1.0 / S)               # board Y of the point
         ko = t.mix_f(t.ramp(yb, y0, y1), g0, g1)
     else:
         ko = t.val(float(tone))
-    col = t.mix_rgb(1.0, base, t.math("MULTIPLY", t.math("MULTIPLY", k, kb), ko), blend="MULTIPLY")
-    r1 = t.noise(1.1, detail=2.0, rough=0.5, distortion=0.3)
-    r2 = t.noise(5.5, detail=1.0, rough=0.5, distortion=0.2)                        # oil-canning of the thin sheet
-    r3 = t.noise(420.0, detail=2.0, rough=0.5, stretch=(0.35, 1.0, 1.0))
-    nrm = t.bump(r1, strength=0.22, distance=0.02, normal=t.bevel(0.0006, samples=2))
-    nrm = t.bump(r2, strength=0.16, distance=0.008, normal=nrm)
-    nrm = t.bump(r3, strength=0.18, distance=0.00015, normal=nrm)
-    grime = t.noise(5.0, detail=6.0, rough=0.7, distortion=1.6, offset=(0.7, 2.9, 5.3), stretch=(1.0, 1.0, 0.40))
-    col = t.mix_rgb(t.math("MULTIPLY", t.ramp(grime, 0.50, 0.78), 0.50), col, t.rgb(c709(0.018, 0.019, 0.019)))
+    col = t.mix_rgb(1.0, base, t.math("MULTIPLY", k, ko), blend="MULTIPLY")
+    # relief: 0 where the sheet is pressed in (an ellipse around each cluster, joined along a column), 1 between
+    du = t.math("MULTIPLY", t.math("SUBTRACT", t.math("FRACT", t.math(
+        "ADD", t.math("MULTIPLY", t.math("SUBTRACT", xb, grid[0]), 1.0 / SLOT_PITCH[0]), 0.5)), 0.5), SLOT_PITCH[0])
+    dv = t.math("MULTIPLY", t.math("SUBTRACT", t.math("FRACT", t.math(
+        "ADD", t.math("MULTIPLY", t.math("SUBTRACT", yb, grid[1]), 1.0 / SLOT_PITCH[1]), 0.5)), 0.5), SLOT_PITCH[1])
+    rho = t.math("SQRT", t.math("ADD", t.math("POWER", t.math("MULTIPLY", du, 1.0 / 0.95), 2.0),
+                                t.math("POWER", t.math("MULTIPLY", dv, 1.0 / 0.55), 2.0)))
+    press = t.math("ADD", t.math("MULTIPLY", t.ramp(rho, 0.85, 1.35), 0.6),
+                   t.math("MULTIPLY", t.ramp(t.math("ABSOLUTE", du), 0.75, 1.15), 0.4))
+    wave = t.noise(6.0, detail=1.0, rough=0.5, distortion=0.3, offset=off)
+    crease = t.math("MULTIPLY", t.noise(230.0, detail=2.0, rough=0.5, offset=off, stretch=(0.10, 1.0, 1.0)),
+                    t.math("SUBTRACT", 1.0, t.ramp(t.math("ABSOLUTE", dv), 0.30, 0.70)))
+    peel = t.noise(420.0, detail=2.0, rough=0.5, stretch=(0.35, 1.0, 1.0))
+    nrm = t.bump(press, strength=1.0, distance=WALL_PRESS * S, normal=t.bevel(0.0006, samples=2))
+    nrm = t.bump(wave, strength=1.0, distance=0.0010, normal=nrm)
+    nrm = t.bump(crease, strength=1.0, distance=0.00004, normal=nrm)
+    nrm = t.bump(peel, strength=0.18, distance=0.00015, normal=nrm)
     up = t.facing_up()
     dustn = t.noise(20.0, detail=4.0, rough=0.7)
     d = t.math("MULTIPLY", t.math("POWER", up, 2.0), t.math("ADD", 0.15, t.math("MULTIPLY", dustn, 0.4)), clamp=True)
     col = t.mix_rgb(d, col, t.rgb(c709(0.30, 0.30, 0.28)))
-    rgh = t.math("ADD", 0.70, t.math("MULTIPLY", t.math("SUBTRACT", streak, 0.5), 0.20), clamp=True)
+    rgh = t.math("ADD", t.math("SUBTRACT", 0.62, t.math("MULTIPLY", t.math("SUBTRACT", mottle, 0.5), 0.30)),
+                 t.math("SUBTRACT", t.math("MULTIPLY", stain, 0.15), t.math("MULTIPLY", scuff, 0.08)), clamp=True)
     p = t.principled(**{"Base Color": col, "Roughness": rgh, "Normal": nrm, "Specular IOR Level": 0.35})
+    return t.surface(p.outputs[0])
+
+
+def mat_rim(name, color, rough, spec, seed=0.0):
+    """Satin paint of the rims of the sheets, rubbed in places and dulled in others: `rough` and `spec` are
+    (dull, clean). The sheen changes along a rim in patches some six units long that reach across a channel,
+    the tone in smaller ones. Dust on what faces up."""
+    t = NT(name)
+    off = (seed * 3.1, seed * 1.7, seed * 2.3)
+    clean = t.ramp(t.noise(8.0, detail=2.0, rough=0.5, distortion=0.6, offset=off), 0.38, 0.62)
+    tone = t.noise(30.0, detail=3.0, rough=0.6, distortion=0.8, offset=(off[2], off[0], off[1]))
+    col = t.mix_rgb(1.0, t.rgb(color), t.math("ADD", 0.80, t.math("MULTIPLY", tone, 0.40)), blend="MULTIPLY")
+    d = t.math("MULTIPLY", t.math("POWER", t.facing_up(), 2.0), 0.4, clamp=True)
+    col = t.mix_rgb(d, col, t.rgb(c709(0.32, 0.31, 0.29)))
+    rgh = t.mix_f(d, t.mix_f(clean, rough[0], rough[1]), 0.9)
+    p = t.principled(**{"Base Color": col, "Roughness": rgh, "Normal": t.bevel(0.0006),
+                        "Specular IOR Level": t.mix_f(clean, spec[0], spec[1])})
     return t.surface(p.outputs[0])
 
 
@@ -1047,17 +1092,14 @@ def build_panels(sc, M, cfg):
 
 def build_supports(sc, M, cfg):
     """The unit hangs on two tubes that come down the wall, pass through it and end on top of the outer number
-    panels (in both reference frames they run on above the unit and vanish behind the panels)."""
+    panels (in both reference frames they run on above the unit and vanish behind the panels). Under the unit
+    each tube sits in a block twice its width; the frames show no collar above the unit or at the panels."""
     parts = []
     y_end = L.panel_rect(0)[1]
     for px in POLES_X:
         parts.append(cylinder_y(px, POLE_Z, -70.0, L.UNIT_Y0, POLE_R))
-        parts.append(cylinder_y(px, POLE_Z, L.UNIT_Y0 - 1.0, L.UNIT_Y0, 0.68))
-        parts.append(cylinder_y(px, POLE_Z, L.UNIT_Y0 - 1.25, L.UNIT_Y0 - 1.0, 0.52))
         parts.append(cylinder_y(px, POLE_Z, L.UNIT_Y1, y_end, POLE_R))
-        parts.append(cylinder_y(px, POLE_Z, L.UNIT_Y1, L.UNIT_Y1 + 1.0, 0.68))
-        parts.append(cylinder_y(px, POLE_Z, L.UNIT_Y1 + 1.0, L.UNIT_Y1 + 1.25, 0.52))
-        parts.append(cylinder_y(px, POLE_Z, y_end - 0.5, y_end, 0.62))
+        parts.append(cylinder_y(px, POLE_Z, L.UNIT_Y1, L.UNIT_Y1 + POLE_COLLAR[1], POLE_COLLAR[0]))
     ob = merged(sc, "poles", parts, M["pole"], smooth=False)
     set_smooth_by_angle(ob, 40)
     # cross member behind the number panels and standoffs to the wall
@@ -1070,72 +1112,95 @@ def build_supports(sc, M, cfg):
         box(sc, f"sign_standoff_{px}", px - 0.5, px + 0.5, 16.0, 17.0, SIGN_ZB, wall_z(16.5) + 0.2, M["paint_body"])
 
 
-def perforated_sheet(rect, z0, z1, pitch, clear, margin=0.45):
-    """Sheet with clusters of 2 x 2 short slots, as many as fit with `margin` to the edges of `clear` (the part of
-    the sheet that shows inside its rim), centred in it. Returns verts, faces."""
+def perforated_sheet(rect, z0, z1, pitch, clear, margin=0.45, arc=3):
+    """Sheet with clusters of 2 x 2 short slots with round ends (`arc` segments to a quarter circle), as many as
+    fit with `margin` to the edges of `clear` (the part of the sheet that shows inside its rim), centred in it.
+    Returns verts, faces (a list of index arrays: quads, triangles) and the centre of the first cluster."""
     x0, y0, x1, y1 = rect
     px, py = pitch
-    sw, gap, sh, vg = 0.57, 0.25, 0.19, 0.17
+    sw, gap, sh, vg = SLOT_SIZE
+    r = sh / 2
     cw, ch = 2 * sw + gap, 2 * sh + vg
     cx0, cy0, cx1, cy1 = clear
-    nx = max(int((cx1 - cx0 - 2 * margin - cw) // px) + 1, 0)
-    ny = max(int((cy1 - cy0 - 2 * margin - ch) // py) + 1, 0)
-    ox = (cx0 + cx1) / 2 - (nx - 1) * px / 2
-    oy = (cy0 + cy1) / 2 - (ny - 1) * py / 2
-    cx = [ox + i * px for i in range(nx)]
-    cy = [oy + j * py for j in range(ny)]
-    xs, xhole = [x0], []
-    for c in cx:
-        for a, b in ((c - gap / 2 - sw, c - gap / 2), (c + gap / 2, c + gap / 2 + sw)):
-            xhole.append(len(xs))
-            xs += [a, b]
-    xs.append(x1)
-    ys, yhole = [y0], []
-    for c in cy:
-        for a, b in ((c - vg / 2 - sh, c - vg / 2), (c + vg / 2, c + vg / 2 + sh)):
-            yhole.append(len(ys))
-            ys += [a, b]
-    ys.append(y1)
+    ncx = max(int((cx1 - cx0 - 2 * margin - cw) // px) + 1, 0)
+    ncy = max(int((cy1 - cy0 - 2 * margin - ch) // py) + 1, 0)
+    ox = (cx0 + cx1) / 2 - (ncx - 1) * px / 2
+    oy = (cy0 + cy1) / 2 - (ncy - 1) * py / 2
+    # Grid lines. Every slot gives four in X (its ends and the ends of its straight part) and three in Y (top,
+    # middle, bottom), so that a round end is four cells of r x r, each with a quarter circle cut out of it.
+    sx = np.array([-gap / 2 - sw, -gap / 2 - sw + r, -gap / 2 - r, -gap / 2, gap / 2, gap / 2 + r, gap / 2 + sw - r,
+                   gap / 2 + sw])
+    sy = np.array([-vg / 2 - sh, -vg / 2 - r, -vg / 2, vg / 2, vg / 2 + r, vg / 2 + sh])
+    xs = np.concatenate([[x0], (ox + px * np.arange(ncx)[:, None] + sx[None, :]).ravel(), [x1]])
+    ys = np.concatenate([[y0], (oy + py * np.arange(ncy)[:, None] + sy[None, :]).ravel(), [y1]])
     nx, ny = len(xs), len(ys)
-    hx = np.zeros(nx - 1, bool)
-    hx[xhole] = True
-    hy = np.zeros(ny - 1, bool)
-    hy[yhole] = True
-    X, Y = np.meshgrid(np.array(xs), np.array(ys))            # (ny, nx)
-    verts = np.concatenate([np.stack([X.ravel(), Y.ravel(), np.full(X.size, z)], 1) for z in (z0, z1)])
+    # kind of a cell along X: 0 solid, 1 round end whose centre is on its right line, 2 straight part, 3 round end
+    # whose centre is on its left line; along Y: 0 solid, 1 upper half of a slot, 2 lower half
+    tx = np.zeros(nx - 1, np.int8)
+    ty = np.zeros(ny - 1, np.int8)
+    for k, kind in ((0, 1), (1, 2), (2, 3), (4, 1), (5, 2), (6, 3)):
+        tx[1 + k + 8 * np.arange(ncx)] = kind
+    for k, kind in ((0, 1), (1, 2), (3, 1), (4, 2)):
+        ty[1 + k + 6 * np.arange(ncy)] = kind
+    X, Y = np.meshgrid(xs, ys)                                # (ny, nx)
+    grid_verts = np.concatenate([np.stack([X.ravel(), Y.ravel(), np.full(X.size, z)], 1) for z in (z0, z1)])
     ii, jj = np.meshgrid(np.arange(nx - 1), np.arange(ny - 1))
-    present = ~(hx[None, :] & hy[:, None])                    # (ny-1, nx-1)
+    TX, TY = tx[ii], ty[jj]
 
     def vid(i, j, k):
         return k * nx * ny + j * nx + i
-    faces = []
-    I, J = ii[present], jj[present]
-    faces.append(np.stack([vid(I, J, 0), vid(I, J + 1, 0), vid(I + 1, J + 1, 0), vid(I + 1, J, 0)], 1))
-    # hole walls
-    I, J = ii[~present], jj[~present]
-    faces.append(np.stack([vid(I, J, 0), vid(I, J, 1), vid(I + 1, J, 1), vid(I + 1, J, 0)], 1))           # top wall
-    faces.append(np.stack([vid(I + 1, J + 1, 0), vid(I + 1, J + 1, 1), vid(I, J + 1, 1), vid(I, J + 1, 0)], 1))
-    faces.append(np.stack([vid(I, J + 1, 0), vid(I, J + 1, 1), vid(I, J, 1), vid(I, J, 0)], 1))
-    faces.append(np.stack([vid(I + 1, J, 0), vid(I + 1, J, 1), vid(I + 1, J + 1, 1), vid(I + 1, J + 1, 0)], 1))
-    faces = np.concatenate(faces)
-    return verts, faces
+    quads, tris = [], []
+    I, J = ii[(TX == 0) | (TY == 0)], jj[(TX == 0) | (TY == 0)]
+    quads.append(np.stack([vid(I, J, 0), vid(I, J + 1, 0), vid(I + 1, J + 1, 0), vid(I + 1, J, 0)], 1))
+    # walls of the straight parts
+    I, J = ii[(TX == 2) & (TY == 1)], jj[(TX == 2) & (TY == 1)]
+    quads.append(np.stack([vid(I, J, 0), vid(I, J, 1), vid(I + 1, J, 1), vid(I + 1, J, 0)], 1))
+    I, J = ii[(TX == 2) & (TY == 2)], jj[(TX == 2) & (TY == 2)]
+    quads.append(np.stack([vid(I + 1, J + 1, 0), vid(I + 1, J + 1, 1), vid(I, J + 1, 1), vid(I, J + 1, 0)], 1))
+    # round ends: a fan from the outer corner of the cell to the arc, and the wall of the arc
+    cap = ((TX == 1) | (TX == 3)) & (TY > 0)
+    I, J = ii[cap], jj[cap]
+    left, upper = tx[I] == 1, ty[J] == 1
+    ic, io = np.where(left, I + 1, I), np.where(left, I, I + 1)          # grid column of the centre, of the outside
+    jc, jo = np.where(upper, J + 1, J), np.where(upper, J, J + 1)
+    sgx, sgy = np.where(left, -1.0, 1.0), np.where(upper, -1.0, 1.0)
+    n_cap = len(I)
+    phi = (math.pi / 2) * np.arange(1, arc) / arc
+    ax = xs[ic][:, None] + sgx[:, None] * r * np.sin(phi)[None, :]
+    ay = ys[jc][:, None] + sgy[:, None] * r * np.cos(phi)[None, :]
+    arc_verts = np.concatenate([np.stack([ax.ravel(), ay.ravel(), np.full(ax.size, z)], 1) for z in (z0, z1)])
+    seq = []
+    for k in (0, 1):
+        mid = 2 * nx * ny + k * n_cap * (arc - 1) + np.arange(n_cap * (arc - 1)).reshape(n_cap, arc - 1)
+        seq.append(np.concatenate([vid(ic, jo, k)[:, None], mid, vid(io, jc, k)[:, None]], 1))
+    flip = (sgx * sgy > 0)[:, None]
+    corner = vid(io, jo, 0)[:, None]
+    for m in range(arc):
+        a0, a1, b0, b1 = seq[0][:, m:m + 1], seq[0][:, m + 1:m + 2], seq[1][:, m:m + 1], seq[1][:, m + 1:m + 2]
+        tris.append(np.concatenate([corner, np.where(flip, a1, a0), np.where(flip, a0, a1)], 1))
+        quads.append(np.concatenate([np.where(flip, a1, a0), np.where(flip, b1, b0), np.where(flip, b0, b1),
+                                     np.where(flip, a0, a1)], 1))
+    return np.concatenate([grid_verts, arc_verts]), [np.concatenate(quads), np.concatenate(tris)], (ox, oy)
 
 
 def _np_mesh(sc, name, verts, faces, mat):
+    """Flat-shaded mesh from arrays: `faces` is a list of index arrays, one row per face."""
     me = bpy.data.meshes.new(name)
     v = np.asarray(verts, dtype=np.float64)
     co = np.stack([v[:, 0] * S, v[:, 2] * S, -v[:, 1] * S], 1)
-    f = np.asarray(faces, dtype=np.int32)
+    faces = [np.asarray(f, dtype=np.int32) for f in faces if len(f)]
+    loops = np.concatenate([f.ravel() for f in faces])
+    total = np.concatenate([np.full(len(f), f.shape[1], dtype=np.int32) for f in faces])
     me.vertices.add(len(co))
     me.vertices.foreach_set("co", co.ravel())
-    me.loops.add(f.size)
-    me.loops.foreach_set("vertex_index", f.ravel())
-    me.polygons.add(len(f))
-    me.polygons.foreach_set("loop_start", np.arange(0, f.size, 4, dtype=np.int32))
-    me.polygons.foreach_set("loop_total", np.full(len(f), 4, dtype=np.int32))
+    me.loops.add(len(loops))
+    me.loops.foreach_set("vertex_index", loops)
+    me.polygons.add(len(total))
+    me.polygons.foreach_set("loop_start", (np.cumsum(total) - total).astype(np.int32))
+    me.polygons.foreach_set("loop_total", total)
     me.update(calc_edges=True)
     me.validate()
-    me.polygons.foreach_set("use_smooth", np.zeros(len(f), dtype=bool))      # flat: new meshes default to smooth
+    me.polygons.foreach_set("use_smooth", np.zeros(len(total), dtype=bool))  # flat: new meshes default to smooth
     me.update()
     ob = bpy.data.objects.new(name, me)
     me.materials.append(mat)
@@ -1147,30 +1212,41 @@ def build_wall(sc, M, cfg):
     """Built upright in the plane Z = WALL_Z and then leaned about the line Y = WALL_PIVOT_Y."""
     obs = []
     n = 0
+    z_rim = WALL_Z - WALL_RIM_Z[0]
     for (y0, y1), cols, tones in zip(wall_rows(), WALL_COLS, WALL_TONE):
         for (x0, x1), tone in zip(cols, tones):
-            v, f = perforated_sheet((x0 + RIM_W * 0.5, y0 + RIM_W * 0.5, x1 - RIM_W * 0.5, y1 - RIM_W * 0.5),
-                                    WALL_Z, WALL_Z + 0.08, SLOT_PITCH,
-                                    (x0 + RIM_W, y0 + RIM_W, x1 - RIM_W, y1 - RIM_W))
-            obs.append(_np_mesh(sc, f"wall_sheet_{n}", v, f, mat_wall(f"wall_{n}", c709(*WALL_RGB), tone, seed=n)))
-            obs.append(frame(sc, f"wall_rim_{n}", (x0, y0, x1, y1), RIM_W, WALL_Z - 0.30, WALL_Z + 0.08, M["wall_rim"]))
+            v, f, grid = perforated_sheet((x0 + RIM_W * 0.5, y0 + RIM_W * 0.5, x1 - RIM_W * 0.5, y1 - RIM_W * 0.5),
+                                          WALL_Z, WALL_Z + 0.08, SLOT_PITCH,
+                                          (x0 + RIM_W, y0 + RIM_W, x1 - RIM_W, y1 - RIM_W))
+            obs.append(_np_mesh(sc, f"wall_sheet_{n}", v, f,
+                                mat_wall(f"wall_{n}", c709(*WALL_RGB), tone, seed=n, grid=grid)))
+            for side, (xa, xb, ya, yb) in (("t", (x0, x1, y0, y0 + RIM_W)), ("b", (x0, x1, y1 - RIM_W, y1)),
+                                           ("l", (x0, x0 + RIM_W, y0 + RIM_W, y1 - RIM_W)),
+                                           ("r", (x1 - RIM_W, x1, y0 + RIM_W, y1 - RIM_W))):
+                obs.append(box(sc, f"wall_rim_{n}{side}", xa, xb, ya, yb, z_rim, WALL_Z + WALL_RIM_Z[1],
+                               M["wall_rim" if side in "tb" else "wall_rim_up"]))
             n += 1
     obs.append(box(sc, "wall_back", -70, 140, -70, 100, WALL_Z + 1.4, WALL_Z + 1.6, M["wall_back"]))
+    plates = []
     for k, ry in enumerate(WALL_RAILS_Y):
-        h = WALL_RAIL_SEP[k] / 2 + RIM_W / 2 + 0.5
         # the bar the sheets hang on: both reference views show it inside the channel, lighter than the sheets
         yt = ry - WALL_RAIL_SEP[k] / 2 + RIM_W / 2
-        zb = WALL_Z - 0.30 + WALL_BAR[2]
+        zb = z_rim + WALL_BAR[2]
         obs.append(box(sc, f"wall_bar_{k}", -70, 140, yt + WALL_BAR[0], yt + WALL_BAR[1], zb, zb + 0.3, M["wall_bar"]))
-        bolts = []
-        for bx in WALL_BRACKETS[k]:
-            obs.append(box(sc, f"wbracket_{k}_{bx}", bx - 0.9, bx + 0.9, ry - h, ry + h, WALL_Z - 0.50, WALL_Z - 0.30,
-                           M["bracket"]))
-            bolts.append(dome_verts(bx, ry, WALL_Z - 0.50, 0.28, 0.18, seg=6, rings=2))
-        obs.append(merged(sc, f"wbolts_{k}", bolts, M["rivet"], smooth=False))
+        h = WALL_RAIL_SEP[k] / 2 + RIM_W / 2 + 0.5
+        plates += [(bx - WALL_PLATE_W[k] / 2, bx + WALL_PLATE_W[k] / 2, ry - h, ry + h) for bx in WALL_BRACKETS[k]]
+    sx, sy, sl, sw = WALL_SEAM_PLATE
+    plates.append((sx - sl / 2, sx + sl / 2, sy - sw / 2, sy + sw / 2))
+    # clamp plates lie on the rims; a round bolt head, painted over, in the middle of each
+    bolts = []
+    for i, (xa, xb, ya, yb) in enumerate(plates):
+        obs.append(box(sc, f"wbracket_{i}", xa, xb, ya, yb, z_rim - 0.20, z_rim, M["bracket"]))
+        bolts.append(dome_verts((xa + xb) / 2, (ya + yb) / 2, z_rim - 0.20, WALL_BOLT_R, 0.45 * WALL_BOLT_R,
+                                seg=16, rings=4))
+    obs.append(merged(sc, "wbolts", bolts, M["bracket"]))
     for bx in WALL_CAPS_X:
         obs.append(box(sc, f"wall_cap_{bx}", bx - 1.6, bx + 1.6, WALL_CAPS_Y - 0.15, WALL_CAPS_Y + 0.15,
-                       WALL_Z - 0.42, WALL_Z - 0.30, M["wall_rim"]))
+                       z_rim - 0.12, z_rim, M["wall_rim"]))
     piv = Vector(P3(0.0, WALL_PIVOT_Y, WALL_Z))
     lean = Matrix.Translation(piv) @ Matrix.Rotation(math.atan(WALL_LEAN), 4, "X") @ Matrix.Translation(-piv)
     for ob in obs:
@@ -1562,16 +1638,23 @@ def build_scene(**kw):
     # Wall paints. Reference frame 1 looks at the wall within 5 to 10 degrees of the mirror direction of the key
     # lamps and from below, where the room is bright, so the sheen of a paint shows in the pool of the wall
     # light and not where only the room lights the wall. There the clamp plates and the tubes are as dark as the
-    # sheets and the rims 1.4 to 2 times as bright; in the pool the plates and tubes are 2.3 times and the rims 3
-    # to 5 times as bright as the sheets, for upright and level rims alike (a broad sheen, not a mirror). Hence
-    # one dark paint, matt on the sheets and satin on plates and tubes, and a lighter satin paint on the rims.
-    M["pole"] = mat_paint("pole", c709(0.045, 0.045, 0.042), rough=0.42, spec=1.1, var=0.12, grain=0.1, wear=0.08,
-                          wear_scale=40.0, seed=11, bevel=0.0)
-    M["wall_rim"] = mat_paint("wall_rim", c709(0.146, 0.130, 0.157), rough=0.5, spec=1.5, var=0.10, grain=0.1,
-                              wear=0.05, wear_scale=30.0, seed=12, dust=0.4, smudge=0.08)
-    M["wall_bar"] = mat_paint("wall_bar", c709(0.20, 0.20, 0.21), rough=0.5, var=0.12, grain=0.1, seed=13, dust=0.4)
+    # sheets and the rims 1.4 to 2 times as bright; in the pool the plates and tubes are 2.3 times and the level
+    # rims 3 to 5 times as bright as the sheets (a broad sheen, not a mirror). Hence one dark paint, matt on the
+    # sheets and satin on plates and tubes, and a lighter satin paint on the rims.
+    # In the pool a tube is lit across more than half its width (6.5 of 11.8 pixels at half height: neither a
+    # highlight line nor a matt cylinder), so its sheen is broad; along a rim the level changes by a third
+    # over four to eight units, on both rims of a channel alike, so the sheen of the rims is uneven. The
+    # upright rims at the seams read 0.3 to 0.45 of the level rims beside them in the pool and like them
+    # outside it: the same paint with little sheen. They show its colour, a neutral grey (sRGB 38, 45, 47 in
+    # frame 1 at the edge of the pool). The bar in the channels is warmer than the sheets in both frames.
+    M["pole"] = mat_paint("pole", c709(0.054, 0.054, 0.051), rough=0.65, spec=1.8, var=0.15, grain=0.1, seed=11,
+                          bevel=0.0)
+    rim = c709(0.129, 0.1206, 0.129)
+    M["wall_rim"] = mat_rim("wall_rim", rim, rough=(0.56, 0.42), spec=(0.8, 2.7), seed=12)
+    M["wall_rim_up"] = mat_rim("wall_rim_up", rim, rough=(0.56, 0.42), spec=(0.25, 0.7), seed=17)
+    M["wall_bar"] = mat_paint("wall_bar", c709(0.22, 0.20, 0.165), rough=0.5, var=0.12, grain=0.1, seed=13, dust=0.4)
     M["wall_back"] = mat_plain("wall_back", c709(0.035, 0.035, 0.036), rough=0.9)
-    M["bracket"] = mat_paint("bracket", c709(0.036, 0.036, 0.035), rough=0.42, spec=0.9, var=0.15, grain=0.1, wear=0.10,
+    M["bracket"] = mat_paint("bracket", c709(0.039, 0.039, 0.038), rough=0.42, spec=0.9, var=0.15, grain=0.1, wear=0.10,
                              wear_scale=40.0, seed=14, dust=0.4)
     M["pilaster"] = mat_paint("pilaster", c709(0.074, 0.076, 0.076), rough=0.6, spec=0.3, var=0.15, seed=16)
 

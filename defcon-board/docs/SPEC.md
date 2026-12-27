@@ -102,12 +102,12 @@ middle of the picture and checked in frame 2. [M unless marked]
 | Wall plane | Z = 4.8 + 0.065 (Y - 17.5): the wall leans back by 3.7 degrees toward the bottom |
 | Sheet rows | four rows, separated by horizontal channels with centre lines at Y -10.5, 18.02 and 42.5 |
 | Sheet seams (X of the gaps) | top and third row 17.63 .. 19.22 and 52.23 .. 53.67; second row 8.93 .. 10.22 and 61.22 .. 62.70; bottom row -16.57 .. -15.48 and 34.93 .. 36.00 |
-| Rim of every sheet | 0.45 wide, standing 0.30 proud of the sheet, lighter paint with a satin sheen; rim centres 1.45, 1.80 and 1.92 apart across the three channels |
-| Bar inside every channel | 0.4 high, right under the upper rim, its face 1.3 behind the front of the rims, light grey |
-| Clamp plates | 1.8 x 3.3 with a bolt in the middle, across both rims: top and bottom channel at X -24.3, -3.45, 9.1, 22.4, 50.9, 62.75, 81.4, 93.1; middle channel at -19.1, 5.75, 65.8, 89.9 |
+| Rim of every sheet | a flat member 0.45 wide (flat-topped profile, 0.45 to 0.50 wide at half height, in both frames), standing 0.30 proud of the sheet, its sides reaching 0.20 behind the face of the sheet (frame 1 sees 0.4 of the underside from 37 degrees below; how far it goes on behind the sheet is not seen [I]); lighter neutral grey paint with a satin sheen, uneven along a level rim and slight on the upright members; rim centres 1.45, 1.80 and 1.92 apart across the three channels |
+| Bar inside every channel | 0.4 high, right under the upper rim, its face 1.3 behind the front of the rims, light warm grey (brownish in frame 2, sRGB 23, 22, 20; less blue than the sheets in frame 1) |
+| Clamp plates | 1.45, 1.70 and 1.85 wide at the top, middle and lower channel, reaching 0.5 beyond both rims (2.9, 3.25 and 3.37 high; measured 2.75, 3.0 to 3.2 and 3.3), 0.2 thick, with a round bolt head 0.64 across in the middle, painted like the plate (13 to 15 px in frame 2, 5 to 6 px in frame 1): top and bottom channel at X -24.3, -3.45, 9.1, 22.4, 50.9, 62.75, 81.4, 93.1; middle channel at -19.1, 5.75, 65.8, 89.9. One more plate, 3.3 x 1.65, lies across the upright seam of the bottom row at X -16.03, Y 53.2 (frame 1; its upper edge shows at the lower edge of the front view) |
 | Caps across the seams of the second row | 3.2 x 0.3 at Y 11.65, X 9.57 and 61.96 |
-| Slots | clusters of 2 x 2 slots (each slot 0.57 x 0.19, a cluster 1.39 x 0.55), cluster pitch 2.40 x 1.60, centred in every sheet |
-| Tubes | two vertical tubes, diameter 0.88, axis at X 3.92 and 61.7, Z 1.4, from above the picture through the unit down to the top of the number panels; collars above and below the unit |
+| Slots | clusters of 2 x 2 slots with round ends (each slot 0.56 x 0.21, 0.26 apart in a row, the rows 0.12 apart: a cluster 1.38 x 0.54), cluster pitch 2.40 x 1.60, centred in every sheet; the sheet is pressed in around every cluster (depth 0.025 [I]) |
+| Tubes | two vertical tubes, diameter 0.88 (11.7 to 12.2 px in frame 1), axis at X 3.92 and 61.7, Z 1.4, from above the picture through the unit down to the top of the number panels; under the unit each sits in a block twice as wide as the tube and 1.3 high (frame 1; modelled round [I]); neither frame shows a collar above the unit or at the panels |
 
 How well this is known:
 
@@ -124,10 +124,51 @@ How well this is known:
   about 1.2 to 1.3 behind the rims; with that depth it also sits at the right height in the lower channel of
   frame 1, which was not used to place it.
 - The sheets have not aged alike. Tone of each sheet relative to the common paint, from frame 1: second row
-  0.80, 1.20, 1.10; third row 1.05, (hidden), 1.10; top row 1.20, 1.08, 0.75; bottom row: the middle sheet
+  0.86, 1.20, 0.98; third row 1.12, (hidden), 1.20; top row 1.20, 0.97, 0.75; bottom row: the middle sheet
   is 1.40 near its top and 0.78 lower down. Sheets or parts that no frame shows are my choice. [M / I]
 - What is behind the gaps between the sheets is not resolved by the frames (dark in frame 2, dim in frame 1).
   A dark back wall 1.4 behind the sheets is my choice. [I]
+- The slots are fitted to the mean of 88 to 117 clusters of the right wall in frame 2 (19 to 23 px per P;
+  clusters stacked on the phase of their grid; model: four slots with round ends, blurred): length 0.55 to
+  0.56, height 0.20 to 0.24, 0.80 between the centres of the two slots of a row, 0.31 to 0.33 between the
+  rows, ends round (square ends leave 2.5 times the residual). The same procedure returns the values of a
+  render within 0.02. Frame 1 is too soft for it. The pitch comes out as 2.27 to 2.57 x 1.52 to 1.62 in five
+  regions of the two frames, which is the scatter of the cameras; 2.40 x 1.60 is kept. [M]
+- The surface of the sheets. In the pool of frame 1 the luminance of a sheet between the slots varies by 3 to
+  5 % (standard deviation of the logarithm) in every octave from 0.3 to 10 P, without a direction; the darkest
+  5 % of its pixels are at 0.76 and the brightest 5 % at 1.13 of the median, and the paint is greener than
+  neutral (linear R : G : B = 0.73 : 1 : 0.88 under the lamp). Modelled as one paint with a mottle over these
+  scales, dark stains and a few light scuffs: the render has 2.2 to 3.8 % per octave and the same quantiles
+  (0.76 and 1.16), and outside the pool both have 2 to 3 % below 1.2 P. The finer half of the contrast in the
+  pool is therefore probably not paint but sheen on a fine relief, which the model has only in part. Under
+  the raking light of frame 2 the sheets are visibly pressed in around every cluster, with upright bands at
+  the pitch of the cluster columns and fine level creases beside the clusters; depth (0.025) and shape of
+  that relief are my choice. [M statistics and colour, I relief]
+- The rims. Across a channel frame 1 shows, from the top: the flat front of the upper rim (flat-topped, 0.45
+  to 0.50 wide at half height), its underside as a bluish tail 0.4 long, a dark gap, the bar as a faint ramp
+  and the flat front of the lower rim. A half-round front gives a peak half as wide and a lower rim half as
+  bright; it was tried and dropped. Along a rim the level changes by about a third over 4 to 8 P, on both
+  rims of a channel alike; modelled as uneven sheen of the rim paint. [M, I cause] The upright rims at the
+  seam of the bottom row read 0.3 to 0.45 of the level rims next to them in the pool of frame 1 (sRGB 38 to 45
+  against 64 to 88) and like them outside the pool; modelled as the same paint with little sheen on the
+  upright members. [M levels, I cause] The colour of the paint is read where there is no sheen: the upright
+  rims are sRGB 38, 45, 47 in frame 1 (render 37, 44, 46), a little bluer than the sheet beside them, which
+  makes the paint a neutral grey. The sheen of the level rims in the pool is bluer in frame 1 (linear B : G
+  1.03 to 1.11) than in the render (0.81 to 0.83), where it has the colour of the wash lamp. [M]
+- The clamp plates read differently at the three channels: 1.43 to 1.57 wide at the top channel (both
+  frames), 1.60 to 1.80 at the middle one, 1.77 to 1.90 at the lower one (frame 1); 2.75 high at the top
+  (frame 2), 3.0 to 3.2 at the middle (both frames), 3.3 at the lower channel. The bolt head is round and as
+  dull as the plate. [M] The model follows these readings. They are sizes on the fitted wall plane: the slot
+  pitch read the same way scatters by 5 to 10 % between regions (2.16 next to the top channel in frame 2),
+  so plates of one size, about 1.7 x 3.1, are not excluded. [I that they differ]
+- The tubes. Across a tube in the pool frame 1 shows a smooth profile 6.5 to 7 px wide at half height on a
+  tube 11.8 px wide (peak sRGB 46 to 57), its peak 2.6 to 5.5 times the wall beside it, while above the unit
+  the tube is as dark as the sheets (1.1 to 1.6). A matt cylinder would be 10 px wide at half height, a satin
+  one 4 px. Modelled as a dark paint with a broad sheen (albedo 0.054, roughness 0.65, specular level 1.8):
+  5.5 px wide at half height, peak 47 to 61, and about twice too bright above the unit. A matt mid-grey paint
+  that matches the pool would be 3 to 4 times too bright there. More likely the key lamp itself lights the
+  tubes between the unit and the panels, which the shuttered lamp of the rig does not; with that the paint
+  would be dark and matt. [M profile, I paint]
 
 ## Light, colour and materials (calibrated against the frames)
 
@@ -172,11 +213,15 @@ For the same reason the lamps behind the numerals are emitting meshes, not point
 Gloss of the wall paints. Frame 1 looks at the wall within 5 to 10 degrees of the mirror direction of the
 lamps, so the sheen of a paint shows in the pool and not outside it. On the patches of the table below,
 outside the pool the clamp plates and the tubes read like the sheets (1.0) and the rims 2.4 times as bright;
-inside it the plates and tubes read 2.2 to 2.8 times and the rims 3.9 to 4.0 times the sheets, level and
-upright rims alike (denser sampling along the rims gave 1.4 to 2 outside and 3 to 5 inside). That fits one
-dark paint, matt on the sheets and satin on plates and tubes, and a lighter satin paint on the rims; a
-glossier rim paint (roughness 0.3), tried first, was too bright near the mirror direction and too dark away
-from it. [M ratios, I paints]
+inside it the plates and tubes read 2.2 to 2.8 times and the rims 3.9 to 4.0 times the sheets (denser
+sampling along the rims gave 1.4 to 2 outside and 3 to 5 inside). Along a level rim in the pool the peak
+changes between sRGB 43 and 88 in patches 4 to 8 P long; the upright rims of the bottom row read 38 to 45
+there. That fits one dark paint, matt to satin on the sheets and satin on the plates, a dark paint with a
+broad sheen on the tubes, and a lighter satin paint on the rims whose sheen changes along a rim (specular
+level 0.8 to 2.7 with roughness 0.56 to 0.42) and is slight on the upright members (0.25 to 0.7). A glossier
+rim paint (roughness 0.3 and 0.36) was too bright near the mirror direction and too dark away from it, and
+uneven roughness alone leaves the rims even, because the lobes of a rough and of a smooth paint cross at the
+angle frame 1 looks from. [M ratios, I paints]
 
 Blacks. The darkest pixels of frame 1 are not black: the 0.01, 0.1 and 1 % points of its luminance are
 0.0007, 0.0012 and 0.0018 (frame 2: 0, 0.00004, 0.00013). The fit takes frame 1 as it is, so this veil, about
@@ -193,16 +238,20 @@ Result with the fitted values folded into the defaults:
 | rails 2 / 3 | 1.09 / 1.06 | numerals 5 / 1 (unlit) | 0.85 / 1.00 |
 | window glass, dark | 0.67 | panel black 5 / 2 | 1.03 / 0.71 |
 | unit lip | 1.18 | trim left / right | 1.33 / 0.62 |
-| wall outside the pool: right / above / left | 1.07 / 1.03 / 1.01 | wall in the pool: left, two places / right | 0.78, 0.95 / 0.92 |
-| rims in the pool: left / right | 0.98 / 0.82 | rims outside the pool | 1.20 |
-| tubes in the pool: left / right | 0.87 / 0.94 | tube outside the pool | 1.13 |
-| clamp plates in the pool | 0.89 / 1.02 | clamp plate outside the pool | 1.24 |
+| wall outside the pool: right / above / left | 1.06 / 1.03 / 1.00 | wall in the pool: left, two places / right | 0.88, 1.03 / 0.96 |
+| rims in the pool: left / right | 1.09 / 0.75 | rims outside the pool | 1.15 |
+| tubes in the pool: left / right | 1.00 / 1.00 | tube outside the pool | 1.87 |
+| clamp plates in the pool | 0.87 / 0.92 | clamp plate outside the pool | 1.13 |
 
 Not matched, and left so: the top of the sign frame (1.59) and of the frame below the sign (0.64), one panel
 frame that lies in a local shadow in the frame (3.2), the rims at the far lower left (0.45; that is where the
-rectified frame is bent, so the patch does not sit on the rim). The tonal spread inside a sheet (lower
-quartile / median of the pixels) is 0.74 to 0.88 in frame 1 and 0.73 to 0.80 in the render; how dark the
-slots read against the sheet agrees once the render is blurred like the frame (0.6 to 0.75).
+rectified frame is bent, so the patch does not sit on the rim). The four rows of the wall, the rims, the
+tubes and the clamp plates were measured again after their materials were reworked (lamps unchanged); the
+sheen of a rim is uneven by design, so a rim patch can sit on a dull or on a clean stretch, and the tube above
+the unit is the price of a tube that is lit across its width in the pool (see Wall and mounting). The tonal
+spread of a sheet between the slots (5 % point / median) is 0.75 to 0.87 in frame 1 and 0.73 to 0.86 in the
+render; how dark the slots read against the sheet agrees once the render is blurred like the frame (0.6 to
+0.75).
 
 LEDs. Red 5 mm lamps, modelled as a lens with an emitting chip (`mat_led`: core share 0.25, falloff power 2.1,
 beam 0.8). Dot profiles measured over all lit dots, display-linear, after the camera blur fitted per frame:
