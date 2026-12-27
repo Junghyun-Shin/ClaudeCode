@@ -77,7 +77,9 @@ each, 104 LED layers of about 15 seconds, the rest in 8 minutes, two check rende
     node app/tools/run_tests.mjs engine     only the engine suites
 
 The browser results are compared with the Python reference implementations in `pipeline/common/`, so the tests
-need the same Python environment (set `DEFCON_PYTHON`); without it those comparisons are skipped.
+need the same Python environment (set `DEFCON_PYTHON`). Without it the gates that are defined against the
+numpy reference (sum, display transform, presented canvas, end-to-end check) fail; only the audio
+cross-check is skipped.
 
 ## Fonts
 

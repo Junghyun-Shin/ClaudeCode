@@ -1,0 +1,510 @@
+{
+ "format": "defcon-audio/1",
+ "generator": "pipeline/audio/synth.py",
+ "seed": 20261212,
+ "sample_rate": 48000,
+ "bits": 16,
+ "channels": 2,
+ "lead_s": 0.0005,
+ "room": {
+  "first_reflections": [
+   [
+    3.67,
+    1,
+    -6.7
+   ],
+   [
+    3.96,
+    1,
+    -11.0
+   ],
+   [
+    10.15,
+    2,
+    -17.7
+   ],
+   [
+    12.13,
+    2,
+    -18.8
+   ],
+   [
+    12.46,
+    1,
+    -19.1
+   ],
+   [
+    13.58,
+    1,
+    -9.3
+   ]
+  ],
+  "images": 58838,
+  "distance_m": 2.46,
+  "direct_to_reverberant_db": 2.24,
+  "edt_s": 0.287,
+  "t20_s": 0.396,
+  "t20_250_hz_s": 0.34,
+  "t20_1000_hz_s": 0.336,
+  "t20_4000_hz_s": 0.261,
+  "reverb_channel_correlation": 0.511,
+  "mono_sum_level_db": -0.42
+ },
+ "sounds": {
+  "relayOn": {
+   "files": [
+    {
+     "file": "relay_on_1.wav",
+     "bytes": 76844,
+     "samples": 19200,
+     "channels": 2,
+     "duration_s": 0.4,
+     "peak_dbfs": -4.23,
+     "true_peak_dbfs": -3.99,
+     "rms_dbfs": -35.69,
+     "centroid_hz": 3574.1,
+     "power_centroid_hz": 1990.2,
+     "peak_at_ms": 1.02,
+     "t20_ms": 40.4,
+     "t40_ms": 183.6,
+     "t60_ms": 304.4,
+     "dc": 0.001053,
+     "channel_correlation": 0.698,
+     "band_db": {
+      "20-125": -24.2,
+      "125-500": -7.6,
+      "500-2000": -3.7,
+      "2000-8000": -4.5,
+      "8000-20000": -16.2
+     }
+    },
+    {
+     "file": "relay_on_2.wav",
+     "bytes": 76844,
+     "samples": 19200,
+     "channels": 2,
+     "duration_s": 0.4,
+     "peak_dbfs": -4.82,
+     "true_peak_dbfs": -4.39,
+     "rms_dbfs": -36.4,
+     "centroid_hz": 3510.3,
+     "power_centroid_hz": 1839.3,
+     "peak_at_ms": 1.02,
+     "t20_ms": 40.4,
+     "t40_ms": 183.5,
+     "t60_ms": 304.4,
+     "dc": 0.000982,
+     "channel_correlation": 0.695,
+     "band_db": {
+      "20-125": -24.2,
+      "125-500": -7.8,
+      "500-2000": -2.8,
+      "2000-8000": -5.6,
+      "8000-20000": -17.2
+     }
+    },
+    {
+     "file": "relay_on_3.wav",
+     "bytes": 76844,
+     "samples": 19200,
+     "channels": 2,
+     "duration_s": 0.4,
+     "peak_dbfs": -4.0,
+     "true_peak_dbfs": -3.95,
+     "rms_dbfs": -35.92,
+     "centroid_hz": 3620.9,
+     "power_centroid_hz": 1984.3,
+     "peak_at_ms": 1.02,
+     "t20_ms": 40.5,
+     "t40_ms": 183.2,
+     "t60_ms": 296.3,
+     "dc": 0.000925,
+     "channel_correlation": 0.694,
+     "band_db": {
+      "20-125": -25.1,
+      "125-500": -8.7,
+      "500-2000": -2.8,
+      "2000-8000": -5.2,
+      "8000-20000": -16.5
+     }
+    },
+    {
+     "file": "relay_on_4.wav",
+     "bytes": 76844,
+     "samples": 19200,
+     "channels": 2,
+     "duration_s": 0.4,
+     "peak_dbfs": -4.46,
+     "true_peak_dbfs": -4.45,
+     "rms_dbfs": -36.26,
+     "centroid_hz": 3447.8,
+     "power_centroid_hz": 1803.6,
+     "peak_at_ms": 0.98,
+     "t20_ms": 40.4,
+     "t40_ms": 183.3,
+     "t60_ms": 296.3,
+     "dc": 0.000924,
+     "channel_correlation": 0.687,
+     "band_db": {
+      "20-125": -24.7,
+      "125-500": -8.3,
+      "500-2000": -2.6,
+      "2000-8000": -5.6,
+      "8000-20000": -18.4
+     }
+    },
+    {
+     "file": "relay_on_5.wav",
+     "bytes": 76844,
+     "samples": 19200,
+     "channels": 2,
+     "duration_s": 0.4,
+     "peak_dbfs": -4.69,
+     "true_peak_dbfs": -4.24,
+     "rms_dbfs": -36.2,
+     "centroid_hz": 3639.9,
+     "power_centroid_hz": 2079.6,
+     "peak_at_ms": 0.98,
+     "t20_ms": 40.4,
+     "t40_ms": 183.2,
+     "t60_ms": 296.2,
+     "dc": 0.000894,
+     "channel_correlation": 0.687,
+     "band_db": {
+      "20-125": -25.1,
+      "125-500": -8.8,
+      "500-2000": -3.3,
+      "2000-8000": -4.4,
+      "8000-20000": -16.6
+     }
+    }
+   ]
+  },
+  "relayOff": {
+   "files": [
+    {
+     "file": "relay_off_1.wav",
+     "bytes": 76844,
+     "samples": 19200,
+     "channels": 2,
+     "duration_s": 0.4,
+     "peak_dbfs": -6.42,
+     "true_peak_dbfs": -6.36,
+     "rms_dbfs": -34.97,
+     "centroid_hz": 2569.1,
+     "power_centroid_hz": 1210.7,
+     "peak_at_ms": 1.44,
+     "t20_ms": 62.1,
+     "t40_ms": 184.2,
+     "t60_ms": 318.0,
+     "dc": 0.001227,
+     "channel_correlation": 0.693,
+     "band_db": {
+      "20-125": -23.9,
+      "125-500": -5.4,
+      "500-2000": -2.8,
+      "2000-8000": -8.0,
+      "8000-20000": -25.2
+     }
+    },
+    {
+     "file": "relay_off_2.wav",
+     "bytes": 76844,
+     "samples": 19200,
+     "channels": 2,
+     "duration_s": 0.4,
+     "peak_dbfs": -6.41,
+     "true_peak_dbfs": -6.34,
+     "rms_dbfs": -36.02,
+     "centroid_hz": 2619.0,
+     "power_centroid_hz": 1179.3,
+     "peak_at_ms": 1.4,
+     "t20_ms": 62.0,
+     "t40_ms": 184.2,
+     "t60_ms": 317.9,
+     "dc": 0.00124,
+     "channel_correlation": 0.695,
+     "band_db": {
+      "20-125": -23.0,
+      "125-500": -5.7,
+      "500-2000": -2.6,
+      "2000-8000": -8.2,
+      "8000-20000": -24.1
+     }
+    },
+    {
+     "file": "relay_off_3.wav",
+     "bytes": 76844,
+     "samples": 19200,
+     "channels": 2,
+     "duration_s": 0.4,
+     "peak_dbfs": -6.77,
+     "true_peak_dbfs": -6.7,
+     "rms_dbfs": -35.03,
+     "centroid_hz": 2420.6,
+     "power_centroid_hz": 1109.9,
+     "peak_at_ms": 1.46,
+     "t20_ms": 62.2,
+     "t40_ms": 184.3,
+     "t60_ms": 318.1,
+     "dc": 0.001241,
+     "channel_correlation": 0.694,
+     "band_db": {
+      "20-125": -23.7,
+      "125-500": -5.1,
+      "500-2000": -2.7,
+      "2000-8000": -8.8,
+      "8000-20000": -27.1
+     }
+    },
+    {
+     "file": "relay_off_4.wav",
+     "bytes": 76844,
+     "samples": 19200,
+     "channels": 2,
+     "duration_s": 0.4,
+     "peak_dbfs": -6.67,
+     "true_peak_dbfs": -6.61,
+     "rms_dbfs": -35.13,
+     "centroid_hz": 2376.3,
+     "power_centroid_hz": 1089.4,
+     "peak_at_ms": 1.44,
+     "t20_ms": 62.1,
+     "t40_ms": 184.3,
+     "t60_ms": 318.0,
+     "dc": 0.00126,
+     "channel_correlation": 0.704,
+     "band_db": {
+      "20-125": -23.5,
+      "125-500": -5.2,
+      "500-2000": -2.6,
+      "2000-8000": -9.1,
+      "8000-20000": -27.8
+     }
+    },
+    {
+     "file": "relay_off_5.wav",
+     "bytes": 76844,
+     "samples": 19200,
+     "channels": 2,
+     "duration_s": 0.4,
+     "peak_dbfs": -6.15,
+     "true_peak_dbfs": -6.14,
+     "rms_dbfs": -34.61,
+     "centroid_hz": 2586.0,
+     "power_centroid_hz": 1225.2,
+     "peak_at_ms": 1.48,
+     "t20_ms": 62.2,
+     "t40_ms": 184.3,
+     "t60_ms": 318.0,
+     "dc": 0.001194,
+     "channel_correlation": 0.679,
+     "band_db": {
+      "20-125": -24.4,
+      "125-500": -5.6,
+      "500-2000": -2.6,
+      "2000-8000": -8.0,
+      "8000-20000": -25.6
+     }
+    }
+   ]
+  },
+  "tick": {
+   "files": [
+    {
+     "file": "tick_1.wav",
+     "bytes": 53804,
+     "samples": 13440,
+     "channels": 2,
+     "duration_s": 0.28,
+     "peak_dbfs": -13.25,
+     "true_peak_dbfs": -13.2,
+     "rms_dbfs": -37.24,
+     "centroid_hz": 1637.1,
+     "power_centroid_hz": 1161.8,
+     "peak_at_ms": 1.29,
+     "t20_ms": 52.6,
+     "t40_ms": 163.5,
+     "t60_ms": 263.1,
+     "dc": 0.0,
+     "channel_correlation": 0.774,
+     "band_db": {
+      "20-125": -34.9,
+      "125-500": -7.0,
+      "500-2000": -2.7,
+      "2000-8000": -5.7,
+      "8000-20000": -46.6
+     }
+    },
+    {
+     "file": "tick_2.wav",
+     "bytes": 53804,
+     "samples": 13440,
+     "channels": 2,
+     "duration_s": 0.28,
+     "peak_dbfs": -12.0,
+     "true_peak_dbfs": -11.99,
+     "rms_dbfs": -36.28,
+     "centroid_hz": 1676.4,
+     "power_centroid_hz": 1155.5,
+     "peak_at_ms": 1.29,
+     "t20_ms": 52.8,
+     "t40_ms": 163.4,
+     "t60_ms": 263.2,
+     "dc": 0.0,
+     "channel_correlation": 0.815,
+     "band_db": {
+      "20-125": -35.8,
+      "125-500": -6.4,
+      "500-2000": -3.0,
+      "2000-8000": -5.6,
+      "8000-20000": -46.0
+     }
+    },
+    {
+     "file": "tick_3.wav",
+     "bytes": 53804,
+     "samples": 13440,
+     "channels": 2,
+     "duration_s": 0.28,
+     "peak_dbfs": -12.31,
+     "true_peak_dbfs": -12.28,
+     "rms_dbfs": -36.83,
+     "centroid_hz": 1694.0,
+     "power_centroid_hz": 1000.1,
+     "peak_at_ms": 0.69,
+     "t20_ms": 52.5,
+     "t40_ms": 163.4,
+     "t60_ms": 263.2,
+     "dc": 0.0,
+     "channel_correlation": 0.795,
+     "band_db": {
+      "20-125": -36.1,
+      "125-500": -6.7,
+      "500-2000": -2.2,
+      "2000-8000": -7.4,
+      "8000-20000": -44.4
+     }
+    },
+    {
+     "file": "tick_4.wav",
+     "bytes": 53804,
+     "samples": 13440,
+     "channels": 2,
+     "duration_s": 0.28,
+     "peak_dbfs": -14.36,
+     "true_peak_dbfs": -14.34,
+     "rms_dbfs": -38.71,
+     "centroid_hz": 1637.2,
+     "power_centroid_hz": 1141.3,
+     "peak_at_ms": 1.29,
+     "t20_ms": 39.6,
+     "t40_ms": 163.5,
+     "t60_ms": 262.7,
+     "dc": 0.0,
+     "channel_correlation": 0.782,
+     "band_db": {
+      "20-125": -35.0,
+      "125-500": -8.5,
+      "500-2000": -2.2,
+      "2000-8000": -5.9,
+      "8000-20000": -46.8
+     }
+    },
+    {
+     "file": "tick_5.wav",
+     "bytes": 53804,
+     "samples": 13440,
+     "channels": 2,
+     "duration_s": 0.28,
+     "peak_dbfs": -12.71,
+     "true_peak_dbfs": -12.66,
+     "rms_dbfs": -36.46,
+     "centroid_hz": 1577.0,
+     "power_centroid_hz": 1101.6,
+     "peak_at_ms": 1.29,
+     "t20_ms": 52.7,
+     "t40_ms": 163.5,
+     "t60_ms": 263.1,
+     "dc": 0.0,
+     "channel_correlation": 0.826,
+     "band_db": {
+      "20-125": -36.2,
+      "125-500": -6.4,
+      "500-2000": -2.8,
+      "2000-8000": -6.1,
+      "8000-20000": -47.9
+     }
+    },
+    {
+     "file": "tick_6.wav",
+     "bytes": 53804,
+     "samples": 13440,
+     "channels": 2,
+     "duration_s": 0.28,
+     "peak_dbfs": -13.37,
+     "true_peak_dbfs": -13.34,
+     "rms_dbfs": -37.68,
+     "centroid_hz": 1593.6,
+     "power_centroid_hz": 1094.4,
+     "peak_at_ms": 1.31,
+     "t20_ms": 39.9,
+     "t40_ms": 163.5,
+     "t60_ms": 263.0,
+     "dc": 0.0,
+     "channel_correlation": 0.76,
+     "band_db": {
+      "20-125": -34.9,
+      "125-500": -7.8,
+      "500-2000": -2.1,
+      "2000-8000": -6.5,
+      "8000-20000": -47.7
+     }
+    }
+   ]
+  },
+  "roomTone": {
+   "files": [
+    {
+     "file": "room_tone.wav",
+     "bytes": 1728044,
+     "samples": 432000,
+     "channels": 2,
+     "duration_s": 9.0,
+     "peak_dbfs": -11.75,
+     "true_peak_dbfs": -11.74,
+     "rms_dbfs": -24.07,
+     "centroid_hz": 973.9,
+     "power_centroid_hz": 76.8,
+     "peak_at_ms": 3595.52,
+     "t20_ms": 8999.8,
+     "t40_ms": 9000.0,
+     "t60_ms": 9000.0,
+     "dc": 5.2e-05,
+     "channel_correlation": 0.974,
+     "band_db": {
+      "20-125": -0.5,
+      "125-500": -13.9,
+      "500-2000": -17.1,
+      "2000-8000": -27.0,
+      "8000-20000": -51.4
+     }
+    }
+   ],
+   "loop_start_s": 0.5,
+   "loop_end_s": 8.5,
+   "mains_hz": 60.0,
+   "seam": {
+    "pad_mismatch_lsb": 2.0,
+    "wrap_step_lsb": 103.0,
+    "step_rms_lsb": 56.85,
+    "step_max_lsb": 275.0,
+    "wrap_curvature_lsb": 37.0,
+    "curvature_rms_lsb": 20.01,
+    "curvature_max_lsb": 99.0
+   },
+   "hum_rms_db_re_noise": -15.0
+  }
+ },
+ "bytes": 2819308
+}

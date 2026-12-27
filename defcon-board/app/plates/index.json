@@ -1,0 +1,19 @@
+{
+ "format": "emitter-basis-index/1",
+ "tiers": [
+  {
+   "tier": "1k",
+   "path": "1k/manifest.json",
+   "width": 960,
+   "height": 600,
+   "bytes": 5902659
+  },
+  {
+   "tier": "2k",
+   "path": "2k/manifest.json",
+   "width": 1920,
+   "height": 1200,
+   "bytes": 21813563
+  }
+ ]
+}

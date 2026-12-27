@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DEFCON Board</title>
+<meta name="claude:search" content="A photorealistic DEFCON status board for the wall of a control room, with five lamp-lit number panels and a red LED countdown in days, hours, minutes and seconds. Click a number panel or press 1 to 5 to set the alert level, and count down to a date or a duration that you can hold, resume and reset. The board is path traced offline and relit live in the browser, so its lamps warm up and fade like real filaments, with optional relay clicks, room lighting, exposure and HDR output.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0e0f">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="src/ui/ui.css">
+</head>
+<body>
+<div class="app" id="app" data-sheet="closed">
+  <main class="stage" id="stage">
+    <canvas class="board" id="board" role="img" aria-label="DEFCON status board"></canvas>
+    <div class="readouts" id="readouts">
+      <p class="chip" id="loading" aria-hidden="true">Loading…</p>
+    </div>
+    <div class="progress" id="progress" role="progressbar" aria-label="Loading the picture" aria-valuemin="0" aria-valuemax="100" data-state="busy"><span></span></div>
+    <div class="message" id="message" role="alert" hidden></div>
+  </main>
+</div>
+<noscript><p class="noscript">This page shows a DEFCON status board that is computed in the browser. It needs JavaScript.</p></noscript>
+<script src="src/ui/boot.js"></script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

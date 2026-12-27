@@ -1,0 +1,951 @@
+/*
+ * DEFCON board: the interface around the picture (docs/RUNTIME_SPEC.md section 9).
+ *
+ * The picture is the interface. What is drawn here is the service panel of the same piece of equipment:
+ * flat faces, hairline seams, legends in the lettering of the board, keys that are lit or unlit like its
+ * number panels, faders with a readout in real units. Nothing glows, nothing floats, nothing lies on the
+ * board: the settings sheet takes a strip of the window and the picture is fitted into the rest.
+ *
+ * System fonts only, no images, no network resources.
+ */
+
+:root {
+  color-scheme: dark;
+
+  --wall-shadow: #0a0e0f; /* the page behind the picture */
+  --faceplate: #12181a; /* the sheet */
+  --key-face: #1a2225; /* an unlit key */
+  --well: #0b1011; /* recessed fields */
+  --seam: #2b3539; /* hairlines */
+  --seam-strong: #44535a;
+  --legend: #dcd6c6; /* silk-screen cream: text */
+  --legend-dim: #8f9a97;
+  --unlit: #8ea5b4; /* lettering of an unlit key, the blue-grey of the unlit number panels */
+  --lit: #f6eedb; /* face of a lit key */
+  --lit-ink: #14181a;
+  --amber: #f2ab3c; /* keyboard focus */
+  --led: #ff6152; /* something is wrong */
+
+  --face: "DIN Alternate", "Bahnschrift", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --prose: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --code: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+
+  --edge: 0.75rem; /* distance of anything from the edge of the picture */
+  --hit: max(2.5rem, 36px); /* smallest side of something that is pressed */
+
+  /* 13 px on a phone, 20 px on a 4K wall display, in step with the reader's own font size setting */
+  font-size: clamp(0.8125rem, 0.6875rem + 0.25vw, 1.25rem);
+}
+
+@media (pointer: coarse) {
+  :root {
+    --hit: max(2.75rem, 44px);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--wall-shadow);
+  color: var(--legend);
+  font-family: var(--prose);
+  line-height: 1.35;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   page: the picture, and beside or below it the sheet */
+
+.app {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.app[data-sheet="side"] {
+  grid-template-columns: minmax(0, 1fr) var(--sheet-size, 24rem);
+}
+
+.app[data-sheet="bottom"] {
+  grid-template-rows: minmax(0, 1fr) var(--sheet-size, 56%);
+}
+
+.stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--wall-shadow);
+  cursor: default;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.board {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.stage[data-cursor="pointer"] .board {
+  cursor: pointer;
+}
+
+.stage[data-message] .board {
+  visibility: hidden;
+}
+
+.app[data-idle="true"] .stage,
+.app[data-idle="true"] .board {
+  cursor: none;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   keys: everything that is pressed */
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--hit);
+  min-height: var(--hit);
+  margin: 0;
+  padding: 0 0.9em;
+  border: 1px solid var(--seam-strong);
+  border-radius: 2px;
+  background: var(--key-face);
+  color: var(--legend);
+  font: 600 0.9375rem/1 var(--face);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.key[aria-pressed="false"] {
+  color: var(--unlit);
+}
+
+.key[aria-pressed="true"] {
+  border-color: var(--lit);
+  background: var(--lit);
+  color: var(--lit-ink);
+}
+
+.key:disabled {
+  border-color: var(--seam);
+  color: var(--legend-dim);
+  cursor: default;
+  opacity: 0.6;
+}
+
+@media (hover: hover) {
+  .key:not(:disabled):not([aria-pressed="true"]):hover {
+    border-color: var(--legend-dim);
+  }
+}
+
+.key.momentary:not(:disabled):active {
+  border-color: var(--lit);
+  background: var(--lit);
+  color: var(--lit-ink);
+}
+
+/* an on/off key: a checkbox that looks like a key and says what it is */
+.switch {
+  position: relative;
+  display: inline-flex;
+  justify-self: end;
+}
+
+.switch-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.switch-face {
+  min-width: max(var(--hit), 3.6em);
+  color: var(--unlit);
+  pointer-events: none;
+}
+
+.switch-face::after {
+  content: "Off";
+}
+
+.switch-input:checked + .switch-face {
+  border-color: var(--lit);
+  background: var(--lit);
+  color: var(--lit-ink);
+}
+
+.switch-input:checked + .switch-face::after {
+  content: "On";
+}
+
+.switch-input:focus-visible + .switch-face {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.switch-input:disabled {
+  cursor: default;
+}
+
+.switch-input:disabled + .switch-face {
+  border-color: var(--seam);
+  color: var(--legend-dim);
+  opacity: 0.6;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   control cluster: three keys in the corner of the picture */
+
+.cluster {
+  position: absolute;
+  top: var(--edge);
+  right: var(--edge);
+  display: flex;
+  border: 1px solid var(--seam-strong);
+  border-radius: 2px;
+  background: var(--seam-strong); /* shows as the seams between the keys */
+  gap: 1px;
+  transition: opacity 160ms linear;
+}
+
+.app[data-idle="true"] .cluster {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A sheet below the picture leaves the board little room, and the keys would lie on it for as long as the
+   sheet is open. They step aside: the sheet has its own close key and the sound switch. */
+.app[data-sheet="bottom"] .cluster {
+  visibility: hidden;
+}
+
+.cluster-key {
+  display: grid;
+  place-items: center;
+  width: var(--hit);
+  height: var(--hit);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--faceplate);
+  color: var(--legend);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cluster-key:first-child {
+  border-radius: 1px 0 0 1px;
+}
+
+.cluster-key:last-child {
+  border-radius: 0 1px 1px 0;
+}
+
+.cluster-key:focus-visible {
+  position: relative; /* the focus ring above its neighbours */
+  outline-offset: 1px;
+}
+
+.cluster-key[aria-expanded="true"],
+.cluster-key:not(:disabled):active {
+  background: var(--lit);
+  color: var(--lit-ink);
+}
+
+.cluster-key[data-state="off"],
+.cluster-key[data-state="error"],
+.cluster-key[data-state="incomplete"] {
+  color: var(--unlit);
+}
+
+.cluster-key:disabled {
+  color: var(--seam-strong);
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .cluster-key:not(:disabled):not([aria-expanded="true"]):hover {
+    background: var(--key-face);
+    color: var(--lit);
+  }
+}
+
+.icon {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   what the board has to say: loading, notices, the message that stands in for the picture */
+
+.readouts {
+  position: absolute;
+  left: var(--edge);
+  bottom: var(--edge);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+  max-width: calc(100% - 2 * var(--edge));
+  pointer-events: none;
+}
+
+.chip {
+  max-width: min(100%, 34rem);
+  margin: 0;
+  padding: 0.3em 0.6em 0.35em;
+  border: 1px solid var(--seam);
+  border-radius: 2px;
+  background: var(--faceplate);
+  color: var(--legend);
+  font: 500 0.8125rem/1.35 var(--prose);
+  font-variant-numeric: tabular-nums;
+}
+
+.chip[data-kind="error"] {
+  border-color: var(--led);
+}
+
+.progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  overflow: hidden;
+  background: var(--seam);
+  pointer-events: none;
+}
+
+.progress > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--legend);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 200ms linear;
+}
+
+.progress[data-state="busy"] > span {
+  width: 24%;
+  transform: none;
+  transition: none;
+  animation: progress-busy 1.6s linear infinite;
+}
+
+.progress[data-state="stuck"] > span {
+  background: var(--led);
+  transform: none;
+}
+
+@keyframes progress-busy {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(420%);
+  }
+}
+
+.message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2rem max(1.5rem, calc(50% - 17rem));
+  overflow: auto;
+  background: var(--wall-shadow);
+  cursor: auto;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.message-title {
+  margin: 0;
+  color: var(--legend);
+  font: 700 1.5rem/1.15 var(--face);
+  letter-spacing: 0.01em;
+}
+
+.message-text {
+  margin: 0;
+  max-width: 34rem;
+  color: var(--legend);
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.message-hint {
+  margin: 0;
+  max-width: 34rem;
+  color: var(--legend-dim);
+  font-size: 0.875rem;
+}
+
+.message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.message-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 34rem;
+}
+
+.noscript {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 2rem;
+  background: var(--wall-shadow);
+  color: var(--legend);
+  font-size: 1rem;
+  text-align: center;
+}
+
+/* labels of the HDR test strip (the patches themselves are drawn by the engine) */
+.strip-legend {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding-top: 0.25rem;
+  pointer-events: none;
+}
+
+.strip-legend > span {
+  justify-self: center;
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--seam);
+  border-radius: 2px;
+  background: var(--faceplate);
+  color: var(--legend);
+  font: 600 0.75rem/1.2 var(--face);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   settings sheet */
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--faceplate);
+  color: var(--legend);
+}
+
+.app[data-sheet="side"] .sheet {
+  border-left: 1px solid var(--seam-strong);
+}
+
+.app[data-sheet="bottom"] .sheet {
+  border-top: 1px solid var(--seam-strong);
+}
+
+/* The sheet and a section legend receive the focus when the sheet opens, so that the next Tab continues
+   from there. They are not controls: no ring around a whole panel. */
+.sheet:focus-visible {
+  outline: none;
+}
+
+.sheet-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.25rem 0 1.25rem;
+  border-bottom: 1px solid var(--seam);
+}
+
+.sheet-title {
+  margin: 0;
+  color: var(--legend);
+  font: 700 1.0625rem/1 var(--face);
+  letter-spacing: 0.02em;
+}
+
+.sheet-close {
+  display: grid;
+  place-items: center;
+  width: var(--hit);
+  height: var(--hit);
+  margin: 0.25rem 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: var(--legend-dim);
+  font: 400 1.5rem/1 var(--prose);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .sheet-close:hover {
+    color: var(--lit);
+  }
+}
+
+.sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 1.25rem 1.5rem;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--seam-strong) transparent;
+  animation: sheet-in 120ms ease-out;
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* On a wide bottom sheet the sections stand side by side. The columns belong to an inner box without a height
+   of its own: they become as long as they need to be and the body scrolls down. (Columns in the body itself,
+   whose height is fixed, would continue sideways where nothing can scroll to them.) */
+.app[data-sheet="bottom"] .sheet-columns {
+  columns: 21rem auto;
+  column-gap: 2.5rem;
+  column-rule: 1px solid var(--seam);
+}
+
+.section {
+  margin: 0;
+  padding: 1rem 0 1.125rem;
+  border-bottom: 1px solid var(--seam);
+  break-inside: avoid;
+}
+
+.legend {
+  margin: 0 0 0.625rem;
+  color: var(--legend-dim);
+  font: 700 0.75rem/1.2 var(--face);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.legend:focus-visible {
+  outline: none;
+  color: var(--legend);
+}
+
+.diagnostics > summary.legend:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(6.5em, 8.5em) minmax(0, 1fr) 4.75em;
+  align-items: center;
+  gap: 0 0.75em;
+  min-height: var(--hit);
+  margin-top: 0.25rem;
+}
+
+.row > .switch,
+.row > .keys,
+.row > .key,
+.row > .well {
+  grid-column: 2 / -1;
+}
+
+/* a row whose field needs all the width it can get (a date with seconds) */
+.row.wide {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.row > .switch,
+.row > .key {
+  justify-self: end;
+}
+
+.row-label {
+  color: var(--legend);
+  font-size: 0.9375rem;
+}
+
+.readout {
+  color: var(--legend);
+  font: 600 0.9375rem/1 var(--face);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.group {
+  margin: 0;
+}
+
+.hint {
+  max-width: 44ch;
+  margin: 0.5rem 0 0;
+  color: var(--legend-dim);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.hint[data-kind="error"],
+dd[data-kind="error"] {
+  color: var(--led);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.section.actions {
+  margin-top: 0;
+}
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.row > .keys {
+  justify-content: flex-end;
+}
+
+/* fields that are typed into */
+.well {
+  min-width: 0;
+  min-height: var(--hit);
+  margin: 0;
+  padding: 0.3em 0.55em;
+  border: 1px solid var(--seam-strong);
+  border-radius: 2px;
+  background: var(--well);
+  color: var(--legend);
+  font: 600 0.9375rem/1.2 var(--face);
+  font-variant-numeric: tabular-nums;
+  color-scheme: dark;
+}
+
+.well:focus-visible {
+  outline-offset: 1px;
+}
+
+input.well[type="datetime-local"] {
+  width: 100%;
+}
+
+/* the four fields of the remaining time, with the legends of the board's own modules */
+.modules {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.module {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.module-legend {
+  color: var(--legend-dim);
+  font: 700 0.6875rem/1 var(--face);
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.digits {
+  width: 100%;
+  padding: 0.25em 0;
+  font-size: 1.625rem;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+/* the five number panels */
+.level-keys {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.level-key {
+  min-width: 0;
+  height: 3.25rem;
+  padding: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+/* faders */
+.fader {
+  --thumb-w: 0.75rem;
+  --detent: 0.5;
+  width: 100%;
+  min-width: 0;
+  height: var(--hit);
+  margin: 0;
+  padding: 0;
+  border-radius: 2px;
+  /* the groove, and a tick where the default is */
+  background:
+    linear-gradient(var(--legend-dim), var(--legend-dim)) calc(var(--thumb-w) / 2 + (100% - var(--thumb-w)) * var(--detent)) 50% / 1px 0.875rem
+      no-repeat,
+    linear-gradient(var(--seam-strong), var(--seam-strong)) 50% 50% / 100% 2px no-repeat;
+  cursor: pointer;
+  touch-action: pan-y;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.fader::-webkit-slider-runnable-track {
+  height: 100%;
+  background: none;
+}
+
+.fader::-moz-range-track {
+  height: 100%;
+  background: none;
+}
+
+.fader::-webkit-slider-thumb {
+  width: var(--thumb-w);
+  height: 1.5rem;
+  margin-top: calc((var(--hit) - 1.5rem) / 2);
+  border: 0;
+  border-radius: 1px;
+  /* a fader cap with its index line */
+  background: linear-gradient(var(--lit-ink), var(--lit-ink)) 50% 50% / 100% 2px no-repeat, var(--legend);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.fader::-moz-range-thumb {
+  width: var(--thumb-w);
+  height: 1.5rem;
+  border: 0;
+  border-radius: 1px;
+  background: linear-gradient(var(--lit-ink), var(--lit-ink)) 50% 50% / 100% 2px no-repeat, var(--legend);
+}
+
+.fader:focus-visible {
+  outline-offset: 0;
+}
+
+/* diagnostics */
+.diagnostics > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: var(--hit);
+  margin: -0.5rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.diagnostics > summary::-webkit-details-marker {
+  display: none;
+}
+
+.diagnostics > summary::before {
+  content: "+";
+  width: 1em;
+  color: var(--legend);
+  font: 600 1rem/1 var(--face);
+  letter-spacing: 0;
+  text-align: center;
+}
+
+.diagnostics[open] > summary::before {
+  content: "\2212";
+}
+
+.diagnostics[open] > summary {
+  margin-bottom: 0.25rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(6.5em, 8.5em) minmax(0, 1fr);
+  gap: 0.375rem 0.75em;
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.facts > dt {
+  color: var(--legend-dim);
+}
+
+.facts > dd {
+  margin: 0;
+  color: var(--legend);
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.code {
+  display: block;
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.5em 0.6em;
+  font: 400 0.75rem/1.4 var(--code);
+  letter-spacing: 0;
+  resize: none;
+  word-break: break-all;
+}
+
+/* keyboard shortcuts */
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 1rem 0 0;
+  color: var(--legend-dim);
+  font-size: 0.8125rem;
+  list-style: none;
+  break-inside: avoid;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .shortcuts {
+    display: none; /* no keyboard here */
+  }
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.7em;
+  margin: 0 0.15em;
+  padding: 0.2em 0.4em;
+  border: 1px solid var(--seam-strong);
+  border-radius: 2px;
+  background: var(--key-face);
+  color: var(--legend);
+  font: 600 0.75rem/1 var(--face);
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   preferences of the reader */
+
+@media (prefers-reduced-motion: reduce) {
+  .cluster,
+  .progress > span {
+    transition: none;
+  }
+
+  .sheet-body {
+    animation: none;
+  }
+
+  .progress[data-state="busy"] > span {
+    width: 100%;
+    opacity: 0.45;
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .key,
+  .cluster,
+  .cluster-key,
+  .chip,
+  .well {
+    border: 1px solid ButtonText;
+  }
+
+  .key[aria-pressed="true"],
+  .switch-input:checked + .switch-face,
+  .cluster-key[aria-expanded="true"] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .fader {
+    background: none;
+    -webkit-appearance: auto;
+    appearance: auto;
+  }
+
+  .progress > span {
+    background: Highlight;
+  }
+}
