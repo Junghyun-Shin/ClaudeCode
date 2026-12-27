@@ -128,19 +128,39 @@ def fractal_noise(shape, beta=2.2, seed=0, lo=None):
     return n.astype(np.float32)
 
 
-def sign_mottle(ppu=96, seed=11):
-    """How far the red of the sign has thinned towards its pale ground, 0..1 (docs/SPEC.md, "DEFCON sign").
-    Reference frame 1: the green share of the red field (G/R, display-linear) is 0.10 to 0.23 in the strip above
-    the letters and 0.25 to 0.49 in the strip below them, in soft blotches a few units across, with the red itself
-    nearly constant; it is highest around the middle of the sign and least at the two ends."""
+SIGN_MOTTLE_SEED = 118       # of 120 seeds the one whose blotches lie most like the film's (zones of frame 1)
+
+
+def sign_mottle(ppu=96, seed=SIGN_MOTTLE_SEED):
+    """How far the red of the sign has paled on its surface, 0..1 (docs/SPEC.md, "DEFCON sign"). Reference frame 1:
+    the green share of the red field (G/R, display-linear) varies in soft blotches of one to five units all over
+    the field (by a fifth of itself at that size) and in finer ones; under them it rises towards the lower edge
+    (0.21, 0.26, 0.28 in the lower three quarters of the height) and towards a zone around the letters E, F and C
+    that is wider to the left (0.25 to 0.32 at X 23 .. 36, 0.22 at X 20 and 0.20 at X 38, against 0.13 to 0.17
+    at the two ends)."""
     pw, ph = SIGN_OUTER
     W, H = int(round(pw * ppu)), int(round(ph * ppu))
-    big = fractal_noise((H, W), beta=3.2, seed=seed, lo=2.0)
-    fine = fractal_noise((H, W), beta=1.8, seed=seed + 1, lo=24.0)
+    big = fractal_noise((H, W), beta=3.0, seed=seed, lo=3.0)           # blotches up to five units across
+    small = fractal_noise((H, W), beta=2.2, seed=seed + 1, lo=12.0)    # and up to one and a half
     u = np.linspace(0.0, 1.0, W, dtype=np.float32)[None, :]
     v = np.linspace(0.0, 1.0, H, dtype=np.float32)[:, None]            # 0 at the top edge
-    base = (0.02 + 0.30 * v * v) * (0.15 + 1.15 * np.exp(-((u - 0.47) / 0.27) ** 2))
-    return np.clip(base * (1.0 + 0.42 * big + 0.08 * fine), 0, 0.5).astype(np.float32)
+    zone = np.exp(-((u - 0.43) / np.where(u < 0.43, 0.28, 0.19)) ** 2)
+    base = 0.015 + 0.095 * v + (0.13 + 0.04 * v) * zone
+    a, b = 0.50, 0.05                                                  # log-normal: no flat patches
+    return np.clip(base * np.exp(a * big + b * small - 0.5 * (a * a + b * b)), 0, 0.45).astype(np.float32)
+
+
+def sign_stain(ppu=96, seed=7):
+    """Lighter and darker stains in the red of the sign, as half the factor on its colour (0.5: none).
+    Reference frame 1: the red channel of the field varies by 7 % (rms) in patches of one to five units and by
+    less in finer ones (6 % with the grain of the film); where the red has paled it is also lighter (correlation
+    of R with G/R at that size 0.4), so the large stains follow the blotches of sign_mottle by half."""
+    pw, ph = SIGN_OUTER
+    W, H = int(round(pw * ppu)), int(round(ph * ppu))
+    big = 0.5 * fractal_noise((H, W), beta=3.0, seed=SIGN_MOTTLE_SEED, lo=3.0) \
+        + 0.866 * fractal_noise((H, W), beta=3.0, seed=seed, lo=3.0)
+    small = fractal_noise((H, W), beta=2.2, seed=seed + 1, lo=12.0)
+    return np.clip(0.5 * (1.0 + 0.125 * big + 0.03 * small), 0, 1).astype(np.float32)
 
 
 def save16(a, path):
@@ -166,6 +186,9 @@ def build_all(cache):
     p = os.path.join(cache, "sign_mottle.png")
     save16(sign_mottle(), p)
     out["sign_mottle"] = p
+    p = os.path.join(cache, "sign_stain.png")
+    save16(sign_stain(), p)
+    out["sign_stain"] = p
     p = os.path.join(cache, "nameplate.png")
     save16(nameplate_mask(), p)
     out["nameplate"] = p

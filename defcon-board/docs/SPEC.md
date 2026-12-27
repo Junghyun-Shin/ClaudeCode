@@ -58,39 +58,49 @@ LED of the first digit. The LED emitting surfaces define Z = 0.
 |---|---|---|
 | Outer frame | X 16.6 .. 49.4, Y 13.15 .. 19.75; frame 0.45 thick, olive grey, plain paint (no bare metal shows in the frames) | M |
 | Face | painted red, lit from the front (see Light); cream white letters DEFCON, cap height 4.6, text X 19.2 .. 46.8; upright bold grotesque (FreeSans Bold as stand-in) | M (font: I) |
-| Red field | thinned towards its pale ground in soft blotches a few P across, least at the top and most along the bottom edge and around the middle: in frame 1 G/R (display-linear) is 0.10 .. 0.23 in the strip above the letters and 0.19 .. 0.49 in the strip below them, with R 0.20 .. 0.27 above and 0.24 .. 0.33 below | M (that it is the red coat thinning: I) |
-| Frame below | open frame X 16.6 .. 49.4, Y 20.12 .. 24.25 in the plane and paint of the panel frames (Z 0.2 .. 0.6), members 0.35, post at X 32.65 .. 33.15; in frame 1 the members read as bright as the top members of the panel frames, the lower one lies directly on them, and the two bays are dark: the wall shows through | M (depth 0.4 and Z: I) |
+| Red field | the surface of the red has paled towards orange in soft blotches of 1 .. 5 P all over the field, most around the letters E, F, C and towards the lower edge: in frame 1 G/R (display-linear) is 0.11 .. 0.23 in the strip above the letters and 0.22 .. 0.35 in the strip below them, 0.25 .. 0.32 at X 23 .. 36 against 0.13 .. 0.19 at the two ends, 0.21 / 0.26 / 0.28 in the lower three quarters of the height (the top quarter is darker: light), and varies by a sixth of itself (rms) in blotches of 1 .. 5 P. The red is also stained lighter and darker, lighter where it has paled: R varies by 7 % at that size, the letters by a third of that | M (that it is the surface of the coat and not its thickness: I; lit from behind the model's sign is evenly red) |
+| Dust on the face | both frames show the red washed out with neutral grey: sRGB (147, 72, 56) from 38 degrees below (frame 1), (121, 61, 56) from 39 degrees to the right (frame 2; G/R 0.24, B/R 0.21 display-linear). The same pallor from two directions cannot be the gloss of the coat, which only the camera of frame 1 sees lit by the key lamp: it is modelled as a thin matt layer of dust (optical thickness 0.07, grey 0.5) that pales the face from every side, a little more at a slant. The model reads (147, 71, 56) in frame 1 and (144, 66, 52) in frame 2 (G/R 0.20, B/R 0.12; frame 2 is lit differently, its level and tint are no target) | M (colours), I (dust) |
+| Frame below | open frame X 16.6 .. 49.4, Y 20.12 .. 24.3 in the plane and paint of the panel frames (Z 0.2 .. 0.6), members 0.35 (the lower one 0.40), post at X 32.65 .. 33.15; the two bays are dark: the wall shows through. It stands on the frames of the panels: frame 1 shows its lower member and their upper ones as one band 0.82 high with a faint line along it (a tenth darker), frame 2 the same. Between its upper member and the frame of the sign both frames show a dark band with nothing in it, 0.55 high from 37 degrees below and 0.45 where the camera is level (frame 2): a gap, 0.37 in the model | M (depth 0.4 and Z: I) |
 
 ## Number panels 5 4 3 2 1
 
-Five square panels, left to right 5, 4, 3, 2, 1. Outer X from -0.5, pitch 13.4, each 13.1 wide; Y 24.3 .. 37.4;
-olive grey frame 0.45 (0.40 to 0.51 in frame 1), plain dull paint; matte black face; the numerals are pockets
-(stroke about 1.45) sunk into the face, floor and walls of one white translucent material, lit from behind when
-active, pale blue-grey when unlit. Lit in both frames: 3. [M]
+Five square panels, left to right 5, 4, 3, 2, 1. Boxes from X -0.5, pitch 13.4, each 13.1 wide; Y 24.3 .. 37.4;
+olive grey frame 0.45 (0.40 to 0.51 in frame 1), plain dull paint, standing out 0.06 over its box on the left and
+on the right; matte black face; the numerals are flat pieces of a white translucent sheet (stroke about 1.45) set
+into the face flush, smooth on the front, lit from behind when active, pale blue-grey when unlit. Lit in both
+frames: 3. [M]
 
 | Item | Value (P) | Mark |
 |---|---|---|
-| Depth of the pockets | 0.22: frame 2 (39 degrees from the right) shows the unlit strokes narrower than frame 1 by 0.235 x the tangent of its view angle (eight strokes, scatter 0.045); the upper edges of the unlit pieces are soft over 0.36 .. 0.50 in frame 1 and 0.40 .. 0.44 in frame 2 (the shadow of the upper rim), their left edges over 0.38 .. 0.55 in frame 2 (the left wall), the opposite edges sharp (0.14 .. 0.27) | M |
+| Pieces of the numerals | flush with the face. Unlit, their upper edges are soft over 0.33 .. 0.49 in frame 1 and their upper and left edges over 0.35 .. 0.46 in frame 2, while the opposite edges are sharp (0.14 .. 0.27); the lit 3 is sharp all round (0.10 .. 0.16). In frame 2 the unlit strokes are 1.23 .. 1.31 wide at half level against 1.43 .. 1.51 in frame 1, but 1.46 .. 1.52 from the foot of the soft edge. That is the shading of a rim of about 0.2 under a broad lamp. The key lamp of the rig is compact and draws such a rim as a hard dark band on the upper edges (frame 1, front) and the left ones (frame 2), which no frame shows; so the pieces are flush and their soft edges are not reproduced | M (edges), I (flush) |
 | Face | front 0.05 behind the front of the frame (the strokes lie 0.13 +/- 0.1 behind the frame fronts in frame 2) | M, weak |
-| Walls of the pockets | the material of the floor: the lit 3 has equally sharp edges all round (0.11 .. 0.17) and narrows by only 0.07 .. 0.11 in frame 2, so its walls glow with it; unlit strokes are as tall in frame 1 (from below) as in frame 2 (level), so the upper walls are not dark either | M (that they are one material: I) |
 | Face | matte black, no mirror image of any lamp in either frame; sRGB luminance 25 .. 33 in frame 1 | M |
-| Joint between neighbours | a strip in the frame paint 0.15 behind the frame fronts, lit by the room only: in frame 1 the joints read as dark as the faces (sRGB luminance 32 .. 34 at 4/3 and 2/1), not black; their width there is 0.22 .. 0.30 (0.10 .. 0.16 at 5/4), 0.30 in the model | M (what closes the joint: I) |
+| Joint between neighbours | the dark line between two frames is 0.16 .. 0.23 wide in frame 1 (between the half levels of the two edges, on a pitch that this frame shows 2 % too large) and 0.15 .. 0.19 in frame 2, the members beside it 0.44 .. 0.45; 0.18 in the model. It is closed 0.10 behind the frame fronts by a strip in the frame paint that has only the light of the room: in frame 1 the joints read as dark as the faces (sRGB luminance 28 .. 34 beside 25 .. 33), with a yellow-olive tint, not black; in frame 2, where the camera also sees one side of the joint, a little darker than the faces (17 .. 21 beside 19 .. 25), so the joint is shallow | M (what closes the joint: I) |
 
 Frame 1 also shows thin straight bright lines on the unlit numerals at two heights (Y 25.2 .. 25.7 and 29.7 ..
-29.9, 0.3 wide, across panels 5, 2 and 1, also across the diagonal of the 2) and none in frame 2: mirror images
-of narrow lights about 36 degrees above the horizon in a smooth sheet. The rig has no such lights, and its key
-lamp would mirror in the foot of the 4 instead, where the film shows nothing; the numerals are therefore
-modelled without a mirror coat. [M lines; I what they are]
+29.9, 0.3 wide, across panels 5, 2 and 1, also across the diagonal of the 2) and none in frame 2 or on the black
+faces: mirror images of narrow lights about 36 degrees above the horizon in a smooth sheet. The rig has no such
+lights and the lines are not painted. The pieces have the surface that shows them: a clear smooth front (index
+1.49, roughness 0.02). For the camera of frame 1 the mirror image of the key lamp is a disc of radius 8.3 around
+X 20, Y 47.6, whose rim passes 2.5 P under the foot of the 4; a surface this smooth leaves the foot dark, as the
+film has it. [M lines; I what they are]
 
-The numeral material is 65 % translucent, 35 % diffuse (it was 50 : 50 under a mirror coat, whose back threw the
-light of the lamps back into the box); its colours are set so that the lit 3 keeps its level (patch "panel 3
-numeral") and the unlit numerals the colour of their bodies in frame 1, sRGB about (50, 66, 75). The patches
-"panel 5 numeral" and "panel 1 numeral" take the brightest tenth of each face, in the film the brighter parts
-of the numerals with their mirror lines, and read 0.79 and 0.82 on bodies of that colour. [fit; the reading of
-the two patches: I]
+The numeral material is 65 % translucent, 35 % diffuse under that front, which is a coat on the outside only: the
+light of the lamps passes as through the bare sheet, so the lit 3 keeps its level (patch "panel 3 numeral"). The
+diffuse colour is set on the bodies of the unlit numerals in frame 1 beside the black face under the same light:
+film sRGB (45 .. 51, 64 .. 67, 75 .. 78) on a face of luminance 26 .. 32, display-linear R/G 0.51 .. 0.58 and
+B/G 1.34 .. 1.43 (model 0.53 and 1.36); in linear luminance the bodies are 3.6 .. 4.7 times the face in the film,
+whose blacks are lifted, and 4.5 .. 5.1 times in the model. The patches "panel 5 numeral" and "panel 1 numeral"
+take the brightest tenth of each face, in the film the brighter parts of the numerals with their mirror lines.
+[fit; the reading of the two patches: I]
 
-Glyph polygons (panel-relative, x from the panel's left outer edge, y from its top outer edge), traced from the
-rectified frame 1 and regularised; see `pipeline/scene/glyphs.py`.
+Glyph polygons (panel-relative, x from the left edge of the panel's box, y from its top edge, on the face): the
+half-level contours of frame 1, rectified on the face plane, registered on the inner edges of each frame (taken
+as 0.45 .. 12.65) and regularised; see `pipeline/scene/glyphs.py`. Unlit: stems 1.43 .. 1.51, bars 1.38 .. 1.44,
+gaps 0.42 .. 0.51, cap line 0.82, base line 12.49. The lit 3 reads 0.1 .. 0.15 heavier in both frames (stems
+1.62 .. 1.65, bars 1.51 .. 1.53, gaps 0.31 .. 0.32; stem plus gap is 1.94 as in the others, and it passes
+their cap line and base line by 0.04 .. 0.08): the glow of the film around a lit numeral or a heavier cut, the
+frames cannot tell, and it is kept as they show it. [M; that the 3 is cut heavier: I]
 
 ## Wall and mounting
 
