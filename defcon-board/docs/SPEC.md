@@ -80,8 +80,9 @@ modelled without a mirror coat. [M lines; I what they are]
 The numeral material is 65 % translucent, 35 % diffuse (it was 50 : 50 under a mirror coat, whose back threw the
 light of the lamps back into the box); its colours are set so that the lit 3 keeps its level (patch "panel 3
 numeral") and the unlit numerals the colour of their bodies in frame 1, sRGB about (50, 66, 75). The patches
-"panel 5 numeral" and "panel 1 numeral" take the brightest tenth of the film's numerals, which is the mirror
-lines, and so read below 1 on a body of the right level. [fit]
+"panel 5 numeral" and "panel 1 numeral" take the brightest tenth of each face, in the film the brighter parts
+of the numerals with their mirror lines, and read 0.79 and 0.82 on bodies of that colour. [fit; the reading of
+the two patches: I]
 
 Glyph polygons (panel-relative, x from the panel's left outer edge, y from its top outer edge), traced from the
 rectified frame 1 and regularised; see `pipeline/scene/glyphs.py`.
