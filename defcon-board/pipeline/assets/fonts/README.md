@@ -1,0 +1,12 @@
+# Fonts used by the scene textures
+
+| File | Font | Licence |
+|---|---|---|
+| `SairaCondensed-800.ttf` | Saira Condensed ExtraBold, as served by Google Fonts (unmodified) | SIL Open Font License 1.1, `OFL-sairacondensed.txt` |
+| `BarlowCondensed-700.ttf` | Barlow Condensed Bold, as served by Google Fonts (unmodified) | SIL Open Font License 1.1, `OFL-barlowcondensed.txt` |
+
+The sign lettering uses GNU FreeSans Bold from the system (`/usr/share/fonts/truetype/freefont/FreeSansBold.ttf`,
+package `fonts-freefont-ttf`).
+
+`pipeline/metrology/font_compare.py` compared more candidates from Google Fonts (other Saira widths and weights,
+Big Shoulders Display, Quantico, Sofia Sans Extra Condensed, Arimo). Those files are not kept in the repository.

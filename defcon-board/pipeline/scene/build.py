@@ -1,0 +1,1446 @@
+"""Blender scene of the DEFCON board (bpy 5.x, Cycles).
+
+Board coordinates (see docs/SPEC.md): unit = one LED pitch P, X right, Y down, Z into the wall, origin at the
+centre of the top-left LED of the first digit, LED tips at Z = 0.
+Blender world: X = X_board, Y = Z_board, Z = -Y_board, in metres with P = 0.02 m.
+The working colour space is linear Rec.2020, so every colour given to Blender is a Rec.2020 triple; `c709`
+converts values chosen in linear Rec.709.
+
+build_scene(active=..., values=...) builds everything from an empty file. Each independently driven emitter has
+its own light group (emitter id with dots replaced by underscores). Emitters not in `active` are built with
+zero strength so that they cost no samples.
+"""
+import math
+import os
+import warnings
+
+import bpy  # noqa: I001  (bpy must be imported before bmesh)
+import bmesh
+import numpy as np
+from mathutils import Matrix, Vector
+
+from ..common import layout as L
+from . import glyphs
+
+S = 0.02                                   # metres per LED pitch
+M709_2020 = np.array([[0.6274, 0.3293, 0.0433], [0.0691, 0.9195, 0.0114], [0.0164, 0.0880, 0.8956]])
+
+# ----------------------------------------------------------------------------------------------- layout
+Z_FRONT = -0.50          # rails / trim front
+Z_SKIN = -0.42           # painted front skin
+SKIN_T = 0.12
+Z_GLASS = -0.26
+Z_FACE = 0.31            # digit module face; LED domes (r = 0.31) reach Z = 0
+Z_CAV = 1.20             # cavity back
+Z_BODY = 2.50            # unit back
+LED_R = 0.31
+RAIL_X = [13.97, 32.94, 51.88]
+RAIL_W = 0.70
+TRIM_W = 0.60
+CELLS = [(L.UNIT_X0 + TRIM_W, RAIL_X[0] - RAIL_W / 2), (RAIL_X[0] + RAIL_W / 2, RAIL_X[1] - RAIL_W / 2),
+         (RAIL_X[1] + RAIL_W / 2, RAIL_X[2] - RAIL_W / 2), (RAIL_X[2] + RAIL_W / 2, L.UNIT_X1 - TRIM_W)]
+CELL_NAMES = ["days", "hours", "minutes", "seconds"]
+WIN_W, WIN_Y0, WIN_Y1 = 13.7, -1.4, 6.9
+LABEL_W, LABEL_Y0, LABEL_Y1 = 17.1, -6.4, -2.05
+MOD_X0, MOD_X1, MOD_Y0, MOD_Y1 = -0.45, 3.45, -0.5, 6.5
+
+SIGN_X0, SIGN_Y0, SIGN_X1, SIGN_Y1 = 16.6, 13.15, 49.4, 19.75
+SIGN_ZF, SIGN_ZB = -0.25, 2.3
+TRAY_Y0, TRAY_Y1 = 20.1, 24.1
+PANEL_ZF, PANEL_ZB = 0.20, 3.0
+# The wall (docs/SPEC.md, "Wall"): rows of perforated sheets, each in a light rim, with a dark channel between
+# the rows and between neighbours. Clamp plates bridge the channels between the rows. The wall is not parallel
+# to the board: it recedes towards the bottom. The shadows of the unit and of the number panels on it, and the
+# parallax between the two reference frames, put it 4.4 units behind the LED plane under the unit and about
+# 6.5 under the number panels; the tubes the unit hangs on, which stay parallel to the board, limit how far
+# it can come forward above the unit.
+WALL_Z = 4.8                              # wall plane at Y = WALL_PIVOT_Y
+WALL_PIVOT_Y = 17.5
+WALL_LEAN = 0.065                         # dZ / dY of the wall plane: 3.7 degrees
+RIM_W = 0.45
+WALL_RAILS_Y = [-10.5, 18.02, 42.5]       # centre lines of the channels between the rows
+WALL_RAIL_SEP = [1.45, 1.80, 1.92]        # distance between the two rims at a channel, centre to centre
+WALL_BRACKETS = {0: [-24.3, -3.45, 9.1, 22.4, 50.9, 62.75, 81.4, 93.1],
+                 1: [-19.1, 5.75, 65.8, 89.9],
+                 2: [-24.3, -3.45, 9.1, 22.4, 50.9, 62.75, 81.4, 93.1]}
+WALL_COLS = [                             # sheets of every row: (x0, x1), outer size including the rim
+    [(-31.0, 17.63), (19.22, 52.23), (53.67, 100.6)],
+    [(-31.0, 8.93), (10.22, 61.22), (62.70, 100.6)],
+    [(-31.0, 17.63), (19.22, 52.23), (53.67, 100.6)],
+    [(-31.0, -16.57), (-15.48, 34.93), (36.00, 100.6)],
+]
+WALL_CAPS_X, WALL_CAPS_Y = (9.57, 61.96), 11.65    # small caps across the seams of the second row
+WALL_RGB = (0.066, 0.066, 0.060)          # paint of the sheets, linear Rec.709
+# Tone of every sheet relative to that paint (the sheets have not aged alike). Read from reference frame 1 where
+# the sheet is seen (second row: left 0.80, middle 1.2, right 1.1; third row: left 1.05, right 1.1; top row and
+# the left and middle sheet of the bottom row), chosen elsewhere. A tuple (y0, g0, y1, g1) is a tone that
+# changes from g0 above Y = y0 to g1 below Y = y1: the middle sheet of the bottom row is light near its top.
+WALL_TONE = [
+    [1.20, 1.08, 0.75],
+    [0.80, 1.20, 1.10],
+    [1.05, 1.00, 1.10],
+    [1.00, (47.0, 1.40, 50.5, 0.78), (47.0, 1.25, 51.5, 0.90)],
+]
+WALL_BAR = (0.03, 0.43, 1.30)             # bar inside every channel: top and bottom below the lower edge of the
+#                                           upper rim, depth of its face behind the front of the rims
+POLES_X = (3.92, 61.7)                    # the two tubes the unit hangs on
+POLE_Z, POLE_R = 1.4, 0.44
+SLOT_PITCH = (2.40, 1.60)
+
+CAM_FRONT = dict(x=L.PLATE_CX, y=L.PLATE_CY, dist=200.0)
+
+
+def wall_z(y):
+    """Board Z of the wall plane at board Y."""
+    return WALL_Z + WALL_LEAN * (y - WALL_PIVOT_Y)
+
+
+def wall_rows():
+    """(y0, y1) of the sheet rows, outer size including the rims."""
+    ys = [-70.0]
+    for yc, sep in zip(WALL_RAILS_Y, WALL_RAIL_SEP):
+        ys += [yc - sep / 2 + RIM_W / 2, yc + sep / 2 - RIM_W / 2]
+    ys.append(100.0)
+    return [(ys[2 * i], ys[2 * i + 1]) for i in range(len(WALL_COLS))]
+
+
+def emitter_group(eid):
+    return eid.replace(".", "_")
+
+
+def c709(r, g=None, b=None):
+    """Linear Rec.709 colour -> linear Rec.2020 RGBA tuple."""
+    if g is None:
+        g = b = r
+    v = M709_2020 @ np.array([r, g, b], dtype=float)
+    return (float(v[0]), float(v[1]), float(v[2]), 1.0)
+
+
+def srgb(r, g, b):
+    """8-bit sRGB -> linear Rec.2020 RGBA."""
+    def lin(u):
+        u = u / 255.0
+        return u / 12.92 if u <= 0.04045 else ((u + 0.055) / 1.055) ** 2.4
+    return c709(lin(r), lin(g), lin(b))
+
+
+def blackbody2020(T):
+    """Planckian colour at T kelvin as linear Rec.2020, normalised to luminance 1 (CIE 1931 2 degree,
+    Wyman et al. analytic colour matching functions)."""
+    lam = np.arange(380.0, 781.0, 5.0)
+    t1 = (lam - 442.0) * np.where(lam < 442.0, 0.0624, 0.0374)
+    t2 = (lam - 599.8) * np.where(lam < 599.8, 0.0264, 0.0323)
+    t3 = (lam - 501.1) * np.where(lam < 501.1, 0.0490, 0.0382)
+    xb = 0.362 * np.exp(-0.5 * t1 * t1) + 1.056 * np.exp(-0.5 * t2 * t2) - 0.065 * np.exp(-0.5 * t3 * t3)
+    t1 = (lam - 568.8) * np.where(lam < 568.8, 0.0213, 0.0247)
+    t2 = (lam - 530.9) * np.where(lam < 530.9, 0.0613, 0.0322)
+    yb = 0.821 * np.exp(-0.5 * t1 * t1) + 0.286 * np.exp(-0.5 * t2 * t2)
+    t1 = (lam - 437.0) * np.where(lam < 437.0, 0.0845, 0.0278)
+    t2 = (lam - 459.0) * np.where(lam < 459.0, 0.0385, 0.0725)
+    zb = 1.217 * np.exp(-0.5 * t1 * t1) + 0.681 * np.exp(-0.5 * t2 * t2)
+    lm = lam * 1e-9
+    spd = 1.0 / (lm ** 5 * (np.exp(1.4388e-2 / (lm * T)) - 1.0))
+    X, Y, Z = (spd * xb).sum(), (spd * yb).sum(), (spd * zb).sum()
+    M = np.array([[1.7166512, -0.3556708, -0.2533663], [-0.6666844, 1.6164812, 0.0157685],
+                  [0.0176399, -0.0427706, 0.9421031]])
+    v = M @ np.array([X / Y, 1.0, Z / Y])
+    return (float(v[0]), float(v[1]), float(v[2]))
+
+
+# ------------------------------------------------------------------------------------------ mesh helpers
+def P3(x, y, z):
+    return (x * S, z * S, -y * S)
+
+
+class Scene:
+    def __init__(self):
+        self.objs = {}
+        self.coll = None
+
+    def link(self, obj):
+        self.coll.objects.link(obj)
+        return obj
+
+
+def _mesh_obj(sc, name, verts, faces, mat=None, smooth=False, uvs=None):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([P3(*v) for v in verts], [], faces)
+    me.update()
+    if smooth:
+        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+    if uvs is not None:
+        uv = me.uv_layers.new(name="UVMap")
+        data = uv.data
+        for poly in me.polygons:
+            for li in poly.loop_indices:
+                vi = me.loops[li].vertex_index
+                data[li].uv = uvs(verts[vi])
+    ob = bpy.data.objects.new(name, me)
+    if mat is not None:
+        me.materials.append(mat)
+    sc.link(ob)
+    return ob
+
+
+def box(sc, name, x0, x1, y0, y1, z0, z1, mat=None, uvs=None):
+    v = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0),
+         (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
+    # outward normals in Blender space (board z0 = front)
+    f = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (3, 7, 6, 2), (0, 4, 7, 3), (1, 2, 6, 5)]
+    return _mesh_obj(sc, name, v, f, mat, uvs=uvs)
+
+
+def quad(sc, name, x0, x1, y0, y1, z, mat=None, uvs=None, flip=False):
+    v = [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)]
+    f = [(0, 1, 2, 3)] if flip else [(0, 3, 2, 1)]          # default: normal toward the viewer
+    return _mesh_obj(sc, name, v, f, mat, uvs=uvs)
+
+
+def plate_with_holes(sc, name, rect, holes, z0, z1, mat=None):
+    """Solid plate x0,y0,x1,y1 between z0 (front) and z1 with rectangular through holes."""
+    x0, y0, x1, y1 = rect
+    xs = sorted({x0, x1} | {h[0] for h in holes} | {h[2] for h in holes})
+    ys = sorted({y0, y1} | {h[1] for h in holes} | {h[3] for h in holes})
+    nx, ny = len(xs), len(ys)
+    present = np.ones((nx - 1, ny - 1), bool)
+    for i in range(nx - 1):
+        for j in range(ny - 1):
+            cx, cy = (xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2
+            for h in holes:
+                if h[0] < cx < h[2] and h[1] < cy < h[3]:
+                    present[i, j] = False
+    verts = [(xs[i], ys[j], z) for z in (z0, z1) for j in range(ny) for i in range(nx)]
+
+    def vid(i, j, k):
+        return k * nx * ny + j * nx + i
+    faces = []
+    for i in range(nx - 1):
+        for j in range(ny - 1):
+            if not present[i, j]:
+                continue
+            faces.append((vid(i, j, 0), vid(i, j + 1, 0), vid(i + 1, j + 1, 0), vid(i + 1, j, 0)))
+            faces.append((vid(i, j, 1), vid(i + 1, j, 1), vid(i + 1, j + 1, 1), vid(i, j + 1, 1)))
+            if i == 0 or not present[i - 1, j]:
+                faces.append((vid(i, j, 0), vid(i, j, 1), vid(i, j + 1, 1), vid(i, j + 1, 0)))
+            if i == nx - 2 or not present[i + 1, j]:
+                faces.append((vid(i + 1, j, 0), vid(i + 1, j + 1, 0), vid(i + 1, j + 1, 1), vid(i + 1, j, 1)))
+            if j == 0 or not present[i, j - 1]:
+                faces.append((vid(i, j, 0), vid(i + 1, j, 0), vid(i + 1, j, 1), vid(i, j, 1)))
+            if j == ny - 2 or not present[i, j + 1]:
+                faces.append((vid(i, j + 1, 0), vid(i, j + 1, 1), vid(i + 1, j + 1, 1), vid(i + 1, j + 1, 0)))
+    return _mesh_obj(sc, name, verts, faces, mat)
+
+
+def frame(sc, name, rect, w, z0, z1, mat=None):
+    """Rectangular frame of member width w."""
+    x0, y0, x1, y1 = rect
+    return plate_with_holes(sc, name, rect, [(x0 + w, y0 + w, x1 - w, y1 - w)], z0, z1, mat)
+
+
+def open_box(sc, name, x0, x1, y0, y1, z0, z1, mat=None):
+    """Five inward-facing walls: sides and back (z1); open at z0."""
+    v = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0),
+         (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
+    f = [(4, 7, 6, 5), (0, 4, 5, 1), (3, 2, 6, 7), (0, 3, 7, 4), (1, 5, 6, 2)]
+    return _mesh_obj(sc, name, v, f, mat)
+
+
+def dome_verts(cx, cy, zbase, r, height, seg=20, rings=7, skirt=0.0):
+    """Dome with apex toward the viewer (negative board Z). Returns verts, faces."""
+    verts = [(cx, cy, zbase - height)]
+    for i in range(1, rings + 1):
+        a = (math.pi / 2) * i / rings
+        rr, zz = r * math.sin(a), zbase - height * math.cos(a)
+        for s in range(seg):
+            t = 2 * math.pi * s / seg
+            verts.append((cx + rr * math.cos(t), cy + rr * math.sin(t), zz))
+    faces = []
+    for s in range(seg):
+        faces.append((0, 1 + (s + 1) % seg, 1 + s))
+    for i in range(1, rings):
+        b0, b1 = 1 + (i - 1) * seg, 1 + i * seg
+        for s in range(seg):
+            s2 = (s + 1) % seg
+            faces.append((b0 + s, b0 + s2, b1 + s2, b1 + s))
+    if skirt > 0:
+        b0 = 1 + (rings - 1) * seg
+        n0 = len(verts)
+        for s in range(seg):
+            t = 2 * math.pi * s / seg
+            verts.append((cx + r * math.cos(t), cy + r * math.sin(t), zbase + skirt))
+        for s in range(seg):
+            s2 = (s + 1) % seg
+            faces.append((b0 + s, b0 + s2, n0 + s2, n0 + s))
+    return verts, faces
+
+
+def merged(sc, name, parts, mat=None, smooth=True):
+    verts, faces = [], []
+    for v, f in parts:
+        o = len(verts)
+        verts += v
+        faces += [tuple(i + o for i in ff) for ff in f]
+    return _mesh_obj(sc, name, verts, faces, mat, smooth=smooth)
+
+
+def cylinder_y(x, z, y0, y1, r, seg=28):
+    """Vertical (board Y) cylinder side wall with caps."""
+    verts, faces = [], []
+    for y in (y0, y1):
+        for s in range(seg):
+            t = 2 * math.pi * s / seg
+            verts.append((x + r * math.cos(t), y, z + r * math.sin(t)))
+    for s in range(seg):
+        s2 = (s + 1) % seg
+        faces.append((s, seg + s, seg + s2, s2))
+    faces.append(tuple(range(seg)))
+    faces.append(tuple(range(2 * seg - 1, seg - 1, -1)))
+    return verts, faces
+
+
+def cylinder_x(y, z, x0, x1, r, seg=20):
+    verts, faces = [], []
+    for x in (x0, x1):
+        for s in range(seg):
+            t = 2 * math.pi * s / seg
+            verts.append((x, y + r * math.cos(t), z + r * math.sin(t)))
+    for s in range(seg):
+        s2 = (s + 1) % seg
+        faces.append((s, s2, seg + s2, seg + s))
+    faces.append(tuple(range(seg - 1, -1, -1)))
+    faces.append(tuple(range(seg, 2 * seg)))
+    return verts, faces
+
+
+def ring_z(cx, cy, z0, z1, r_out, r_in, seg=32):
+    """Ring (bezel) around the board Z axis: front face at z0, back at z1."""
+    verts, faces = [], []
+    for z, r in ((z0, r_out), (z0, r_in), (z1, r_in), (z1, r_out)):
+        for s in range(seg):
+            t = 2 * math.pi * s / seg
+            verts.append((cx + r * math.cos(t), cy + r * math.sin(t), z))
+    for k in range(4):
+        a, b = k * seg, ((k + 1) % 4) * seg
+        for s in range(seg):
+            s2 = (s + 1) % seg
+            faces.append((a + s, b + s, b + s2, a + s2))
+    return verts, faces
+
+
+def set_smooth_by_angle(ob, angle=35.0):
+    """Smooth shading with sharp edges above the angle (Blender 4.1+: per-edge sharpness)."""
+    me = ob.data
+    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    lim = math.radians(angle)
+    for e in bm.edges:
+        if len(e.link_faces) == 2:
+            e.smooth = e.calc_face_angle(0.0) < lim
+        else:
+            e.smooth = False
+    bm.to_mesh(me)
+    bm.free()
+
+
+# ------------------------------------------------------------------------------------------- node helpers
+def _ensure_nodes(idblock):
+    if getattr(idblock, "node_tree", None) is None:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            idblock.use_nodes = True
+    return idblock.node_tree
+
+
+class NT:
+    """Small wrapper to write node trees compactly."""
+
+    def __init__(self, name):
+        self.mat = bpy.data.materials.new(name)
+        self.nt = _ensure_nodes(self.mat)
+        for n in list(self.nt.nodes):
+            self.nt.nodes.remove(n)
+        self.out = self.nt.nodes.new("ShaderNodeOutputMaterial")
+        self._tc = None
+
+    def n(self, kind, **props):
+        node = self.nt.nodes.new(kind)
+        for k, v in props.items():
+            setattr(node, k, v)
+        return node
+
+    def link(self, a, b):
+        self.nt.links.new(a, b)
+
+    def val(self, v):
+        node = self.n("ShaderNodeValue")
+        node.outputs[0].default_value = v
+        return node.outputs[0]
+
+    def rgb(self, c):
+        node = self.n("ShaderNodeRGB")
+        node.outputs[0].default_value = c
+        return node.outputs[0]
+
+    def _in(self, sock, v):
+        if isinstance(v, bpy.types.NodeSocket):
+            self.link(v, sock)
+        elif v is not None:
+            sock.default_value = v
+
+    def math(self, op, a, b=None, c=None, clamp=False):
+        node = self.n("ShaderNodeMath", operation=op, use_clamp=clamp)
+        self._in(node.inputs[0], a)
+        if b is not None:
+            self._in(node.inputs[1], b)
+        if c is not None:
+            self._in(node.inputs[2], c)
+        return node.outputs[0]
+
+    def mix_rgb(self, fac, a, b, blend="MIX"):
+        node = self.n("ShaderNodeMix", data_type="RGBA", blend_type=blend, clamp_factor=True)
+        self._in(node.inputs[0], fac)
+        self._in(node.inputs[6], a)
+        self._in(node.inputs[7], b)
+        return node.outputs[2]
+
+    def mix_f(self, fac, a, b):
+        node = self.n("ShaderNodeMix", data_type="FLOAT", clamp_factor=True)
+        self._in(node.inputs[0], fac)
+        self._in(node.inputs[2], a)
+        self._in(node.inputs[3], b)
+        return node.outputs[0]
+
+    def mix_shader(self, fac, a, b):
+        node = self.n("ShaderNodeMixShader")
+        self._in(node.inputs[0], fac)
+        self.link(a, node.inputs[1])
+        self.link(b, node.inputs[2])
+        return node.outputs[0]
+
+    def add_shader(self, a, b):
+        node = self.n("ShaderNodeAddShader")
+        self.link(a, node.inputs[0])
+        self.link(b, node.inputs[1])
+        return node.outputs[0]
+
+    def coords(self):
+        if self._tc is None:
+            self._tc = self.n("ShaderNodeTexCoord")
+        return self._tc.outputs["Object"]
+
+    def uv(self):
+        if self._tc is None:
+            self._tc = self.n("ShaderNodeTexCoord")
+        return self._tc.outputs["UV"]
+
+    def noise(self, scale, detail=4.0, rough=0.55, distortion=0.0, offset=(0, 0, 0), stretch=(1, 1, 1), dims="3D"):
+        mp = self.n("ShaderNodeMapping")
+        mp.inputs["Location"].default_value = offset
+        mp.inputs["Scale"].default_value = stretch
+        self.link(self.coords(), mp.inputs["Vector"])
+        node = self.n("ShaderNodeTexNoise", noise_dimensions=dims)
+        self.link(mp.outputs[0], node.inputs["Vector"])
+        node.inputs["Scale"].default_value = scale
+        node.inputs["Detail"].default_value = detail
+        node.inputs["Roughness"].default_value = rough
+        node.inputs["Distortion"].default_value = distortion
+        return node.outputs[0]
+
+    def ramp(self, fac, lo, hi):
+        """Smooth 0..1 step between lo and hi."""
+        node = self.n("ShaderNodeMapRange", interpolation_type="SMOOTHSTEP")
+        self._in(node.inputs["Value"], fac)
+        node.inputs["From Min"].default_value = lo
+        node.inputs["From Max"].default_value = hi
+        return node.outputs["Result"]
+
+    def image(self, path, vec=None, colorspace="Non-Color", extension="EXTEND", interp="Cubic"):
+        img = bpy.data.images.load(path, check_existing=True)
+        img.colorspace_settings.name = colorspace
+        node = self.n("ShaderNodeTexImage", image=img, extension=extension, interpolation=interp)
+        self.link(vec if vec is not None else self.uv(), node.inputs["Vector"])
+        return node
+
+    def bump(self, height, strength=1.0, distance=0.001, normal=None):
+        node = self.n("ShaderNodeBump")
+        node.inputs["Strength"].default_value = strength
+        node.inputs["Distance"].default_value = distance
+        self._in(node.inputs["Height"], height)
+        if normal is not None:
+            self.link(normal, node.inputs["Normal"])
+        return node.outputs["Normal"]
+
+    def bevel(self, radius=0.0005, samples=4):
+        node = self.n("ShaderNodeBevel", samples=samples)
+        node.inputs["Radius"].default_value = radius
+        return node.outputs["Normal"]
+
+    def principled(self, **inputs):
+        node = self.n("ShaderNodeBsdfPrincipled")
+        for k, v in inputs.items():
+            self._in(node.inputs[k], v)
+        return node
+
+    def diffuse(self, color, rough=0.0, normal=None):
+        node = self.n("ShaderNodeBsdfDiffuse")
+        self._in(node.inputs["Color"], color)
+        node.inputs["Roughness"].default_value = rough
+        if normal is not None:
+            self.link(normal, node.inputs["Normal"])
+        return node.outputs[0]
+
+    def glossy(self, color, rough, normal=None):
+        try:
+            node = self.n("ShaderNodeBsdfAnisotropic")
+        except RuntimeError:
+            node = self.n("ShaderNodeBsdfGlossy")
+        self._in(node.inputs["Color"], color)
+        self._in(node.inputs["Roughness"], rough)
+        if normal is not None:
+            self.link(normal, node.inputs["Normal"])
+        return node.outputs[0]
+
+    def translucent(self, color, normal=None):
+        node = self.n("ShaderNodeBsdfTranslucent")
+        self._in(node.inputs["Color"], color)
+        if normal is not None:
+            self.link(normal, node.inputs["Normal"])
+        return node.outputs[0]
+
+    def transparent(self, color):
+        node = self.n("ShaderNodeBsdfTransparent")
+        self._in(node.inputs["Color"], color)
+        return node.outputs[0]
+
+    def emission(self, color, strength):
+        node = self.n("ShaderNodeEmission")
+        self._in(node.inputs["Color"], color)
+        self._in(node.inputs["Strength"], strength)
+        return node.outputs[0]
+
+    def fresnel(self, ior=1.5, normal=None):
+        node = self.n("ShaderNodeFresnel")
+        node.inputs["IOR"].default_value = ior
+        if normal is not None:
+            self.link(normal, node.inputs["Normal"])
+        return node.outputs[0]
+
+    def facing_front(self):
+        """Cosine between the shading normal and the direction to the viewer side (board -Z = Blender -Y)."""
+        g = self.n("ShaderNodeNewGeometry")
+        sep = self.n("ShaderNodeSeparateXYZ")
+        self.link(g.outputs["Normal"], sep.inputs[0])
+        return self.math("MULTIPLY", sep.outputs["Y"], -1.0, clamp=True)
+
+    def facing_up(self):
+        g = self.n("ShaderNodeNewGeometry")
+        sep = self.n("ShaderNodeSeparateXYZ")
+        self.link(g.outputs["Normal"], sep.inputs[0])
+        return self.math("MAXIMUM", sep.outputs["Z"], 0.0)
+
+    def surface(self, shader):
+        self.link(shader, self.out.inputs["Surface"])
+        return self.mat
+
+
+# --------------------------------------------------------------------------------------------- materials
+def mat_paint(name, color, rough=0.55, var=0.12, grain=0.25, wear=0.0, wear_scale=60.0, metal=(0.55, 0.56, 0.57),
+              dust=0.25, bevel=0.0006, mottle_scale=9.0, seed=0.0, spec=0.5, chips=0.0, smudge=0.0):
+    """Painted metal. `wear` 0..1 is the share of bare metal showing through (large patches and scratches),
+    `chips` adds small chips. Dust lightens upward-facing surfaces."""
+    t = NT(name)
+    off = (seed * 3.1, seed * 1.7, seed * 2.3)
+    base = t.rgb(color)
+    big = t.noise(mottle_scale, detail=5.0, rough=0.6, distortion=0.4, offset=off)
+    fine = t.noise(900.0, detail=2.0, rough=0.5, offset=off)
+    # colour variation (multiplicative)
+    k = t.math("ADD", t.math("MULTIPLY", t.math("SUBTRACT", big, 0.5), 2.0 * var), 1.0)
+    if smudge > 0:
+        sm = t.noise(mottle_scale * 4.5, detail=4.0, rough=0.65, distortion=0.8, offset=(off[2], off[0], off[1]))
+        k = t.math("MULTIPLY", k, t.math("ADD", t.math("MULTIPLY", t.math("SUBTRACT", sm, 0.5), 2.0 * smudge), 1.0))
+    col = t.mix_rgb(1.0, base, k, blend="MULTIPLY")
+    rgh = t.math("ADD", rough, t.math("MULTIPLY", t.math("SUBTRACT", big, 0.5), 0.25), clamp=True)
+    metallic = 0.0
+    if wear > 0 or chips > 0:
+        w1 = t.noise(wear_scale, detail=6.0, rough=0.7, distortion=1.5, offset=(off[0] + 5, off[1], off[2]))
+        w2 = t.noise(wear_scale * 7.0, detail=3.0, rough=0.6, offset=(off[0], off[1] + 9, off[2]),
+                     stretch=(0.15, 1, 1))
+        lo = 1.0 - wear
+        m = t.ramp(t.math("ADD", t.math("MULTIPLY", w1, 0.75), t.math("MULTIPLY", w2, 0.25)), lo * 0.62 + 0.18,
+                   lo * 0.62 + 0.26)
+        if chips > 0:
+            w3 = t.noise(wear_scale * 2.2, detail=2.0, rough=0.5, offset=(off[0], off[1], off[2] + 13))
+            m = t.math("MAXIMUM", m, t.ramp(w3, 0.80 - 0.1 * chips, 0.83 - 0.1 * chips))
+        mc = t.rgb((*metal, 1.0))
+        col = t.mix_rgb(m, col, mc)
+        rgh = t.mix_f(m, rgh, 0.58)
+        metallic = m
+    if dust > 0:
+        up = t.facing_up()
+        dn = t.noise(25.0, detail=4.0, rough=0.7, offset=off)
+        d = t.math("MULTIPLY", t.math("MULTIPLY", t.math("POWER", up, 2.0), dust),
+                   t.math("ADD", 0.5, t.math("MULTIPLY", dn, 0.8)), clamp=True)
+        col = t.mix_rgb(d, col, t.rgb(c709(0.32, 0.31, 0.29)))
+        rgh = t.mix_f(d, rgh, 0.9)
+    nrm = t.bevel(bevel) if bevel else None
+    if grain > 0:
+        nrm = t.bump(fine, strength=grain, distance=0.00015, normal=nrm)
+    p = t.principled(**{"Base Color": col, "Roughness": rgh, "Metallic": metallic, "Specular IOR Level": spec})
+    if nrm is not None:
+        t.link(nrm, p.inputs["Normal"])
+    return t.surface(p.outputs[0])
+
+
+def mat_plain(name, color, rough=0.5, metallic=0.0, bevel=0.0, spec=0.5):
+    t = NT(name)
+    p = t.principled(**{"Base Color": color, "Roughness": rough, "Metallic": metallic, "Specular IOR Level": spec})
+    if bevel:
+        t.link(t.bevel(bevel), p.inputs["Normal"])
+    return t.surface(p.outputs[0])
+
+
+def mat_label(name, mask_path, text_color, plate_color):
+    t = NT(name)
+    img = t.image(mask_path)
+    m = img.outputs["Color"]
+    # worn paint: tiny chips in the lettering, slight unevenness
+    n1 = t.noise(700.0, detail=2.0)
+    n2 = t.noise(30.0, detail=5.0, rough=0.7)
+    textc = t.mix_rgb(t.math("MULTIPLY", t.ramp(n2, 0.45, 0.95), 0.12), t.rgb(text_color),
+                      t.rgb(c709(0.30, 0.27, 0.19)))
+    col = t.mix_rgb(m, t.rgb(plate_color), textc)
+    rgh = t.mix_f(m, 0.85, 0.62)
+    nrm = t.bump(t.math("ADD", t.math("MULTIPLY", m, 1.0), t.math("MULTIPLY", n1, 0.15)), strength=0.35,
+                 distance=0.0002, normal=t.bevel(0.0005))
+    p = t.principled(**{"Base Color": col, "Roughness": rgh, "Normal": nrm,
+                        "Specular IOR Level": t.mix_f(m, 0.08, 0.4)})
+    return t.surface(p.outputs[0])
+
+
+def mat_glass(name, tint=0.34, haze=0.05, dust=0.035):
+    """Thin smoked sheet: straight (tinted) transmission, mirror reflection by Fresnel, a little haze."""
+    t = NT(name)
+    n = t.noise(14.0, detail=5.0, rough=0.7)
+    hz = t.math("MULTIPLY", haze, t.math("ADD", 0.4, t.math("MULTIPLY", n, 1.2)))
+    tc = t.rgb((tint, tint, tint * 1.02, 1.0))
+    body = t.mix_shader(hz, t.transparent(tc), t.translucent(tc))
+    body = t.mix_shader(t.math("MULTIPLY", dust, t.math("ADD", 0.3, t.math("MULTIPLY", n, 1.4))), body,
+                        t.diffuse(c709(0.5, 0.5, 0.5)))
+    wav = t.bump(t.noise(3.0, detail=1.0), strength=0.02, distance=0.002)
+    sh = t.mix_shader(t.fresnel(1.49, wav), body, t.glossy((1, 1, 1, 1), 0.015, wav))
+    return t.surface(sh)
+
+
+def mat_led(name, strength, on_color, base=None, a=0.25, power=2.1, beam=0.8):
+    """Diffused red LED dome. Emission is brightest at the apex of the dome (profile a + (1 - a) cos^power of
+    the angle between the surface normal and the board normal) and falls off away from the board normal as
+    cos^beam of the viewing angle (a wide diffused lamp). Measured against the reference frames with
+    pipeline/metrology/led_profile.py."""
+    t = NT(name)
+    base = base or c709(0.10, 0.004, 0.003)
+    p = t.principled(**{"Base Color": base, "Roughness": 0.22, "Specular IOR Level": 0.5})
+    if strength <= 0:
+        return t.surface(p.outputs[0])
+    f = t.facing_front()
+    prof = t.math("ADD", a, t.math("MULTIPLY", t.math("POWER", f, power), 1.0 - a))
+    att = t.n("ShaderNodeAttribute", attribute_name="gain")
+    st = t.math("MULTIPLY", t.math("MULTIPLY", prof, strength), att.outputs[2])
+    if beam > 0:
+        g = t.n("ShaderNodeNewGeometry")
+        sep = t.n("ShaderNodeSeparateXYZ")
+        t.link(g.outputs["Incoming"], sep.inputs[0])
+        cosv = t.math("MAXIMUM", t.math("MULTIPLY", sep.outputs["Y"], -1.0), 0.0)
+        st = t.math("MULTIPLY", st, t.math("POWER", cosv, beam))
+    hot = t.math("POWER", f, 6.0)
+    col = t.mix_rgb(hot, t.rgb(on_color), t.rgb((on_color[0], on_color[1] + 0.03, on_color[2] + 0.002, 1.0)))
+    return t.surface(t.add_shader(p.outputs[0], t.emission(col, st)))
+
+
+def mat_lens(name, color, strength, on_color):
+    """Jewel lens of an indicator lamp."""
+    t = NT(name)
+    f = t.facing_front()
+    facet = t.noise(260.0, detail=0.0)
+    nrm = t.bump(facet, strength=0.25, distance=0.0006)
+    p = t.principled(**{"Base Color": color, "Roughness": 0.12, "Coat Weight": 0.6, "Coat Roughness": 0.08,
+                        "Normal": nrm})
+    if strength <= 0:
+        return t.surface(p.outputs[0])
+    prof = t.math("ADD", 0.3, t.math("MULTIPLY", t.math("POWER", f, 3.0), 0.7))
+    return t.surface(t.add_shader(p.outputs[0], t.emission(t.rgb(on_color), t.math("MULTIPLY", prof, strength))))
+
+
+def mat_panel_face(name, mask_path, numeral_refl, numeral_trans):
+    """Glossy black acrylic face with a translucent white numeral."""
+    t = NT(name)
+    m = t.image(mask_path).outputs["Color"]
+    n = t.noise(6.0, detail=2.0, distortion=0.3)
+    wav = t.bump(n, strength=0.05, distance=0.003)
+    smear = t.noise(18.0, detail=5.0, rough=0.75, stretch=(1, 1, 0.25))
+    white = t.mix_shader(0.5, t.diffuse(numeral_refl), t.translucent(numeral_trans))
+    body = t.mix_shader(m, t.diffuse(c709(0.030, 0.034, 0.030)), white)
+    # Wiping marks only just broaden the mirror image: reference frame 1 looks at these faces 6 degrees off the
+    # mirror direction of the key lamps and shows no veil at all on them.
+    rough = t.math("ADD", 0.030, t.math("MULTIPLY", t.ramp(smear, 0.45, 0.8), 0.020))
+    sh = t.mix_shader(t.fresnel(1.49, wav), body, t.glossy((1, 1, 1, 1), rough, wav))
+    return t.surface(sh)
+
+
+def mat_sign_face(name, mask_path, mottle_path):
+    t = NT(name)
+    m = t.image(mask_path).outputs["Color"]
+    mo = t.image(mottle_path).outputs["Color"]
+    fine = t.noise(350.0, detail=3.0)
+    blot = t.ramp(mo, 0.28, 0.88)
+    red_t = t.mix_rgb(blot, t.rgb(c709(0.62, 0.030, 0.022)), t.rgb(c709(0.80, 0.16, 0.12)))
+    red_r = t.mix_rgb(blot, t.rgb(c709(0.56, 0.038, 0.024)), t.rgb(c709(0.65, 0.11, 0.077)))
+    wht_t = t.mix_rgb(t.math("MULTIPLY", blot, 0.25), t.rgb(c709(0.80, 0.74, 0.64)), t.rgb(c709(0.62, 0.57, 0.50)))
+    wht_r = t.mix_rgb(t.math("MULTIPLY", blot, 0.30), t.rgb(c709(0.76, 0.64, 0.50)), t.rgb(c709(0.60, 0.50, 0.40)))
+    red = t.mix_shader(0.15, t.diffuse(red_r), t.translucent(red_t))
+    wht = t.mix_shader(0.15, t.diffuse(wht_r), t.translucent(wht_t))
+    body = t.mix_shader(m, red, wht)
+    nrm = t.bump(fine, strength=0.15, distance=0.0002)
+    sh = t.mix_shader(t.math("MULTIPLY", t.fresnel(1.49, nrm), 0.5), body, t.glossy((1, 1, 1, 1), 0.5, nrm))
+    return t.surface(sh)
+
+
+def mat_wall(name, color, tone=1.0, seed=0.0):
+    """Painted perforated sheet: matt paint that has aged unevenly (dark smudges some ten units across, blotches
+    of a few units, long vertical streaks), slight buckling, grime that has run down. `tone` scales the paint: a
+    number, or (y0, g0, y1, g1) for a tone that changes between two heights (board Y)."""
+    t = NT(name)
+    base = t.rgb(color)
+    big = t.noise(2.2, detail=3.0, rough=0.55, distortion=0.6)
+    blot = t.noise(8.0, detail=4.0, rough=0.6, distortion=1.4, offset=(3.1, 1.7, 0.4), stretch=(1.0, 1.0, 0.6))
+    k = t.math("ADD", t.math("MULTIPLY", t.math("SUBTRACT", big, 0.5), 0.90), 1.0)
+    k = t.math("MULTIPLY", k, t.math("ADD", t.math("MULTIPLY", t.math("SUBTRACT", blot, 0.5), 1.00), 1.0))
+    # smudges: where hands, cables and cleaning rags have darkened the paint
+    sm = t.noise(4.2, detail=4.0, rough=0.62, distortion=1.9, offset=(7.3 + seed * 1.7, 0.9, 2.2 + seed * 0.9),
+                 stretch=(1.0, 1.0, 0.75))
+    k = t.math("MULTIPLY", k, t.math("SUBTRACT", 1.0, t.math("MULTIPLY", t.ramp(sm, 0.44, 0.66), 0.50)))
+    streak = t.noise(3.0, detail=3.0, rough=0.6, stretch=(1.0, 1.0, 0.06))
+    fine = t.noise(34.0, detail=3.0, rough=0.6, stretch=(1.0, 1.0, 0.03))
+    kb = t.math("ADD", t.math("ADD", 1.0, t.math("MULTIPLY", t.math("SUBTRACT", streak, 0.5), 0.45)),
+                t.math("MULTIPLY", t.math("SUBTRACT", fine, 0.5), 0.16))
+    if isinstance(tone, tuple):
+        y0, g0, y1, g1 = tone
+        sep = t.n("ShaderNodeSeparateXYZ")
+        t.link(t.coords(), sep.inputs[0])
+        yb = t.math("MULTIPLY", sep.outputs["Z"], -1.0 / S)               # board Y of the point
+        ko = t.mix_f(t.ramp(yb, y0, y1), g0, g1)
+    else:
+        ko = t.val(float(tone))
+    col = t.mix_rgb(1.0, base, t.math("MULTIPLY", t.math("MULTIPLY", k, kb), ko), blend="MULTIPLY")
+    r1 = t.noise(1.1, detail=2.0, rough=0.5, distortion=0.3)
+    r2 = t.noise(5.5, detail=1.0, rough=0.5, distortion=0.2)                        # oil-canning of the thin sheet
+    r3 = t.noise(420.0, detail=2.0, rough=0.5, stretch=(0.35, 1.0, 1.0))
+    nrm = t.bump(r1, strength=0.22, distance=0.02, normal=t.bevel(0.0006, samples=2))
+    nrm = t.bump(r2, strength=0.16, distance=0.008, normal=nrm)
+    nrm = t.bump(r3, strength=0.18, distance=0.00015, normal=nrm)
+    grime = t.noise(5.0, detail=6.0, rough=0.7, distortion=1.6, offset=(0.7, 2.9, 5.3), stretch=(1.0, 1.0, 0.40))
+    col = t.mix_rgb(t.math("MULTIPLY", t.ramp(grime, 0.50, 0.78), 0.50), col, t.rgb(c709(0.018, 0.019, 0.019)))
+    up = t.facing_up()
+    dustn = t.noise(20.0, detail=4.0, rough=0.7)
+    d = t.math("MULTIPLY", t.math("POWER", up, 2.0), t.math("ADD", 0.15, t.math("MULTIPLY", dustn, 0.4)), clamp=True)
+    col = t.mix_rgb(d, col, t.rgb(c709(0.30, 0.30, 0.28)))
+    rgh = t.math("ADD", 0.70, t.math("MULTIPLY", t.math("SUBTRACT", streak, 0.5), 0.20), clamp=True)
+    p = t.principled(**{"Base Color": col, "Roughness": rgh, "Normal": nrm, "Specular IOR Level": 0.35})
+    return t.surface(p.outputs[0])
+
+
+# ------------------------------------------------------------------------------------------- scene parts
+def cell_centre(i):
+    return (CELLS[i][0] + CELLS[i][1]) / 2
+
+
+def window_rect(i):
+    c = cell_centre(i)
+    return (c - WIN_W / 2, WIN_Y0, c + WIN_W / 2, WIN_Y1)
+
+
+def planar_uv(x0, y0, x1, y1):
+    return lambda v: ((v[0] - x0) / (x1 - x0), 1.0 - (v[1] - y0) / (y1 - y0))
+
+
+def build_unit(sc, M, tex, cfg):
+    X0, X1, Y0, Y1 = L.UNIT_X0, L.UNIT_X1, L.UNIT_Y0, L.UNIT_Y1
+    wins = [window_rect(i) for i in range(4)]
+    # front skin with the four window openings
+    plate_with_holes(sc, "unit_skin", (X0, Y0, X1, Y1), wins, Z_SKIN, Z_SKIN + SKIN_T, M["paint_cell"])
+    # shell (top, bottom, sides, back)
+    t = 0.12
+    zb = Z_SKIN + SKIN_T
+    box(sc, "unit_top", X0, X1, Y0, Y0 + t, zb, Z_BODY, M["paint_body"])
+    box(sc, "unit_bottom", X0, X1, Y1 - t, Y1, zb, Z_BODY, M["paint_body"])
+    box(sc, "unit_left", X0, X0 + t, Y0, Y1, zb, Z_BODY, M["paint_body"])
+    box(sc, "unit_right", X1 - t, X1, Y0, Y1, zb, Z_BODY, M["paint_body"])
+    box(sc, "unit_back", X0, X1, Y0, Y1, Z_BODY - t, Z_BODY, M["paint_body"])
+    # rails, outer trim, top strip, bottom lip
+    for k, rx in enumerate(RAIL_X):
+        box(sc, f"unit_rail_{k}", rx - RAIL_W / 2, rx + RAIL_W / 2, Y0 + 0.3, 9.4, Z_FRONT, Z_SKIN, M["rail"])
+    box(sc, "unit_trim_l", X0, X0 + TRIM_W, Y0, Y1, Z_FRONT, Z_SKIN, M["trim_dark"])
+    box(sc, "unit_trim_r", X1 - TRIM_W, X1, Y0, Y1, Z_FRONT, Z_SKIN, M["lip"])
+    box(sc, "unit_trim_t", X0 + TRIM_W, X1 - TRIM_W, Y0, Y0 + 0.75, Z_FRONT, Z_SKIN, M["rail_top"])
+    box(sc, "unit_lip", X0 + TRIM_W, X1 - TRIM_W, 9.4, Y1, Z_FRONT - 0.04, Z_SKIN, M["lip"])
+    rivets, painted = [], []
+    for rx in RAIL_X + [X0 + TRIM_W / 2, X1 - TRIM_W / 2]:
+        for ry in (-5.2, 1.0, 7.0):
+            painted.append((rx, ry, Z_FRONT, 0.12))
+    x = X0 + 2.2
+    while x < X1 - 1.5:
+        painted.append((x, 9.68, Z_FRONT - 0.04, 0.10))
+        x += 4.71
+    for i in range(4):
+        cx = cell_centre(i)
+        c0, c1 = CELLS[i]
+        wx0, wy0, wx1, wy1 = wins[i]
+        # label plate
+        lx0, lx1 = cx - LABEL_W / 2, cx + LABEL_W / 2
+        box(sc, f"label_{CELL_NAMES[i]}", lx0, lx1, LABEL_Y0, LABEL_Y1, Z_SKIN - 0.05, Z_SKIN,
+            M[f"label_{CELL_NAMES[i]}"], uvs=planar_uv(lx0, LABEL_Y0, lx1, LABEL_Y1))
+        # window: thin lip around the opening, smoked sheet, cavity
+        frame(sc, f"win_lip_{i}", (wx0 - 0.22, wy0 - 0.22, wx1 + 0.22, wy1 + 0.22), 0.22, Z_SKIN - 0.03, Z_SKIN,
+              M["paint_bezel"])
+        quad(sc, f"glass_{i}", wx0 - 0.1, wx1 + 0.1, wy0 - 0.1, wy1 + 0.1, Z_GLASS, M["glass"])
+        open_box(sc, f"cavity_{i}", wx0 - 0.4, wx1 + 0.4, wy0 - 0.4, wy1 + 0.4, Z_GLASS + 0.02, Z_CAV, M["cavity"])
+        # screws along the bottom edge of the window and at mid height
+        fr = (0.15, 0.38, 0.74) if i < 3 else (0.48,)
+        for f in fr:
+            rivets.append((wx0 + f * WIN_W, wy1 + 0.2, Z_SKIN, 0.07))
+        painted.append((wx0 - 0.45, (wy0 + wy1) / 2 - 0.6, Z_SKIN, 0.07))
+        painted.append((wx1 + 0.45, (wy0 + wy1) / 2 + 0.5, Z_SKIN, 0.07))
+        # digit modules
+        for d in (0, 1):
+            k = 2 * i + d
+            dx = L.digit_x(k)
+            box(sc, f"module_{k}", dx + MOD_X0, dx + MOD_X1, MOD_Y0, MOD_Y1, Z_FACE, Z_CAV, M["module"])
+            quad(sc, f"module_slot_{k}", dx + 0.72, dx + 2.28, 1.56, 1.94, Z_FACE - 0.012, M["cavity"])
+        # lower access panel (hours, minutes)
+        if i in (1, 2):
+            box(sc, f"access_{i}", c0 + 0.45, c1 - 0.45, 7.35, 9.25, Z_SKIN - 0.035, Z_SKIN, M["paint_cell2"])
+            for rx in (c0 + 0.9, c1 - 0.9):
+                painted.append((rx, 8.3, Z_SKIN - 0.035, 0.07))
+    # nameplate on the minutes access panel
+    box(sc, "nameplate", 34.9, 38.3, 7.9, 8.5, Z_SKIN - 0.05, Z_SKIN - 0.035, M["nameplate"],
+        uvs=planar_uv(34.9, 7.9, 38.3, 8.5))
+    # indicator lamps
+    for lid, (lx, ly) in L.LAMPS.items():
+        col = lid.split(".")[1]
+        parts = [ring_z(lx, ly, Z_SKIN - 0.16, Z_SKIN, 0.62, 0.47)]
+        set_smooth_by_angle(merged(sc, f"lamp_bezel_{lid}", parts, M["lamp_bezel"], smooth=False))
+        v, f = dome_verts(lx, ly, Z_SKIN - 0.10, 0.47, 0.30, seg=28, rings=8)
+        ob = merged(sc, f"lamp_lens_{lid}", [(v, f)], M[f"lens_{lid}"])
+        ob.lightgroup = emitter_group(f"lamp.{lid}")
+        if lid.startswith("days"):
+            for sx in (-1.35, 1.35):
+                painted.append((lx + sx, ly, Z_SKIN, 0.06))
+    # rivets / screws
+    parts = [dome_verts(x, y, z, r, r * 0.55, seg=12, rings=4) for (x, y, z, r) in rivets]
+    merged(sc, "unit_rivets", parts, M["rivet"])
+    parts = [dome_verts(x, y, z, r, r * 0.5, seg=12, rings=4) for (x, y, z, r) in painted]
+    merged(sc, "unit_rivets_painted", parts, M["rivet_paint"])
+
+
+def build_leds(sc, M, cfg):
+    rng = np.random.default_rng(20261)
+    for k in range(L.N_DIGITS):
+        dx = L.digit_x(k)
+        for g in L.LED_GROUPS:
+            parts, gains = [], []
+            for (c, r) in L.GROUP_DOTS[g]:
+                v, f = dome_verts(dx + c, float(r), Z_FACE, LED_R, LED_R, seg=24, rings=8, skirt=0.0)
+                parts.append((v, f))
+                gains.append((len(v), float(np.clip(1.0 + 0.06 * rng.standard_normal(), 0.85, 1.15))))
+            eid = f"led.{k}.{g}"
+            ob = merged(sc, f"led_{k}_{g}", parts, M[f"emit_{eid}"])
+            ob.lightgroup = emitter_group(eid)
+            att = ob.data.attributes.new(name="gain", type="FLOAT", domain="POINT")
+            vals = []
+            for n, gval in gains:
+                vals += [gval] * n
+            att.data.foreach_set("value", vals)
+            # collar: a small dark ring at the foot of every LED
+    parts = []
+    for k in range(L.N_DIGITS):
+        dx = L.digit_x(k)
+        for c in range(4):
+            for r in range(7):
+                if (c in (1, 2)) and r not in (0, 3, 6):
+                    continue
+                parts.append(ring_z(dx + c, float(r), Z_FACE - 0.03, Z_FACE, LED_R + 0.07, LED_R - 0.01, seg=20))
+    ob = merged(sc, "led_collars", parts, M["collar"], smooth=False)
+    set_smooth_by_angle(ob)
+
+
+def build_sign(sc, M, cfg):
+    x0, y0, x1, y1 = SIGN_X0, SIGN_Y0, SIGN_X1, SIGN_Y1
+    w = 0.45
+    frame(sc, "sign_frame", (x0, y0, x1, y1), w, SIGN_ZF, SIGN_ZF + 0.35, M["olive_sign"])
+    quad(sc, "sign_face", x0 + w - 0.05, x1 - w + 0.05, y0 + w - 0.05, y1 - w + 0.05, SIGN_ZF + 0.14,
+         M["sign_face"], uvs=planar_uv(x0, y0, x1, y1))
+    # light box
+    t = 0.1
+    zf = SIGN_ZF + 0.35
+    box(sc, "sign_box_top", x0, x1, y0, y0 + t, zf, SIGN_ZB, M["olive_dark"])
+    box(sc, "sign_box_bot", x0, x1, y1 - t, y1, zf, SIGN_ZB, M["olive_dark"])
+    box(sc, "sign_box_l", x0, x0 + t, y0, y1, zf, SIGN_ZB, M["olive_dark"])
+    box(sc, "sign_box_r", x1 - t, x1, y0, y1, zf, SIGN_ZB, M["olive_dark"])
+    box(sc, "sign_box_back", x0, x1, y0, y1, SIGN_ZB - t, SIGN_ZB, M["olive_dark"])
+    open_box(sc, "sign_box_liner", x0 + t + 0.01, x1 - t - 0.01, y0 + t + 0.01, y1 - t - 0.01, SIGN_ZF + 0.21,
+             SIGN_ZB - t - 0.01, M["lightbox"])
+    parts = [cylinder_x(yy, 1.35, x0 + 1.6, x1 - 1.6, 0.33) for yy in (y0 + 2.0, y1 - 2.0)]
+    ob = merged(sc, "sign_tubes", parts, M["emit_sign"])
+    ob.lightgroup = emitter_group("sign")
+    # tray frame below the sign
+    ty0, ty1 = TRAY_Y0, TRAY_Y1
+    plate_with_holes(sc, "tray_frame", (x0, ty0, x1, ty1),
+                     [(x0 + 0.4, ty0 + 0.4, 32.8, ty1 - 0.4), (33.3, ty0 + 0.4, x1 - 0.4, ty1 - 0.4)],
+                     SIGN_ZF + 0.25, SIGN_ZF + 0.55, M["olive_dark"])
+    for nm, a, b in (("l", x0 + 0.4, 32.8), ("r", 33.3, x1 - 0.4)):
+        open_box(sc, f"tray_{nm}", a, b, ty0 + 0.4, ty1 - 0.4, SIGN_ZF + 0.55, 2.6, M["tray_dark"])
+
+
+BULB_DX, BULB_DY = (-3.7, 0.0, 3.7), (-3.9, 0.0, 3.9)     # nine lamps behind each numeral, 2 P behind the face
+
+
+def build_panels(sc, M, cfg):
+    w = 0.45
+    for i, n in enumerate(L.LEVELS):
+        x0, y0, x1, y1 = L.panel_rect(i)
+        frame(sc, f"panel_frame_{n}", (x0, y0, x1, y1), w, PANEL_ZF, PANEL_ZF + 0.4, M["olive"])
+        quad(sc, f"panel_face_{n}", x0 + w - 0.05, x1 - w + 0.05, y0 + w - 0.05, y1 - w + 0.05, PANEL_ZF + 0.18,
+             M[f"panel_face_{n}"], uvs=planar_uv(x0, y0, x1, y1))
+        t = 0.1
+        zf = PANEL_ZF + 0.4
+        box(sc, f"panel_top_{n}", x0, x1, y0, y0 + t, zf, PANEL_ZB, M["olive_dark"])
+        box(sc, f"panel_bot_{n}", x0, x1, y1 - t, y1, zf, PANEL_ZB, M["olive_dark"])
+        box(sc, f"panel_l_{n}", x0, x0 + t, y0, y1, zf, PANEL_ZB, M["olive_dark"])
+        box(sc, f"panel_r_{n}", x1 - t, x1, y0, y1, zf, PANEL_ZB, M["olive_dark"])
+        box(sc, f"panel_back_{n}", x0, x1, y0, y1, PANEL_ZB - t, PANEL_ZB, M["olive_dark"])
+        open_box(sc, f"panel_liner_{n}", x0 + t + 0.01, x1 - t - 0.01, y0 + t + 0.01, y1 - t - 0.01,
+                 PANEL_ZF + 0.26, PANEL_ZB - t - 0.01, M["lightbox"])
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        eid = f"level.{n}"
+        # Four lamps behind the face. They are emitting meshes, not point lights: with light linking in the
+        # scene (the shuttered key) Cycles weights point lights wrongly (measured: 1.7 times too bright on
+        # the linked objects), while meshes are not affected. bake.py checks this for every emitter.
+        parts = [dome_verts(cx + dx, cy + dy, 2.25 + 0.35, 0.35, 0.35, seg=12, rings=5)
+                 for dx in BULB_DX for dy in BULB_DY]
+        ob = merged(sc, f"bulbs_{n}", parts, M[f"emit_{eid}"], smooth=True)
+        ob.lightgroup = emitter_group(eid)
+
+
+def build_supports(sc, M, cfg):
+    """The unit hangs on two tubes that come down the wall, pass through it and end on top of the outer number
+    panels (in both reference frames they run on above the unit and vanish behind the panels)."""
+    parts = []
+    y_end = L.panel_rect(0)[1]
+    for px in POLES_X:
+        parts.append(cylinder_y(px, POLE_Z, -70.0, L.UNIT_Y0, POLE_R))
+        parts.append(cylinder_y(px, POLE_Z, L.UNIT_Y0 - 1.0, L.UNIT_Y0, 0.68))
+        parts.append(cylinder_y(px, POLE_Z, L.UNIT_Y0 - 1.25, L.UNIT_Y0 - 1.0, 0.52))
+        parts.append(cylinder_y(px, POLE_Z, L.UNIT_Y1, y_end, POLE_R))
+        parts.append(cylinder_y(px, POLE_Z, L.UNIT_Y1, L.UNIT_Y1 + 1.0, 0.68))
+        parts.append(cylinder_y(px, POLE_Z, L.UNIT_Y1 + 1.0, L.UNIT_Y1 + 1.25, 0.52))
+        parts.append(cylinder_y(px, POLE_Z, y_end - 0.5, y_end, 0.62))
+    ob = merged(sc, "poles", parts, M["pole"], smooth=False)
+    set_smooth_by_angle(ob, 40)
+    # cross member behind the number panels and standoffs to the wall
+    box(sc, "panel_bar", -0.5, 66.2, 30.0, 31.6, PANEL_ZB, PANEL_ZB + 0.5, M["paint_body"])
+    for px in (4.6, 61.9, 19.2, 53.5):
+        box(sc, f"standoff_{px}", px - 0.5, px + 0.5, 30.3, 31.3, PANEL_ZB + 0.5, wall_z(30.8) + 0.2, M["paint_body"])
+    for px in (10.0, 56.0):
+        box(sc, f"unit_standoff_{px}", px - 0.6, px + 0.6, 3.0, 4.2, Z_BODY, wall_z(3.6) + 0.2, M["paint_body"])
+    for px in (22.0, 44.0):
+        box(sc, f"sign_standoff_{px}", px - 0.5, px + 0.5, 16.0, 17.0, SIGN_ZB, wall_z(16.5) + 0.2, M["paint_body"])
+
+
+def perforated_sheet(rect, z0, z1, pitch, clear, margin=0.45):
+    """Sheet with clusters of 2 x 2 short slots, as many as fit with `margin` to the edges of `clear` (the part of
+    the sheet that shows inside its rim), centred in it. Returns verts, faces."""
+    x0, y0, x1, y1 = rect
+    px, py = pitch
+    sw, gap, sh, vg = 0.57, 0.25, 0.19, 0.17
+    cw, ch = 2 * sw + gap, 2 * sh + vg
+    cx0, cy0, cx1, cy1 = clear
+    nx = max(int((cx1 - cx0 - 2 * margin - cw) // px) + 1, 0)
+    ny = max(int((cy1 - cy0 - 2 * margin - ch) // py) + 1, 0)
+    ox = (cx0 + cx1) / 2 - (nx - 1) * px / 2
+    oy = (cy0 + cy1) / 2 - (ny - 1) * py / 2
+    cx = [ox + i * px for i in range(nx)]
+    cy = [oy + j * py for j in range(ny)]
+    xs, xhole = [x0], []
+    for c in cx:
+        for a, b in ((c - gap / 2 - sw, c - gap / 2), (c + gap / 2, c + gap / 2 + sw)):
+            xhole.append(len(xs))
+            xs += [a, b]
+    xs.append(x1)
+    ys, yhole = [y0], []
+    for c in cy:
+        for a, b in ((c - vg / 2 - sh, c - vg / 2), (c + vg / 2, c + vg / 2 + sh)):
+            yhole.append(len(ys))
+            ys += [a, b]
+    ys.append(y1)
+    nx, ny = len(xs), len(ys)
+    hx = np.zeros(nx - 1, bool)
+    hx[xhole] = True
+    hy = np.zeros(ny - 1, bool)
+    hy[yhole] = True
+    X, Y = np.meshgrid(np.array(xs), np.array(ys))            # (ny, nx)
+    verts = np.concatenate([np.stack([X.ravel(), Y.ravel(), np.full(X.size, z)], 1) for z in (z0, z1)])
+    ii, jj = np.meshgrid(np.arange(nx - 1), np.arange(ny - 1))
+    present = ~(hx[None, :] & hy[:, None])                    # (ny-1, nx-1)
+
+    def vid(i, j, k):
+        return k * nx * ny + j * nx + i
+    faces = []
+    I, J = ii[present], jj[present]
+    faces.append(np.stack([vid(I, J, 0), vid(I, J + 1, 0), vid(I + 1, J + 1, 0), vid(I + 1, J, 0)], 1))
+    # hole walls
+    I, J = ii[~present], jj[~present]
+    faces.append(np.stack([vid(I, J, 0), vid(I, J, 1), vid(I + 1, J, 1), vid(I + 1, J, 0)], 1))           # top wall
+    faces.append(np.stack([vid(I + 1, J + 1, 0), vid(I + 1, J + 1, 1), vid(I, J + 1, 1), vid(I, J + 1, 0)], 1))
+    faces.append(np.stack([vid(I, J + 1, 0), vid(I, J + 1, 1), vid(I, J, 1), vid(I, J, 0)], 1))
+    faces.append(np.stack([vid(I + 1, J, 0), vid(I + 1, J, 1), vid(I + 1, J + 1, 1), vid(I + 1, J + 1, 0)], 1))
+    faces = np.concatenate(faces)
+    return verts, faces
+
+
+def _np_mesh(sc, name, verts, faces, mat):
+    me = bpy.data.meshes.new(name)
+    v = np.asarray(verts, dtype=np.float64)
+    co = np.stack([v[:, 0] * S, v[:, 2] * S, -v[:, 1] * S], 1)
+    f = np.asarray(faces, dtype=np.int32)
+    me.vertices.add(len(co))
+    me.vertices.foreach_set("co", co.ravel())
+    me.loops.add(f.size)
+    me.loops.foreach_set("vertex_index", f.ravel())
+    me.polygons.add(len(f))
+    me.polygons.foreach_set("loop_start", np.arange(0, f.size, 4, dtype=np.int32))
+    me.polygons.foreach_set("loop_total", np.full(len(f), 4, dtype=np.int32))
+    me.update(calc_edges=True)
+    me.validate()
+    me.polygons.foreach_set("use_smooth", np.zeros(len(f), dtype=bool))      # flat: new meshes default to smooth
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    me.materials.append(mat)
+    sc.link(ob)
+    return ob
+
+
+def build_wall(sc, M, cfg):
+    """Built upright in the plane Z = WALL_Z and then leaned about the line Y = WALL_PIVOT_Y."""
+    obs = []
+    n = 0
+    for (y0, y1), cols, tones in zip(wall_rows(), WALL_COLS, WALL_TONE):
+        for (x0, x1), tone in zip(cols, tones):
+            v, f = perforated_sheet((x0 + RIM_W * 0.5, y0 + RIM_W * 0.5, x1 - RIM_W * 0.5, y1 - RIM_W * 0.5),
+                                    WALL_Z, WALL_Z + 0.08, SLOT_PITCH,
+                                    (x0 + RIM_W, y0 + RIM_W, x1 - RIM_W, y1 - RIM_W))
+            obs.append(_np_mesh(sc, f"wall_sheet_{n}", v, f, mat_wall(f"wall_{n}", c709(*WALL_RGB), tone, seed=n)))
+            obs.append(frame(sc, f"wall_rim_{n}", (x0, y0, x1, y1), RIM_W, WALL_Z - 0.30, WALL_Z + 0.08, M["wall_rim"]))
+            n += 1
+    obs.append(box(sc, "wall_back", -70, 140, -70, 100, WALL_Z + 1.4, WALL_Z + 1.6, M["wall_back"]))
+    for k, ry in enumerate(WALL_RAILS_Y):
+        h = WALL_RAIL_SEP[k] / 2 + RIM_W / 2 + 0.5
+        # the bar the sheets hang on: both reference views show it inside the channel, lighter than the sheets
+        yt = ry - WALL_RAIL_SEP[k] / 2 + RIM_W / 2
+        zb = WALL_Z - 0.30 + WALL_BAR[2]
+        obs.append(box(sc, f"wall_bar_{k}", -70, 140, yt + WALL_BAR[0], yt + WALL_BAR[1], zb, zb + 0.3, M["wall_bar"]))
+        bolts = []
+        for bx in WALL_BRACKETS[k]:
+            obs.append(box(sc, f"wbracket_{k}_{bx}", bx - 0.9, bx + 0.9, ry - h, ry + h, WALL_Z - 0.50, WALL_Z - 0.30,
+                           M["bracket"]))
+            bolts.append(dome_verts(bx, ry, WALL_Z - 0.50, 0.28, 0.18, seg=6, rings=2))
+        obs.append(merged(sc, f"wbolts_{k}", bolts, M["rivet"], smooth=False))
+    for bx in WALL_CAPS_X:
+        obs.append(box(sc, f"wall_cap_{bx}", bx - 1.6, bx + 1.6, WALL_CAPS_Y - 0.15, WALL_CAPS_Y + 0.15,
+                       WALL_Z - 0.42, WALL_Z - 0.30, M["wall_rim"]))
+    piv = Vector(P3(0.0, WALL_PIVOT_Y, WALL_Z))
+    lean = Matrix.Translation(piv) @ Matrix.Rotation(math.atan(WALL_LEAN), 4, "X") @ Matrix.Translation(-piv)
+    for ob in obs:
+        ob.matrix_world = lean
+    # what stands at both ends of the wall (outside the plate, seen in the reference views only)
+    for name, xa, xb in (("pilaster_l", -75.0, -31.5), ("pilaster_r", 101.1, 140.0)):
+        box(sc, name, xa, xb, -70, 100, wall_z(-70.0) - 3.0, wall_z(100.0) + 2.0, M["pilaster"])
+
+
+def _aim(target, az, el, dist):
+    """Position at `dist` from `target`, `az` degrees to the right of the board normal and `el` degrees above."""
+    a, e = math.radians(az), math.radians(el)
+    return (target[0] + dist * math.sin(a) * math.cos(e), target[1] - dist * math.sin(e),
+            target[2] - dist * math.cos(a) * math.cos(e))
+
+
+# The room light (docs/SPEC.md, "Lighting", says what the reference frames constrain and what is a choice).
+# key  : two lamps at the same place, in front of the board, 8 degrees to the left and 27 degrees up; the frames
+#        give that direction (within two degrees) three times over (the shadows on the unit, the shadow of the
+#        unit and of the number panels on the wall, the shadows of the two tubes). `key_pool` is shuttered to the board: it lights the
+#        unit, the sign and the number panels and nothing of the wall beside them. `wall_wash` lights the wall,
+#        and what hangs in front of it, below a straight, slightly slanted upper edge: in reference frame 1 that
+#        edge lies at Y 13.4 left of the unit and at Y 11.4 right of it, sharp to a quarter of a unit. The pool
+#        is nearly twice as bright right of the sign as elsewhere and fades beyond the right end of the unit.
+#        The shutters are a mask in the light's own shader: every ray of the lamp is tested where it crosses
+#        the plane of the opening. Cycles' light linking would do the same but, as measured here, it then
+#        weights the other lamps wrongly on the linked objects (1.6 times too bright), which would break the
+#        linearity the bake relies on.
+# fill : `fill_room` is the blue-green light of the room itself, seen from the wall as a glowing dome (world
+#        shader): dark above the eye line, bright below it, where the consoles and screens are. It is both the
+#        ambient light and what the glass and the glossy panel faces mirror.
+KEY_DIR = (-8.0, 27.0, 340.0)             # azimuth right of the board normal, elevation, distance
+RIG = {
+    "key_pool": dict(emitter="room.key", kind="SPOT", target=(33.0, 12.0, 0.0),
+                     loc=_aim((33.0, 12.0, 0.0), *KEY_DIR), radius=20.0, cone=40.0, blend=0.9, rel=1.0,
+                     color="key_color", mask="board"),
+    "wall_wash": dict(emitter="room.key", kind="SPOT", target=(33.0, 12.0, 0.0),
+                      loc=_aim((33.0, 12.0, 0.0), *KEY_DIR), radius=13.0, cone=60.0, blend=0.3, rel=0.284,
+                      color="wash_color", mask="wash"),
+}
+# Shutter openings: (x0, y0, x1, y1, z) or (x0, y0, x1, y1, z, options) in board units. The ray of every light
+# sample is tested where it crosses the plane Z = z (with "lean": the wall plane, wall_z). Options: "edge" half
+# width of the soft border (default: the `edge` given to light_mask), "skew" dY/dX of the rectangle's
+# horizontal edges, "ramp_x" and "ramp_y" (a, b, g): the light falls off linearly from 1 at coordinate a to g
+# at b and stays there, "spot" (x, y, sx, sy, a): a Gaussian patch that is 1 + a times as bright at its centre.
+WASH_MASK = [(-600.0, 13.1, 700.0, 600.0, WALL_Z,
+              dict(lean=True, skew=-0.0218, edge=0.3, ramp_x=(84.0, 110.0, 0.6), spot=(60.0, 15.0, 13.0, 7.0, 0.9)))]
+KEY_MASK = [(L.UNIT_X0, L.UNIT_Y0, L.UNIT_X1, L.UNIT_Y1, Z_FRONT),
+            (SIGN_X0, SIGN_Y0, SIGN_X1, TRAY_Y1, SIGN_ZF)] + \
+           [(*L.panel_rect(_i)[:2], *L.panel_rect(_i)[2:], PANEL_ZF) for _i in range(len(L.LEVELS))]
+
+# The dome `fill_room`: radiance per unit of room.fill below the eye line, the share left above it, and the
+# elevations (degrees above the horizontal, seen from the wall) between which it changes. The front camera
+# mirrors elevations of about +2 .. +5 degrees in the windows and -3 .. -7 degrees in the number panels, so
+# the windows mirror the dark part and the panels the lower edge of the glow.
+DOME_REL = 0.00228
+DOME_UP = 0.15
+DOME_EL = (4.0, -25.0)
+
+
+def cal_group(name):
+    """Light group used for a rig light when the rig is split for calibration."""
+    return "cal." + name
+
+
+def world_dome(world, color, strength):
+    """World shader of `fill_room`: see DOME_*. Directions are Blender world directions (Z up, -Y towards the
+    room)."""
+    nt = _ensure_nodes(world)
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    t = NT.__new__(NT)
+    t.mat, t.nt, t._tc = world, nt, None
+    out = nt.nodes.new("ShaderNodeOutputWorld")
+    if strength <= 0:
+        bg = t.n("ShaderNodeBackground")
+        bg.inputs["Color"].default_value = (0, 0, 0, 1)
+        bg.inputs["Strength"].default_value = 0.0
+        nt.links.new(bg.outputs[0], out.inputs["Surface"])
+        return
+    tc = t.n("ShaderNodeTexCoord")
+    d = tc.outputs["Generated"]
+    sep = t.n("ShaderNodeSeparateXYZ")
+    t.link(d, sep.inputs[0])
+    el = t.math("MULTIPLY", t.math("ARCSINE", sep.outputs["Z"]), 180.0 / math.pi)
+    ramp = t.n("ShaderNodeMapRange", interpolation_type="SMOOTHERSTEP")
+    t.link(el, ramp.inputs[0])
+    ramp.inputs[1].default_value, ramp.inputs[2].default_value = DOME_EL
+    ramp.inputs[3].default_value, ramp.inputs[4].default_value = DOME_UP, 1.0
+    n1 = t.n("ShaderNodeTexNoise", noise_dimensions="3D")
+    t.link(d, n1.inputs["Vector"])
+    n1.inputs["Scale"].default_value = 3.2
+    n1.inputs["Detail"].default_value = 2.0
+    n1.inputs["Roughness"].default_value = 0.45
+    n1.inputs["Distortion"].default_value = 0.5
+    cloud = t.math("ADD", 0.55, t.math("MULTIPLY", t.ramp(n1.outputs["Fac"], 0.30, 0.72), 0.75))
+    room = t.math("GREATER_THAN", t.math("MULTIPLY", sep.outputs["Y"], -1.0), 0.0)      # nothing behind the wall
+    st = t.math("MULTIPLY", t.math("MULTIPLY", t.math("MULTIPLY", ramp.outputs[0], cloud), room), strength)
+    bg = t.n("ShaderNodeBackground")
+    bg.inputs["Color"].default_value = (*color, 1.0)
+    t.link(st, bg.inputs["Strength"])
+    nt.links.new(bg.outputs[0], out.inputs["Surface"])
+
+
+def light_mask(li, rects, edge=0.03):
+    """Give the lamp `li` shutters: its emission is 1 where the ray crosses one of the openings `rects` (see
+    KEY_MASK) and 0 elsewhere. The test uses the point on the lamp and the ray direction of every light sample,
+    so the cut does not depend on the size of the lamp."""
+    nt = _ensure_nodes(li)
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    t = NT.__new__(NT)
+    t.mat, t.nt, t._tc = li, nt, None
+    g = t.n("ShaderNodeNewGeometry")
+    sp, si = t.n("ShaderNodeSeparateXYZ"), t.n("ShaderNodeSeparateXYZ")
+    t.link(g.outputs["Position"], sp.inputs[0])
+    t.link(g.outputs["Incoming"], si.inputs[0])
+    total = None
+    planes = {}
+    for r in rects:
+        x0, y0, x1, y1, z = r[:5]
+        o = r[5] if len(r) > 5 else {}
+        lean = WALL_LEAN if o.get("lean") else 0.0
+        key = (z, lean)
+        if key not in planes:
+            # Board Z is Blender Y, board Y is minus Blender Z. The ray P + k I meets the plane
+            # Z = z + lean (Y - WALL_PIVOT_Y) where  P.y + k I.y = S (z - lean Y0) - lean (P.z + k I.z).
+            num = t.math("SUBTRACT", t.math("SUBTRACT", (z - lean * WALL_PIVOT_Y) * S,
+                                            t.math("MULTIPLY", sp.outputs["Z"], lean)), sp.outputs["Y"])
+            den = t.math("ADD", si.outputs["Y"], t.math("MULTIPLY", si.outputs["Z"], lean))
+            k = t.math("DIVIDE", num, den)
+            bx = t.math("DIVIDE", t.math("ADD", sp.outputs["X"], t.math("MULTIPLY", k, si.outputs["X"])), S)
+            by = t.math("DIVIDE", t.math("ADD", sp.outputs["Z"], t.math("MULTIPLY", k, si.outputs["Z"])), -S)
+            planes[key] = (bx, by)
+        bx, by = planes[key]
+        if o.get("skew"):
+            by = t.math("SUBTRACT", by, t.math("MULTIPLY", bx, o["skew"]))
+        e = o.get("edge", edge)
+        m = None
+        for v, lo, hi in ((bx, x0, x1), (by, y0, y1)):
+            a = t.math("MULTIPLY", t.math("SUBTRACT", v, lo - e), 0.5 / e, clamp=True)
+            b = t.math("MULTIPLY", t.math("SUBTRACT", hi + e, v), 0.5 / e, clamp=True)
+            ab = t.math("MULTIPLY", a, b)
+            m = ab if m is None else t.math("MULTIPLY", m, ab)
+        if "spot" in o:
+            # a brighter patch: gain 1 + a exp(-(dx^2 / 2 sx^2 + dy^2 / 2 sy^2))
+            cx_, cy_, sx_, sy_, amp = o["spot"]
+            dx = t.math("MULTIPLY", t.math("SUBTRACT", bx, cx_), 1.0 / sx_)
+            dy = t.math("MULTIPLY", t.math("SUBTRACT", by, cy_), 1.0 / sy_)
+            r2 = t.math("ADD", t.math("MULTIPLY", dx, dx), t.math("MULTIPLY", dy, dy))
+            g = t.math("EXPONENT", t.math("MULTIPLY", r2, -0.5))
+            m = t.math("MULTIPLY", m, t.math("ADD", 1.0, t.math("MULTIPLY", g, amp)))
+        for v, key in ((bx, "ramp_x"), (by, "ramp_y")):
+            if key in o:
+                a, b, g = o[key]
+                f = t.math("MULTIPLY", t.math("SUBTRACT", v, a), 1.0 / (b - a), clamp=True)
+                m = t.math("MULTIPLY", m, t.math("SUBTRACT", 1.0, t.math("MULTIPLY", f, 1.0 - g)))
+        total = m if total is None else t.math("MAXIMUM", total, m)
+    em = t.n("ShaderNodeEmission")
+    t.link(total, em.inputs["Strength"])
+    out = nt.nodes.new("ShaderNodeOutputLight")
+    nt.links.new(em.outputs[0], out.inputs["Surface"])
+
+
+def build_lights(sc, cfg):
+    """Room light, see RIG. With cfg['split_lights'] every rig light renders into its own light group
+    ('cal.<name>') at its nominal strength, so that the balance can be fitted to the reference frames."""
+    act, val = cfg["active"], cfg["values"]
+    split = cfg.get("split_lights", False)
+    gain = cfg.get("rig_gain", {})
+    for name, r in RIG.items():
+        r = dict(r)
+        r.update(cfg.get("rig", {}).get(name, {}))
+        base = val.get(r["emitter"], 0.0) if r["emitter"] in act else 0.0
+        energy = base * r["rel"] * gain.get(name, 1.0)
+        if r["kind"] == "SPOT":
+            li = bpy.data.lights.new(name, type="SPOT")
+            li.spot_size = math.radians(r["cone"])
+            li.spot_blend = r["blend"]
+            li.shadow_soft_size = r["radius"] * S
+            li.energy = energy * 4.0            # a spot's watts are not comparable with an area light's
+        else:
+            li = bpy.data.lights.new(name, type="AREA")
+            li.shape = "RECTANGLE"
+            li.size = r["size"][0] * S
+            li.size_y = r["size"][1] * S
+            li.energy = energy
+            if r.get("spread") is not None:
+                li.spread = math.radians(r["spread"])
+        li.color = cfg[r["color"]]
+        ob = bpy.data.objects.new(name, li)
+        ob.location = P3(*r["loc"])
+        tgt = Vector(P3(*(r["target"] or (L.PLATE_CX, L.PLATE_CY, 0.0))))
+        d = tgt - Vector(ob.location)
+        ob.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
+        ob.lightgroup = emitter_group(cal_group(name) if split else r["emitter"])
+        sc.link(ob)
+        if r.get("mask") == "board" and cfg.get("mask_key", True):
+            light_mask(li, KEY_MASK)
+        elif r.get("mask") == "wash":
+            light_mask(li, WASH_MASK)
+
+
+def add_camera(sc, name, kind):
+    cam = bpy.data.cameras.new(name)
+    ob = bpy.data.objects.new(name, cam)
+    cam.sensor_fit = "HORIZONTAL"
+    cam.sensor_width = 36.0
+    cam.clip_start = 0.05
+    cam.clip_end = 100.0
+    if kind == "front":
+        c = CAM_FRONT
+        ob.location = P3(c["x"], c["y"], -c["dist"])
+        ob.rotation_euler = (math.pi / 2, 0.0, 0.0)          # looks along +Y (into the wall), up = +Z
+        cam.lens = 18.0 / ((L.PLATE_W_UNITS / 2) / c["dist"])
+    else:
+        f, rvec, tvec, cx, cy, w = kind
+        from scipy.spatial.transform import Rotation as Rot
+        R = Rot.from_rotvec(rvec).as_matrix()                 # board -> camera (x right, y down, z forward)
+        C = -R.T @ np.array(tvec)
+        Mb = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], dtype=float)   # board -> blender
+        Rwc = Mb @ R.T @ np.diag([1.0, -1.0, -1.0])
+        m = Matrix.Identity(4)
+        for i in range(3):
+            for j in range(3):
+                m[i][j] = Rwc[i, j]
+        loc = Mb @ C * S
+        m[0][3], m[1][3], m[2][3] = loc
+        ob.matrix_world = m
+        cam.lens = f * 36.0 / w
+    sc.link(ob)
+    return ob
+
+
+DEFAULT_CFG = dict(
+    active=None,                       # None = every emitter
+    values={},                         # emitter id -> strength (see DEFAULT_VALUES)
+    textures=None,
+    # Colours are given in the plate's colour space: linear Rec.2020 after a camera white balance of about
+    # 3400 K (tungsten film look). A 2700 K filament is then (1.197, 1, 0.653), normalised to luminance 1.
+    level_color=(1.161, 0.970, 0.633),
+    # LED: chosen so that its sRGB-linear green and blue are equally negative, i.e. it maps to the pure display
+    # red hue on sRGB and stays inside Display P3 (x, y = 0.667, 0.330; dominant wavelength about 612 nm)
+    led_color=(1.0, 0.0863, 0.0, 1.0),
+    key_color=(1.043, 0.969, 0.795),
+    fill_color=(0.722, 0.92, 1.265),
+    dome=1.0,                          # strength of the room dome relative to DOME_REL
+    sign_color=(1.05, 1.0, 0.86, 1.0),
+    glass_tint=0.18,                   # straight transmission of the smoked window
+    glass_haze=0.18,                   # share of the transmitted light that is scattered (haze of the sheet)
+    glass_dust=0.03,                   # share of the surface covered by dust (diffuse, lit by the room)
+    wash_color=(0.924, 1.0, 0.674),    # colour of the wall wash
+    mask_key=True,                     # key_pool lights the board only (shuttered spot)
+    split_lights=False,                # calibration: one light group per rig light
+    rig_gain={},                       # rig light (or 'fill_room') -> multiplier
+    rig={},                            # rig light -> overrides of its RIG entry
+)
+DEFAULT_VALUES = {
+    "room.key": 155.4, "room.fill": 150.1, "led": 6.6, "level": 7.2, "sign": 6.0,
+    "lamp.days.red": 1.5, "lamp.days.green": 1.5, "lamp.days.blue": 1.5, "lamp.seconds.red": 1.5,
+}
+
+
+def value_of(cfg, eid):
+    if cfg["active"] is not None and eid not in cfg["active"]:
+        return 0.0
+    v = cfg["values"]
+    if eid in v:
+        return v[eid]
+    for key in (eid.split(".")[0],):
+        if key in v:
+            return v[key]
+    return DEFAULT_VALUES.get(eid, DEFAULT_VALUES.get(eid.split(".")[0], 0.0))
+
+
+def build_scene(**kw):
+    cfg = dict(DEFAULT_CFG)
+    cfg.update(kw)
+    ids = L.emitter_ids()
+    if cfg["active"] is None:
+        cfg["active"] = set(ids)
+    cfg["active"] = set(cfg["active"])
+    vals = {eid: value_of(cfg, eid) for eid in ids}
+    cfg["values"] = vals
+    tex = cfg["textures"]
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.wm.set_working_color_space(working_space="Linear Rec.2020", convert_colors=False)
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    vl = scene.view_layers[0]
+    sc = Scene()
+    sc.coll = scene.collection
+    for eid in ids:
+        if eid in cfg["active"]:
+            vl.lightgroups.add(name=emitter_group(eid))
+    if cfg.get("split_lights"):
+        for g in sorted({cal_group(n) for n in RIG} | {"cal.fill_room"}):
+            vl.lightgroups.add(name=emitter_group(g))
+
+    M = {}
+    M["paint_cell"] = mat_paint("paint_cell", c709(0.050, 0.051, 0.053), rough=0.80, spec=0.25, var=0.50, chips=0.35,
+                                wear_scale=40.0, seed=1, smudge=0.30)
+    M["paint_cell2"] = mat_paint("paint_cell2", c709(0.045, 0.046, 0.048), rough=0.80, spec=0.25, var=0.30, chips=0.2,
+                                 wear_scale=40.0, seed=2, smudge=0.25)
+    M["paint_body"] = mat_paint("paint_body", c709(0.048, 0.049, 0.051), rough=0.80, spec=0.25, var=0.12, seed=3)
+    M["paint_bezel"] = mat_paint("paint_bezel", c709(0.020, 0.021, 0.023), rough=0.45, var=0.08, seed=4, dust=0.5)
+    M["rail"] = mat_paint("rail", c709(0.105, 0.107, 0.105), rough=0.70, spec=0.3, var=0.35, wear=0.42, wear_scale=45.0,
+                          metal=(0.40, 0.41, 0.42),
+                          seed=5, chips=0.6)
+    M["rail_top"] = mat_paint("rail_top", c709(0.030, 0.031, 0.033), rough=0.75, spec=0.25, var=0.22, wear=0.10, wear_scale=45.0,
+                              seed=6, dust=0.6)
+    M["trim_dark"] = mat_paint("trim_dark", c709(0.040, 0.041, 0.043), rough=0.78, spec=0.25, var=0.25, wear=0.12,
+                               wear_scale=45.0, seed=15, chips=0.5)
+    M["lip"] = mat_paint("lip", c709(0.042, 0.042, 0.041), rough=0.65, spec=0.3, var=0.25, wear=0.35, wear_scale=38.0, seed=7,
+                         chips=0.8, dust=0.6)
+    for nm in CELL_NAMES:
+        M[f"label_{nm}"] = mat_label(f"label_{nm}", tex[f"label_{nm}"], c709(0.585, 0.487, 0.306),
+                                     c709(0.012, 0.012, 0.013))
+    M["nameplate"] = mat_label("nameplate", tex["nameplate"], c709(0.45, 0.45, 0.42), c709(0.03, 0.03, 0.03))
+    M["glass"] = mat_glass("glass", tint=cfg["glass_tint"], haze=cfg["glass_haze"], dust=cfg["glass_dust"])
+    M["cavity"] = mat_plain("cavity", c709(0.006, 0.006, 0.006), rough=0.85)
+    M["module"] = mat_paint("module", c709(0.016, 0.016, 0.018), rough=0.38, var=0.10, grain=0.4, dust=0.0, seed=8)
+    M["collar"] = mat_plain("collar", c709(0.010, 0.010, 0.010), rough=0.4)
+    M["rivet"] = mat_plain("rivet", (0.42, 0.43, 0.43, 1.0), rough=0.42, metallic=1.0)
+    M["rivet_paint"] = mat_paint("rivet_paint", c709(0.060, 0.061, 0.062), rough=0.6, spec=0.3, var=0.2, wear=0.25,
+                                 wear_scale=300.0, seed=16, dust=0.0, bevel=0.0)
+    M["lamp_bezel"] = mat_plain("lamp_bezel", c709(0.022, 0.022, 0.024), rough=0.38, bevel=0.0004)
+    lens = {"days.red": (c709(0.060, 0.004, 0.004), (1.0, 0.03, 0.0, 1.0)),
+            "days.green": (c709(0.006, 0.036, 0.008), (0.10, 1.0, 0.12, 1.0)),
+            "days.blue": (c709(0.006, 0.010, 0.055), (0.03, 0.12, 1.0, 1.0)),
+            "seconds.red": (c709(0.060, 0.004, 0.004), (1.0, 0.03, 0.0, 1.0))}
+    for lid, (base, onc) in lens.items():
+        M[f"lens_{lid}"] = mat_lens(f"lens_{lid}", base, vals[f"lamp.{lid}"], onc)
+    for k in range(L.N_DIGITS):
+        for g in L.LED_GROUPS:
+            eid = f"led.{k}.{g}"
+            M[f"emit_{eid}"] = mat_led(f"led_{k}_{g}", vals[eid], cfg["led_color"])
+    M["olive"] = mat_paint("olive", c709(0.045, 0.072, 0.045), rough=0.5, var=0.2, wear=0.10, wear_scale=50.0,
+                           chips=0.5, seed=9, dust=0.5)
+    M["olive_dark"] = mat_paint("olive_dark", c709(0.024, 0.036, 0.022), rough=0.6, var=0.15, seed=10)
+    M["olive_sign"] = mat_paint("olive_sign", c709(0.030, 0.027, 0.023), rough=0.5, var=0.2, wear=0.10, wear_scale=50.0,
+                                chips=0.5, seed=15, dust=0.3)
+    M["tray_dark"] = mat_plain("tray_dark", c709(0.11, 0.11, 0.105), rough=0.7)
+    M["lightbox"] = mat_plain("lightbox", c709(0.82, 0.82, 0.80), rough=0.7)
+    M["sign_face"] = mat_sign_face("sign_face", tex["sign_mask"], tex["sign_mottle"])
+    t = NT("emit_sign")
+    M["emit_sign"] = t.surface(t.emission(t.rgb(cfg["sign_color"]), vals["sign"]))
+    for n in L.LEVELS:
+        t = NT(f"emit_level_{n}")
+        M[f"emit_level.{n}"] = t.surface(t.add_shader(
+            t.diffuse(c709(0.82, 0.82, 0.80), 0.7), t.emission(t.rgb((*cfg["level_color"], 1.0)), vals[f"level.{n}"])))
+        M[f"panel_face_{n}"] = mat_panel_face(f"panel_face_{n}", tex[f"numeral_{n}"], c709(0.175, 0.26, 0.32),
+                                              c709(0.63, 0.774, 0.90))
+    # Wall paints. Reference frame 1 looks at the wall within 5 to 10 degrees of the mirror direction of the key
+    # lamps and from below, where the room is bright, so the sheen of a paint shows in the pool of the wall
+    # light and not where only the room lights the wall. There the clamp plates and the tubes are as dark as the
+    # sheets and the rims 1.4 to 2 times as bright; in the pool the plates and tubes are 2.3 times and the rims 3
+    # to 5 times as bright as the sheets, for upright and level rims alike (a broad sheen, not a mirror). Hence
+    # one dark paint, matt on the sheets and satin on plates and tubes, and a lighter satin paint on the rims.
+    M["pole"] = mat_paint("pole", c709(0.045, 0.045, 0.042), rough=0.42, spec=1.1, var=0.12, grain=0.1, wear=0.08,
+                          wear_scale=40.0, seed=11, bevel=0.0)
+    M["wall_rim"] = mat_paint("wall_rim", c709(0.146, 0.130, 0.157), rough=0.5, spec=1.5, var=0.10, grain=0.1,
+                              wear=0.05, wear_scale=30.0, seed=12, dust=0.4, smudge=0.08)
+    M["wall_bar"] = mat_paint("wall_bar", c709(0.20, 0.20, 0.21), rough=0.5, var=0.12, grain=0.1, seed=13, dust=0.4)
+    M["wall_back"] = mat_plain("wall_back", c709(0.035, 0.035, 0.036), rough=0.9)
+    M["bracket"] = mat_paint("bracket", c709(0.036, 0.036, 0.035), rough=0.42, spec=0.9, var=0.15, grain=0.1, wear=0.10,
+                             wear_scale=40.0, seed=14, dust=0.4)
+    M["pilaster"] = mat_paint("pilaster", c709(0.074, 0.076, 0.076), rough=0.6, spec=0.3, var=0.15, seed=16)
+
+    sc.flag_mat = mat_plain("flag", (0.0, 0.0, 0.0, 1.0), rough=1.0, spec=0.0)
+    build_unit(sc, M, tex, cfg)
+    build_leds(sc, M, cfg)
+    build_sign(sc, M, cfg)
+    build_panels(sc, M, cfg)
+    build_supports(sc, M, cfg)
+    build_wall(sc, M, cfg)
+    build_lights(sc, cfg)
+
+    world = bpy.data.worlds.new("world")
+    scene.world = world
+    dome = vals["room.fill"] * cfg.get("dome", 1.0) * cfg.get("rig_gain", {}).get("fill_room", 1.0) * DOME_REL
+    world_dome(world, cfg["fill_color"], dome)
+    world.lightgroup = emitter_group("cal.fill_room" if cfg.get("split_lights") else "room.fill")
+    world.cycles_visibility.camera = False
+    sc.materials = M
+    return scene, vl, cfg, sc

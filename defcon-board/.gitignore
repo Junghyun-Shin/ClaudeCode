@@ -1,0 +1,12 @@
+# reference film frames and everything derived from them (copyrighted, kept local)
+ref/
+# caches and test output
+__pycache__/
+*.pyc
+node_modules/
+app/tests/out/
+*.part.exr
+# font candidates used only by the font comparison; the two fonts the scene uses are kept
+pipeline/assets/fonts/*.ttf
+!pipeline/assets/fonts/SairaCondensed-800.ttf
+!pipeline/assets/fonts/BarlowCondensed-700.ttf

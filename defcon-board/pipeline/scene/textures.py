@@ -1,0 +1,184 @@
+"""Texture maps generated in code (numpy + PIL): label lettering, numeral masks, the sign face, noise fields.
+
+All maps are written as 16-bit PNG (masks) under a cache directory and loaded by the scene builder.
+Board units: 1 = one LED pitch.
+"""
+import os
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+from . import glyphs
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FONTS = os.path.join(os.path.dirname(HERE), "assets", "fonts")
+LABEL_FONT = os.path.join(FONTS, "SairaCondensed-800.ttf")
+SIGN_FONT = "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf"
+SMALL_FONT = os.path.join(FONTS, "BarlowCondensed-700.ttf")
+
+LABEL_PLATE = (17.1, 4.35)            # plate size
+LABEL_CAP = (0.5, 3.8)                # cap top / bottom inside the plate (y down)
+LABEL_WIDTH = {"DAYS": 8.7, "HOURS": 11.6, "MINUTES": 16.4, "SECONDS": 16.1}
+SIGN_OUTER = (32.8, 6.6)
+SIGN_CAP = (1.0, 5.6)                 # cap top / bottom inside the outer rect
+SIGN_TEXT_X = (2.6, 30.2)             # text left / right inside the outer rect
+
+
+def _text_image(text, font_path, cap_px, tracking=0.0, ss=1):
+    """Render text with the given cap height in pixels. Returns a float mask cropped to the ink box
+    horizontally and to the cap box vertically (baseline at the bottom row)."""
+    size = 400
+    f = ImageFont.truetype(font_path, size)
+    cb = f.getbbox("H")
+    cap = cb[3] - cb[1]
+    size = int(round(size * cap_px / cap))
+    f = ImageFont.truetype(font_path, size)
+    cb = f.getbbox("H")
+    top, base = cb[1], cb[3]
+    # lay out glyph by glyph to allow tracking
+    x = 0.0
+    pos = []
+    for ch in text:
+        pos.append(x)
+        x += f.getlength(ch) + tracking * cap_px
+    w = int(np.ceil(x)) + size
+    img = Image.new("L", (w, size * 2), 0)
+    d = ImageDraw.Draw(img)
+    for ch, px in zip(text, pos):
+        d.text((size // 2 + px, size // 2), ch, font=f, fill=255)
+    a = np.asarray(img, dtype=np.float32) / 255.0
+    cols = np.where(a.max(0) > 0.02)[0]
+    y0, y1 = size // 2 + top, size // 2 + base
+    # overshoot of round letters: keep 3 % margin above and below the cap box
+    m = int(round(0.04 * cap_px))
+    a = a[y0 - m:y1 + m, cols[0]:cols[-1] + 1]
+    return a, m
+
+
+def _resize(a, w, h):
+    im = Image.fromarray(np.clip(a * 65535.0, 0, 65535).astype(np.uint16))
+    im = im.resize((int(w), int(h)), Image.LANCZOS)
+    return np.clip(np.asarray(im, dtype=np.float32) / 65535.0, 0, 1)
+
+
+def label_mask(word, ppu=128):
+    pw, ph = LABEL_PLATE
+    W, H = int(round(pw * ppu)), int(round(ph * ppu))
+    cap_px = (LABEL_CAP[1] - LABEL_CAP[0]) * ppu
+    a, m = _text_image(word, LABEL_FONT, cap_px * 2)          # 2x supersample
+    tw = LABEL_WIDTH[word] * ppu
+    natural = a.shape[1] / 2.0
+    a = _resize(a, tw, a.shape[0] / 2.0)
+    out = np.zeros((H, W), np.float32)
+    x0 = int(round((W - a.shape[1]) / 2))
+    y0 = int(round(LABEL_CAP[0] * ppu - m / 2.0))
+    out[y0:y0 + a.shape[0], x0:x0 + a.shape[1]] = a
+    return out, tw / natural
+
+
+def sign_mask(ppu=96):
+    pw, ph = SIGN_OUTER
+    W, H = int(round(pw * ppu)), int(round(ph * ppu))
+    cap_px = (SIGN_CAP[1] - SIGN_CAP[0]) * ppu
+    a, m = _text_image("DEFCON", SIGN_FONT, cap_px * 2, tracking=0.03)
+    tw = (SIGN_TEXT_X[1] - SIGN_TEXT_X[0]) * ppu
+    natural = a.shape[1] / 2.0
+    a = _resize(a, tw, a.shape[0] / 2.0)
+    out = np.zeros((H, W), np.float32)
+    x0 = int(round(SIGN_TEXT_X[0] * ppu))
+    y0 = int(round(SIGN_CAP[0] * ppu - m / 2.0))
+    out[y0:y0 + a.shape[0], x0:x0 + a.shape[1]] = a
+    return out, tw / natural
+
+
+def numeral_mask(n, ppu=128, ss=4):
+    size = int(round(glyphs.PANEL_SIZE * ppu))
+    img = Image.new("L", (size * ss, size * ss), 0)
+    d = ImageDraw.Draw(img)
+    for poly in glyphs.GLYPHS[n]:
+        d.polygon([(x * ppu * ss, y * ppu * ss) for x, y in poly], fill=255)
+    img = img.resize((size, size), Image.LANCZOS)
+    return np.asarray(img, dtype=np.float32) / 255.0
+
+
+def nameplate_mask(ppu=256):
+    """Small two-line maker's plate (generic wording). 3.4 x 0.6 units."""
+    W, H = int(round(3.4 * ppu)), int(round(0.6 * ppu))
+    img = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(img)
+    f1 = ImageFont.truetype(SMALL_FONT, int(H * 0.46))
+    f2 = ImageFont.truetype(SMALL_FONT, int(H * 0.34))
+    d.text((int(0.03 * W), int(0.02 * H)), "COUNTDOWN UNIT", font=f1, fill=255)
+    d.text((int(0.03 * W), int(0.56 * H)), "TYPE 4D-7  24 V DC  SER 0317", font=f2, fill=255)
+    return np.asarray(img, dtype=np.float32) / 255.0
+
+
+def fractal_noise(shape, beta=2.2, seed=0, lo=None):
+    """Tileable 1/f^beta noise, normalised to zero mean and unit variance."""
+    rng = np.random.default_rng(seed)
+    h, w = shape
+    fy = np.fft.fftfreq(h)[:, None]
+    fx = np.fft.fftfreq(w)[None, :]
+    f = np.sqrt(fx * fx + fy * fy)
+    f[0, 0] = 1.0
+    amp = f ** (-beta / 2.0)
+    amp[0, 0] = 0.0
+    if lo is not None:                      # remove very low frequencies (cycles per image below lo)
+        amp[f * max(h, w) < lo] = 0.0
+    ph = rng.random((h, w)) * 2 * np.pi
+    spec = amp * np.exp(1j * ph)
+    n = np.fft.ifft2(spec).real
+    n -= n.mean()
+    n /= n.std() + 1e-12
+    return n.astype(np.float32)
+
+
+def sign_mottle(ppu=96, seed=11):
+    """Blotchy 0..1 map for the sign's red field (uneven pigment / ageing)."""
+    pw, ph = SIGN_OUTER
+    W, H = int(round(pw * ppu)), int(round(ph * ppu))
+    big = fractal_noise((H, W), beta=3.0, seed=seed)
+    fine = fractal_noise((H, W), beta=1.6, seed=seed + 1)
+    v = 0.5 + 0.28 * big + 0.07 * fine
+    return np.clip(v, 0, 1).astype(np.float32)
+
+
+def save16(a, path):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    Image.fromarray(np.clip(a * 65535.0 + 0.5, 0, 65535).astype(np.uint16)).save(path)
+
+
+def build_all(cache):
+    """Write every map into `cache` and return {name: path}."""
+    out = {}
+    info = {}
+    for word in LABEL_WIDTH:
+        m, sc = label_mask(word)
+        p = os.path.join(cache, f"label_{word.lower()}.png")
+        save16(m, p)
+        out[f"label_{word.lower()}"] = p
+        info[f"label_{word.lower()}_hscale"] = float(sc)
+    for n in glyphs.GLYPHS:
+        p = os.path.join(cache, f"numeral_{n}.png")
+        save16(numeral_mask(n), p)
+        out[f"numeral_{n}"] = p
+    m, sc = sign_mask()
+    p = os.path.join(cache, "sign_mask.png")
+    save16(m, p)
+    out["sign_mask"] = p
+    info["sign_hscale"] = float(sc)
+    p = os.path.join(cache, "sign_mottle.png")
+    save16(sign_mottle(), p)
+    out["sign_mottle"] = p
+    p = os.path.join(cache, "nameplate.png")
+    save16(nameplate_mask(), p)
+    out["nameplate"] = p
+    return out, info
+
+
+if __name__ == "__main__":
+    import json
+    import sys
+    o, i = build_all(sys.argv[1])
+    print(json.dumps(i, indent=1))
+    print("\n".join(sorted(o)))

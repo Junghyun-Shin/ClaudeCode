@@ -1,0 +1,86 @@
+# DEFCON board
+
+A wall-mounted DEFCON status board, rebuilt from two film frames and shown in the browser: a red LED countdown
+(days, hours, minutes, seconds), a red DEFCON sign and five lamp-lit number panels, seen from a fixed front view.
+
+The picture is not drawn by the browser. Every lamp of the board is path traced offline into its own image
+layer, and the browser only adds the layers up. Light is linear, so the sum is exactly the picture a path
+tracer would give for that state of the board: glow on the glass, light spilling on the paint and reflections
+included. On top of the sum runs a simulation of the device (countdown, relays, lamp filaments that warm up and
+fade) and its sound.
+
+![The board as the plate shows it: 03 00 22 34, level 3](docs/img/front.jpg)
+
+The picture above is the 2k plate summed for the first-run state; `docs/img/front_all_on.jpg` shows every
+emitter on.
+
+## Run it
+
+    node app/tools/serve.mjs --port 8080
+
+Then open http://127.0.0.1:8080/. Node 22 or later, no packages to install. The page needs WebGPU or WebGL2
+with float render targets; it picks the plate size (1k, 2k) that fits the window.
+
+Controls: click a number panel or press 1 to 5 to change the level; the sheet (button at the edge, or S) holds
+the countdown target, hold / resume / reset, exposure, room lights, sound and the diagnostics.
+
+## How it is made
+
+    ref/                 the two reference frames and what was measured from them (local only, not in git)
+    docs/SPEC.md         the board as measured: geometry, light, materials, what is measured and what is inferred
+    docs/RUNTIME_SPEC.md the contract between the bake and the browser: plate format, display transform,
+                         simulation, sound, tests
+    pipeline/metrology/  LED lattice detection, homographies, rectification, camera fit, patch comparison
+    pipeline/scene/      the 3D scene (Blender as a Python module, Cycles), look calibration against the frames
+    pipeline/bake/       renders one scene-linear layer per emitter and writes the plate
+    pipeline/common/     layout, tile codec, display transform, plate writer (the reference implementations)
+    pipeline/audio/      synthesis of the relay, tick and room-tone sounds
+    app/                 the browser runtime: engine (WebGPU / WebGL2), simulation, sound, UI, tests
+    app/plates/          the baked plates (log-encoded 16-bit PNG tiles, one or more per emitter)
+
+1. **Measure.** The 244 lit LEDs in the two frames give a plane homography per frame; both frames are rectified
+   into the LED plane and everything is measured there in LED pitches (`docs/SPEC.md`).
+2. **Build and calibrate.** The scene is built from those measurements. Its lamps are rendered separately from
+   the two reference cameras and their levels and colours are fitted to matched patches of the frames.
+3. **Bake.** 116 emitters (2 room lights, 104 LED groups, 5 number panels, the sign's optional backlight,
+   4 indicator lamps) are rendered from the front view, each alone, into scene-linear layers.
+4. **Run.** The browser forms `sum(weight x layer)` in a float target, applies the display transform (exposure,
+   glare, tone curve, gamut, dither) and presents it. The simulation supplies the weights.
+
+## Bake it again
+
+Needs Python 3.11+ with `bpy` (Blender 5.x as a module), `numpy`, `scipy`, `opencv-python`, `OpenEXR`, `pillow`.
+
+    export DEFCON_TEXCACHE=/some/scratch/dir
+    python -m pipeline.bake.bake render   --tier 2k --work /some/work/dir --quality final
+    python -m pipeline.bake.bake assemble --tier 2k --work /some/work/dir --plates app/plates
+    python -m pipeline.bake.bake verify   --tier 2k --work /some/work/dir --plates app/plates
+    python -m pipeline.bake.bake assemble --tier 1k --from-tier 2k --work /some/work/dir --plates app/plates
+    python -m pipeline.bake.bake index    --plates app/plates 1k 2k
+
+`verify` recomposes two states from the plate and compares each with an independent render (other seed, all
+emitters in one render): the first-run state (03 00 22 34, level 3) and the state with every emitter on,
+which exercises every layer. The gate is: mean difference of 16 px blocks below 1 %, RMS below 3 %, every
+region of the board within 2 %. The plate in `app/plates/` measured:
+
+| State | mean | RMS | worst region | picture, mean difference |
+|---|---|---|---|---|
+| 03 00 22 34, level 3 (2k / 1k) | +0.08 % / +0.08 % | 0.31 % / 0.24 % | 0.21 % | 0.22 / 255, 0.15 / 255 |
+| every emitter on (2k / 1k) | +0.06 % / +0.06 % | 0.48 % / 0.40 % | 0.31 % | 0.27 / 255, 0.20 / 255 |
+
+On 4 CPU cores the 2k bake takes about an hour and three quarters (two full-plate room layers of 26 minutes
+each, 104 LED layers of about 15 seconds, the rest in 8 minutes, two check renders of 10 minutes).
+
+## Tests
+
+    node app/tools/run_tests.mjs            all suites (headless Chromium through Playwright)
+    node app/tools/run_tests.mjs engine     only the engine suites
+
+The browser results are compared with the Python reference implementations in `pipeline/common/`, so the tests
+need the same Python environment (set `DEFCON_PYTHON`); without it those comparisons are skipped.
+
+## Fonts
+
+Label lettering: Saira Condensed ExtraBold; small print: Barlow Condensed Bold (both SIL Open Font License 1.1,
+copies and licences in `pipeline/assets/fonts/`). Sign lettering: GNU FreeSans Bold from the system
+(`fonts-freefont-ttf`). They stand in for the lettering of the original, which is not identified.
