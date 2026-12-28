@@ -113,12 +113,12 @@ middle of the picture and checked in frame 2. [M unless marked]
 | Wall plane | Z = 4.8 + 0.065 (Y - 17.5): the wall leans back by 3.7 degrees toward the bottom |
 | Sheet rows | four rows, separated by horizontal channels with centre lines at Y -10.5, 18.02 and 42.5 |
 | Sheet seams (X of the gaps) | top and third row 17.63 .. 19.22 and 52.23 .. 53.67; second row 8.93 .. 10.22 and 61.22 .. 62.70; bottom row -16.57 .. -15.48 and 34.93 .. 36.00 |
-| Rim of every sheet | a flat member 0.45 wide (flat-topped profile, 0.45 to 0.50 wide at half height, in both frames), standing 0.30 proud of the sheet, its sides reaching 0.20 behind the face of the sheet (frame 1 sees 0.4 of the underside from 37 degrees below; how far it goes on behind the sheet is not seen [I]); lighter neutral grey paint with a satin sheen, uneven along a level rim and slight on the upright members; rim centres 1.45, 1.80 and 1.92 apart across the three channels |
-| Bar inside every channel | 0.4 high, right under the upper rim, its face 1.3 behind the front of the rims, light warm grey (brownish in frame 2, sRGB 23, 22, 20; less blue than the sheets in frame 1) |
-| Clamp plates | 1.45, 1.70 and 1.85 wide at the top, middle and lower channel, reaching 0.5 beyond both rims (2.9, 3.25 and 3.37 high; measured 2.75, 3.0 to 3.2 and 3.3), 0.2 thick, with a round bolt head 0.64 across in the middle, painted like the plate (13 to 15 px in frame 2, 5 to 6 px in frame 1): top and bottom channel at X -24.3, -3.45, 9.1, 22.4, 50.9, 62.75, 81.4, 93.1; middle channel at -19.1, 5.75, 65.8, 89.9. One more plate, 3.3 x 1.65, lies across the upright seam of the bottom row at X -16.03, Y 53.2 (frame 1; its upper edge shows at the lower edge of the front view) |
+| Rim of every sheet | a flat member 0.45 wide (flat-topped profile, 0.45 to 0.50 wide at half height, in both frames), standing 0.30 proud of the sheet, its sides reaching back 0.72 to the band between the rims (frame 1 sees the underside of an upper rim 0.5 high from 37 degrees below); lighter neutral grey paint with a satin sheen, uneven along a level rim in the same pattern on the two rims of a channel, and slight on the upright members; rim centres 1.45, 1.80 and 1.92 apart across the three channels |
+| Band between the rims | in every channel and in every upright seam a flat dark brown face from rim to rim, 0.72 behind the front of the rims; in frame 2 it reads 0.53, 0.47, 0.34 (red, green, blue) of the sheet beside it; its finish is taken to be the sheets' own [I] |
+| Clamp plates | 1.45, 1.70 and 1.85 wide at the top, middle and lower channel, reaching 0.5 beyond both rims (2.9, 3.25 and 3.37 high; measured 2.75, 3.0 to 3.2 and 3.3), 0.2 thick, with a round bolt head 0.64 across in the middle, painted like the plate (13 to 15 px in frame 2, 5 to 6 px in frame 1), low and flat on top (0.12 high [I]): top and bottom channel at X -24.3, -3.45, 9.1, 22.4, 50.9, 62.75, 81.4, 93.1; middle channel at -19.1, 5.75, 65.8, 89.9. One more plate, 3.3 x 1.65, lies across the upright seam of the bottom row at X -16.03, Y 53.2 (frame 1; its upper edge shows at the lower edge of the front view) |
 | Caps across the seams of the second row | 3.2 x 0.3 at Y 11.65, X 9.57 and 61.96 |
-| Slots | clusters of 2 x 2 slots with round ends (each slot 0.56 x 0.21, 0.26 apart in a row, the rows 0.12 apart: a cluster 1.38 x 0.54), cluster pitch 2.40 x 1.60, centred in every sheet; the sheet is pressed in around every cluster (depth 0.025 [I]) |
-| Tubes | two vertical tubes, diameter 0.88 (11.7 to 12.2 px in frame 1), axis at X 3.92 and 61.7, Z 1.4, from above the picture through the unit down to the top of the number panels; under the unit each sits in a block twice as wide as the tube and 1.3 high (frame 1; modelled round [I]); neither frame shows a collar above the unit or at the panels |
+| Slots | clusters of 2 x 2 slots with round ends (each slot 0.56 x 0.21, 0.26 apart in a row, the rows 0.12 apart: a cluster 1.38 x 0.54), cluster pitch 2.40 x 1.60, centred in every sheet; the sheet is pressed in around every cluster (depth 0.025 [I]) and grimy along the columns of clusters: darker there than between two columns by 0.11, on the middle sheet of the bottom row by 0.02 |
+| Tubes | two vertical tubes, diameter 0.88 (11.7 to 12.2 px in frame 1), axis at X 3.92 and 61.7, Z 1.4, from above the picture through the unit down to the top of the number panels; where a tube leaves the unit a flat block lies under the unit, 1.8 wide, 1.8 deep with its rear edge at the back of the tube and 0.2 thick (frame 1: an even patch 24 px wide and 13 to 16 px high between the lower front edge of the unit and the tube, no front face; depth and thickness [I]); neither frame shows a collar above the unit or at the panels |
 
 How well this is known:
 
@@ -130,15 +130,26 @@ How well this is known:
   frame 1 by up to 1.5 P at the lower left corner of the picture, and the two frames disagree by about 3 % on
   heights far from the LED rows. Positions of the rims are taken near the middle of the picture; toward the
   edges of the plate they are good to about 1 P.
-- The bar inside the channels is triangulated: frame 1 (which sees the middle channel from 37 degrees below)
-  shows it just above the lower rim, frame 2 (from 11 degrees below) just under the upper rim. Both fit a bar
-  about 1.2 to 1.3 behind the rims; with that depth it also sits at the right height in the lower channel of
-  frame 1, which was not used to place it.
+- The channels. Between the two rims of the middle channel frame 2 (from 11 degrees below) shows a dark line
+  0.10 to 0.15 high under the upper rim and then a brown band down to the lower rim, lighter in its upper
+  third (display-linear 0.009, the sheets beside it 0.018) than below (0.0035); nothing in it is black or
+  blue-grey. Frame 1 (from 37 degrees below) shows the underside of the upper rim as a bluish tail 0.5 high,
+  then 0.4 that is dark, then 0.45 that rises to the level of the sheet before the lower rim; between the
+  upright rims of the seam of the bottom row it shows a face at 0.4 to 0.8 of the sheets. One flat face 0.72
+  behind the front of the rims gives these heights in both frames (frame 2: 0.20 x 0.72 = 0.14 of underside;
+  frame 1: 0.76 x 0.72 = 0.54 of underside, then 0.37 of the face in the shadow that the upper rim casts
+  under the key lamp, the rest lit), so every channel and seam is modelled as that face, painted dark brown,
+  with the sides of the rims reaching back to it. [M depth, I that it is one flat face] A bar 0.4 high and
+  1.3 behind the rims, the earlier model, lies in the shadow of the upper rim and leaves a black slot from
+  the front. Not explained: frame 2 has the band lighter at the top, where a lamp from above puts the shadow
+  of the upper rim; and the lit part of the band has the colour and the level of the sheet in frame 1 but is
+  brown and half as bright in frame 2 (the colour is taken from frame 2). In the room light of frame 1
+  (right of the unit) the underside of an upper rim reads 0.5 of the front of the rim; in the render 0.2.
 - The sheets have not aged alike. Tone of each sheet relative to the common paint, from frame 1: second row
   0.86, 1.20, 0.98; third row 1.12, (hidden), 1.20; top row 1.20, 0.97, 0.75; bottom row: the middle sheet
   is 1.40 near its top and 0.78 lower down. Sheets or parts that no frame shows are my choice. [M / I]
-- What is behind the gaps between the sheets is not resolved by the frames (dark in frame 2, dim in frame 1).
-  A dark back wall 1.4 behind the sheets is my choice. [I]
+- What is behind the slots is not resolved by the frames. A dark back wall 1.4 behind the sheets is my
+  choice. [I]
 - The slots are fitted to the mean of 88 to 117 clusters of the right wall in frame 2 (19 to 23 px per P;
   clusters stacked on the phase of their grid; model: four slots with round ends, blurred): length 0.55 to
   0.56, height 0.20 to 0.24, 0.80 between the centres of the two slots of a row, 0.31 to 0.33 between the
@@ -152,14 +163,37 @@ How well this is known:
   scales, dark stains and a few light scuffs: the render has 2.2 to 3.8 % per octave and the same quantiles
   (0.76 and 1.16), and outside the pool both have 2 to 3 % below 1.2 P. The finer half of the contrast in the
   pool is therefore probably not paint but sheen on a fine relief, which the model has only in part. Under
-  the raking light of frame 2 the sheets are visibly pressed in around every cluster, with upright bands at
-  the pitch of the cluster columns and fine level creases beside the clusters; depth (0.025) and shape of
-  that relief are my choice. [M statistics and colour, I relief]
+  the raking light of frame 2 the sheets are visibly pressed in around every cluster, with fine level creases
+  beside the clusters; depth (0.025) and shape of that relief are my choice. [M statistics and colour, I
+  relief]
+- Upright bands on the sheets. Between the rows of clusters both frames show bands at the pitch of the
+  cluster columns: the sheet is darker along the columns than between them. Folded at the pitch, the first
+  harmonic of the brightness is 5.6 % in the pool of frame 1 (left sheet of the third row; 6.8 % in its upper
+  and 3.7 % in its lower half), 6.0 % on the middle sheet of the top row (frame 1) and 5.2 to 5.9 % on the
+  right sheet of the second row (frame 2), but 0.9 % on the middle sheet of the bottom row (frame 1). The
+  dark side lies on the column in both frames, which are lit from different sides: the part of the harmonic
+  that is symmetric about the column is 5.6 % in frame 1 and 4.4 to 5.9 % in frame 2, the part with a light
+  and a shadow side 0.8 % and 0.2 to 2.9 %, no more than an error of 0.2 P in the place of the columns
+  gives. A relief would have a light and a shadow side that swap with the light (the pressed relief of the
+  model gives 0.4 % symmetric and 1.9 % one-sided in frame 1), so the bands are on the paint: modelled as
+  grime over the width of a cluster along every column, darker than between two columns by 0.11 (0.02 on
+  the middle sheet of the bottom row), uneven from place to place, with the tone of the sheet as a whole
+  unchanged. Render: 5.4 to 6.5 % in the pool of frame 1 (two renders; the measure is good to about one
+  point) and 5.2 to 5.5 % in frame 2 (without the grime 2.0 % and 0.2 to 1.4 %); 5 to 7 % in the front
+  view. Sheets that the frames do not resolve are given the same as the three that have it. [M amplitude
+  and symmetry, I grime]
 - The rims. Across a channel frame 1 shows, from the top: the flat front of the upper rim (flat-topped, 0.45
-  to 0.50 wide at half height), its underside as a bluish tail 0.4 long, a dark gap, the bar as a faint ramp
-  and the flat front of the lower rim. A half-round front gives a peak half as wide and a lower rim half as
-  bright; it was tried and dropped. Along a rim the level changes by about a third over 4 to 8 P, on both
-  rims of a channel alike; modelled as uneven sheen of the rim paint. [M, I cause] The upright rims at the
+  to 0.50 wide at half height), its underside as a bluish tail 0.5 long, the band between the rims (dark where
+  the upper rim shades it, lit below) and the flat front of the lower rim. A half-round front gives a peak
+  half as wide and a lower rim half as bright; it was tried and dropped. Along a rim the level changes by
+  about a third over 4 to 8 P, on both rims of a channel alike: in spans of 2 P along the middle channel left
+  of the unit the peaks of the two rims rise and fall together (correlation of their logarithms 0.83; they
+  differ by 7 of 255 in the median) and the brightest span is 1.44 times the median. Modelled as wear of the
+  rim paint that changes along the rim only, the same on the two rims of a channel, most of a rim near its
+  clean sheen with dull stretches some 6 P long (render: correlation 0.99, the two rims within 4 of 255,
+  brightest span 1.3 to 1.4 times the median). At a quarter of a P the two rims of the film vary by 3 to
+  14 %, each on its own (correlation 0.1 to 0.2), part of it grain; every rim is given its own fine scuffs,
+  which make 2 to 5 %. [M, I cause] The upright rims at the
   seam of the bottom row read 0.3 to 0.45 of the level rims next to them in the pool of frame 1 (sRGB 38 to 45
   against 64 to 88) and like them outside the pool; modelled as the same paint with little sheen on the
   upright members. [M levels, I cause] The colour of the paint is read where there is no sheen: the upright
@@ -168,8 +202,11 @@ How well this is known:
   1.03 to 1.11) than in the render (0.81 to 0.83), where it has the colour of the wash lamp. [M]
 - The clamp plates read differently at the three channels: 1.43 to 1.57 wide at the top channel (both
   frames), 1.60 to 1.80 at the middle one, 1.77 to 1.90 at the lower one (frame 1); 2.75 high at the top
-  (frame 2), 3.0 to 3.2 at the middle (both frames), 3.3 at the lower channel. The bolt head is round and as
-  dull as the plate. [M] The model follows these readings. They are sizes on the fitted wall plane: the slot
+  (frame 2), 3.0 to 3.2 at the middle (both frames), 3.3 at the lower channel. The bolt head is round; in
+  frame 2 it has a flat top as light as its plate and a narrow shadow at its lower right, and in frame 1 it
+  reads 0.8 to 1.2 of its plate. Modelled as a low head, flat on top with a rounded edge, in the paint of the
+  plate (a domed head reads 0.3 to 0.8 of the plate, because the sheen of the plate does not follow the
+  dome). [M] The model follows these readings. They are sizes on the fitted wall plane: the slot
   pitch read the same way scatters by 5 to 10 % between regions (2.16 next to the top channel in frame 2),
   so plates of one size, about 1.7 x 3.1, are not excluded. [I that they differ]
 - The tubes. Between the unit and the panels the lit side of a tube brightens downwards in frame 1 (peak sRGB
