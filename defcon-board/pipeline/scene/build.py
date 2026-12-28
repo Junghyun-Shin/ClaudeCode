@@ -84,22 +84,30 @@ SCREWS_FACE = ((13.4, 7.17), (54.7, 8.58))
 
 SIGN_X0, SIGN_Y0, SIGN_X1, SIGN_Y1 = L.SIGN
 SIGN_ZF, SIGN_ZB = -0.25, 2.3
+SIGN_DUST = 0.07                          # optical thickness of the dust on the face of the sign
 # Open frame between the sign and the number panels. Reference frame 1 shows its upper member at Y 20.25 .. 20.62,
-# its lower one at 24.05 .. 24.38 and the post in the middle at X 32.65 .. 33.17, measured on the plane Z 0; the
-# frame stands in the plane of the panel frames, where that camera sees everything 0.13 higher.
-STAND_Y0, STAND_Y1 = 20.12, 24.25
-STAND_W, STAND_POST = 0.35, (32.65, 33.15)
+# the lower edge of its bays at 24.05 and the post in the middle at X 32.65 .. 33.17, measured on the plane Z 0;
+# the frame stands in the plane of the panel frames, where that camera sees everything 0.13 higher. It stands on
+# the frames of the panels: both reference frames show its lower member and theirs as one band with a faint line
+# along the middle. Under the frame of the sign both show a dark band, 0.45 high where the camera is level
+# (frame 2), and nothing in it: the gap stays open.
+STAND_Y0, STAND_Y1 = 20.12, L.PANEL_Y0
+STAND_W, STAND_POST, STAND_BAY_Y1 = 0.35, (32.65, 33.15), 23.90
 PANEL_ZF, PANEL_ZB = 0.20, 3.0
 PANEL_FRAME_W = 0.45                      # frame members: 0.40 to 0.51 in reference frame 1 (fits across three joints)
-# Number panels (docs/SPEC.md, "Number panels"): a black face with the numerals sunk into it as pockets of white
-# translucent material. The face lies behind the lip of the frame. Depth of the pockets: reference frame 2, 39
-# degrees from the right, shows the unlit strokes narrower than frame 1 by 0.235 times the tangent of the view
-# angle (eight strokes, scatter 0.045).
+# The dark line between the frames of two panels: 0.16 to 0.23 in reference frame 1 (between the half levels of
+# the two edges, on a pitch that this frame shows 2 % too large), 0.15 to 0.19 in frame 2. The frames stand
+# out sideways over their boxes by what the pitch leaves. A strip closes the joint behind the frame fronts. It is
+# shallow: from below (frame 1) the joint reads as dark as the black faces, and from the right (frame 2), where
+# one side of it is in view as well, only a little darker than they are.
+PANEL_JOINT = 0.18
+PANEL_JOINT_STEP = 0.10
+# Number panels (docs/SPEC.md, "Number panels"): a matt black face behind the lip of the frame, with the pieces
+# of the numeral set into it flush: flat pieces of a white translucent sheet with a smooth surface. Unlit they
+# are sharp on their lower and right edges and soft over 0.35 to 0.5 on the upper ones (frame 1) and on the upper
+# and left ones (frame 2), lit they are sharp all round: a rim that shades them under a broad lamp. The compact
+# key lamp of the rig would draw that as a hard dark band, which the frames do not show; hence no relief.
 FACE_STEP = 0.05
-NUMERAL_DEPTH = 0.22
-# glyphs.py holds the outlines as reference frame 1 sees them on the plane Z 0.38, from 34 degrees below; the
-# rims of the pockets lie on the front of the face, nearer to that camera, hence lower by the parallax.
-NUMERAL_DROP = 0.09
 # The wall (docs/SPEC.md, "Wall"): rows of perforated sheets, each in a light rim, with a dark channel between
 # the rows and between neighbours. Clamp plates bridge the channels between the rows. The wall is not parallel
 # to the board: it recedes towards the bottom. The shadows of the unit and of the number panels on it, and the
@@ -299,10 +307,10 @@ def plate_with_holes(sc, name, rect, holes, z0, z1, mat=None):
     return _mesh_obj(sc, name, verts, faces, mat)
 
 
-def plate_with_pockets(sc, name, rect, polys, z0, z1, mat=None, pocket_mat=None):
-    """Plate x0,y0,x1,y1 with its front at z0 and pockets of any outline sunk into it down to z1 (`polys`: lists
-    of (x, y) in board units, which may touch or overlap). Two objects: the front face around the pockets (`name`)
-    and the walls and floors of the pockets (`name`_pockets)."""
+def plate_with_inserts(sc, name, rect, polys, z, mat=None, insert_mat=None):
+    """Plate x0,y0,x1,y1 in the plane Z = z with pieces of any outline set into it flush (`polys`: lists of (x, y)
+    in board units, which may touch or overlap). Two objects that share the plane without overlapping: the plate
+    around the pieces (`name`) and the pieces (`name`_inserts)."""
     x0, y0, x1, y1 = rect
     pts, edges = [], []
     for loop in [[(x0, y0), (x1, y0), (x1, y1), (x0, y1)]] + polys:
@@ -317,25 +325,16 @@ def plate_with_pockets(sc, name, rect, polys, z0, z1, mat=None, pocket_mat=None)
             if (ay > p[1]) != (by > p[1]) and p[0] < ax + (p[1] - ay) * (bx - ax) / (by - ay):
                 hit = not hit
         return hit
-    n = len(pts)
-    front, pockets, sides = [], [], set()
+    plate, inserts = [], []
     for tri in tris:
         a, b, c = (pts[i] for i in tri)
         if (b - a).cross(c - a) < 0:
             tri = tri[::-1]                                    # counter-clockwise: the normal points to the viewer
         centre = ((a.x + b.x + c.x) / 3, -(a.y + b.y + c.y) / 3)
-        if any(inside(centre, loop) for loop in polys):
-            pockets.append(tuple(i + n for i in tri))          # floor
-        else:
-            front.append(tuple(tri))
-            sides |= {(tri[i], tri[(i + 1) % 3]) for i in range(3)}
-    for a, b in sides:
-        on_rim = any(abs(pts[a][k] - v) < 1e-6 and abs(pts[b][k] - v) < 1e-6
-                     for k, v in ((0, x0), (0, x1), (1, -y0), (1, -y1)))
-        if (b, a) not in sides and not on_rim:                 # an edge of a pocket: its wall faces into the pocket
-            pockets.append((a, a + n, b + n, b))
-    _mesh_obj(sc, name, [(p.x, -p.y, z0) for p in pts], front, mat)
-    _mesh_obj(sc, name + "_pockets", [(p.x, -p.y, z) for z in (z0, z1) for p in pts], pockets, pocket_mat)
+        (inserts if any(inside(centre, loop) for loop in polys) else plate).append(tuple(tri))
+    verts = [(p.x, -p.y, z) for p in pts]
+    _mesh_obj(sc, name, verts, plate, mat)
+    _mesh_obj(sc, name + "_inserts", verts, inserts, insert_mat)
 
 
 def frame(sc, name, rect, w, z0, z1, mat=None):
@@ -879,24 +878,49 @@ def mat_lens(name, color, glint, strength, on_color, centre):
     return t.surface(t.add_shader(p.outputs[0], t.emission(t.rgb(on_color), t.math("MULTIPLY", prof, strength))))
 
 
-def mat_sign_face(name, mask_path, mottle_path):
-    """Face of the sign: a red coat with the letters left open, on a pale translucent sheet. The mottle map says
-    how far the red has thinned towards the sheet."""
+def mat_numeral(name, refl, trans, rough=0.02):
+    """Piece of a numeral: a white translucent sheet, 35 % of which reflects diffusely (`refl`) and 65 % lets the
+    light of the lamps behind through (`trans`), with a smooth clear surface: reference frame 1 shows thin sharp
+    mirror images of a long lamp in the pieces and none in the face around them. The surface is that smooth
+    because the key lamp, whose mirror image lies 2.5 units below the numerals for the camera of frame 1, leaves
+    no glow on their lower ends there. The clear surface is on the front only: light that meets the sheet from
+    behind passes as through the bare sheet."""
+    t = NT(name)
+    body = t.mix_shader(0.65, t.diffuse(refl), t.translucent(trans))
+    g = t.n("ShaderNodeNewGeometry")
+    coat = t.math("MULTIPLY", t.fresnel(1.49), t.math("SUBTRACT", 1.0, g.outputs["Backfacing"]))
+    return t.surface(t.mix_shader(coat, body, t.glossy((1, 1, 1, 1), rough)))
+
+
+def mat_sign_face(name, mask_path, mottle_path, stain_path):
+    """Face of the sign: a matt red coat with the letters left open, on a pale translucent sheet. The surface of
+    the red has paled unevenly towards orange (the mottle map) and is stained lighter and darker (the stain map);
+    both run on across the letters, weaker (reference frame 1). A thin layer of dust lies on the face (SIGN_DUST)
+    and pales it from every side, a little more at a slant: the two reference frames, which look at it from
+    below and from the right, both show the red washed out with neutral grey. Lit from behind the coat is evenly
+    red: what has paled is its surface."""
     t = NT(name)
     m = t.image(mask_path).outputs["Color"]
-    thin = t.image(mottle_path).outputs["Color"]
+    pale = t.image(mottle_path).outputs["Color"]
+    stain = t.math("MULTIPLY", t.image(stain_path).outputs["Color"], 2.0)
     fine = t.noise(350.0, detail=3.0)
-    wht_t, wht_r = t.rgb(c709(0.80, 0.74, 0.64)), t.rgb(c709(0.76, 0.64, 0.50))
-    red_t = t.mix_rgb(thin, t.rgb(c709(0.60, 0.030, 0.022)), wht_t)
-    red_r = t.mix_rgb(thin, t.rgb(c709(0.55, 0.038, 0.024)), wht_r)
-    # the blotches run on across the letters, as a slight dulling (reference frame 1)
-    wht_t = t.mix_rgb(thin, wht_t, t.rgb(c709(0.62, 0.57, 0.50)))
-    wht_r = t.mix_rgb(thin, wht_r, t.rgb(c709(0.60, 0.50, 0.40)))
-    red = t.mix_shader(0.15, t.diffuse(red_r), t.translucent(red_t))
-    wht = t.mix_shader(0.15, t.diffuse(wht_r), t.translucent(wht_t))
-    body = t.mix_shader(m, red, wht)
+    sheet = t.rgb(c709(0.76, 0.64, 0.50))
+    # the red and the orange it pales towards: reference frame 1 has G/R 0.11 where the field has paled least
+    # and 0.35 where it has paled most (the map stays below 0.45)
+    red_r = t.mix_rgb(pale, t.rgb(c709(0.61, 0.029, 0.020)), t.rgb(c709(0.76, 0.62, 0.36)))
+    wht_r = t.mix_rgb(t.math("MULTIPLY", pale, 0.5), sheet, t.rgb(c709(0.60, 0.50, 0.40)))
+    refl = t.mix_rgb(1.0, t.mix_rgb(m, red_r, wht_r), t.mix_f(t.math("MULTIPLY", m, 0.75), stain, 1.0),
+                     blend="MULTIPLY")
+    trans = t.mix_rgb(m, t.rgb(c709(0.60, 0.030, 0.022)), t.rgb(c709(0.80, 0.74, 0.64)))
     nrm = t.bump(fine, strength=0.15, distance=0.0002)
-    sh = t.mix_shader(t.math("MULTIPLY", t.fresnel(1.49, nrm), 0.5), body, t.glossy((1, 1, 1, 1), 0.5, nrm))
+    body = t.mix_shader(0.15, t.diffuse(refl, normal=nrm), t.translucent(trans, normal=nrm))
+    # share of the dust in what the eye sees: 1 - exp(-SIGN_DUST / cos of the angle of view)
+    lw = t.n("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.5                       # Facing: 1 - cos
+    cos = t.math("MAXIMUM", t.math("SUBTRACT", 1.0, lw.outputs["Facing"]), 0.05)
+    dust = t.math("SUBTRACT", 1.0, t.math("EXPONENT", t.math("DIVIDE", -SIGN_DUST, cos)))
+    dusty = t.mix_shader(dust, body, t.diffuse(t.rgb(c709(0.50, 0.48, 0.45))))       # a neutral grey (inferred)
+    sh = t.mix_shader(t.math("MULTIPLY", t.fresnel(1.49, nrm), 0.15), dusty, t.glossy((1, 1, 1, 1), 0.5, nrm))
     return t.surface(sh)
 
 
@@ -1106,24 +1130,32 @@ def build_sign(sc, M, cfg):
     # through its two bays
     fw = STAND_W
     plate_with_holes(sc, "sign_stand", (x0, STAND_Y0, x1, STAND_Y1),
-                     [(x0 + fw, STAND_Y0 + fw, STAND_POST[0], STAND_Y1 - fw),
-                      (STAND_POST[1], STAND_Y0 + fw, x1 - fw, STAND_Y1 - fw)],
+                     [(x0 + fw, STAND_Y0 + fw, STAND_POST[0], STAND_BAY_Y1),
+                      (STAND_POST[1], STAND_Y0 + fw, x1 - fw, STAND_BAY_Y1)],
                      PANEL_ZF, PANEL_ZF + 0.4, M["olive"])
 
 
 BULB_DX, BULB_DY = (-3.7, 0.0, 3.7), (-3.9, 0.0, 3.9)     # nine lamps behind each numeral, 2 P behind the face
 
 
+def panel_frame_rect(i):
+    """Outline of the frame of number panel i: the rectangle of its box (layout.panel_rect), wider on both sides by
+    what the pitch leaves beside the joint (PANEL_JOINT)."""
+    x0, y0, x1, y1 = L.panel_rect(i)
+    e = (L.PANEL_PITCH - L.PANEL_W - PANEL_JOINT) / 2
+    return (x0 - e, y0, x1 + e, y1)
+
+
 def build_panels(sc, M, cfg):
     w = PANEL_FRAME_W
     for i, n in enumerate(L.LEVELS):
         x0, y0, x1, y1 = L.panel_rect(i)
-        frame(sc, f"panel_frame_{n}", (x0, y0, x1, y1), w, PANEL_ZF, PANEL_ZF + 0.4, M["olive"])
+        fx0, _, fx1, _ = panel_frame_rect(i)
+        frame(sc, f"panel_frame_{n}", (fx0, y0, fx1, y1), w, PANEL_ZF, PANEL_ZF + 0.4, M["olive"])
         zp = PANEL_ZF + FACE_STEP
-        inner = (x0 + w - 0.05, y0 + w - 0.05, x1 - w + 0.05, y1 - w + 0.05)
-        cuts = [[(x0 + px, y0 + py + NUMERAL_DROP) for px, py in poly] for poly in glyphs.GLYPHS[n]]
-        plate_with_pockets(sc, f"panel_face_{n}", inner, cuts, zp, zp + NUMERAL_DEPTH, M["panel_face"],
-                           M["panel_numeral"])
+        inner = (fx0 + w - 0.05, y0 + w - 0.05, fx1 - w + 0.05, y1 - w + 0.05)
+        pieces = [[(x0 + px, y0 + py) for px, py in poly] for poly in glyphs.GLYPHS[n]]
+        plate_with_inserts(sc, f"panel_face_{n}", inner, pieces, zp, M["panel_face"], M["panel_numeral"])
         t = 0.1
         zf = PANEL_ZF + 0.4
         box(sc, f"panel_top_{n}", x0, x1, y0, y0 + t, zf, PANEL_ZB, M["box_dark"])
@@ -1132,7 +1164,7 @@ def build_panels(sc, M, cfg):
         box(sc, f"panel_r_{n}", x1 - t, x1, y0, y1, zf, PANEL_ZB, M["box_dark"])
         box(sc, f"panel_back_{n}", x0, x1, y0, y1, PANEL_ZB - t, PANEL_ZB, M["box_dark"])
         open_box(sc, f"panel_liner_{n}", x0 + t + 0.01, x1 - t - 0.01, y0 + t + 0.01, y1 - t - 0.01,
-                 zp + NUMERAL_DEPTH + 0.04, PANEL_ZB - t - 0.01, M["lightbox"])
+                 zp + 0.04, PANEL_ZB - t - 0.01, M["lightbox"])
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
         eid = f"level.{n}"
         # Four lamps behind the face. They are emitting meshes, not point lights: with light linking in the
@@ -1145,8 +1177,8 @@ def build_panels(sc, M, cfg):
         if i:
             # The joint to the left neighbour: a strip in the paint of the frames, set back between them. The key
             # lamp is shuttered to the panels, so the strip has only the light of the room.
-            box(sc, f"panel_joint_{n}", x0 - (L.PANEL_PITCH - L.PANEL_W), x0, y0, y1, PANEL_ZF + 0.15,
-                PANEL_ZF + 0.4, M["olive"])
+            box(sc, f"panel_joint_{n}", fx0 - PANEL_JOINT, fx0, y0, y1, PANEL_ZF + PANEL_JOINT_STEP, PANEL_ZF + 0.4,
+                M["olive"])
 
 
 def build_supports(sc, M, cfg):
@@ -1395,21 +1427,22 @@ KEY_EDGE_TUBE = 0.04                      # soft border of the openings of the t
 
 def stand_members():
     """Front faces of the members of the open frame under the sign and its two bays: lists of (x0, y0, x1, y1)."""
-    x0, x1, y0, y1, w = SIGN_X0, SIGN_X1, STAND_Y0, STAND_Y1, STAND_W
-    members = [(x0, y0, x1, y0 + w), (x0, y1 - w, x1, y1), (x0, y0, x0 + w, y1), (x1 - w, y0, x1, y1),
+    x0, x1, y0, y1, yb, w = SIGN_X0, SIGN_X1, STAND_Y0, STAND_Y1, STAND_BAY_Y1, STAND_W
+    members = [(x0, y0, x1, y0 + w), (x0, yb, x1, y1), (x0, y0, x0 + w, y1), (x1 - w, y0, x1, y1),
                (STAND_POST[0], y0, STAND_POST[1], y1)]
-    bays = [(x0 + w, y0 + w, STAND_POST[0], y1 - w), (STAND_POST[1], y0 + w, x1 - w, y1 - w)]
+    bays = [(x0 + w, y0 + w, STAND_POST[0], yb), (STAND_POST[1], y0 + w, x1 - w, yb)]
     return members, bays
 
 
-# The key: one opening on the front of every part. The tubes and the blocks under the unit are lit between the
+# The key: one opening on the front of every part (the number panels: on their frames, which stand out sideways
+# over the boxes; the joints between them get no key). The tubes and the blocks under the unit are lit between the
 # unit and the number panels (in frame 1 a tube is 2.6 to 5.5 times as bright there as the wall beside it, and
 # as dark as the sheets above the unit); seen from the lamp a tube is as wide on the plane of its axis as it
 # is thick, and the openings stay inside that.
 KEY_MASK = [(L.UNIT_X0, L.UNIT_Y0, L.UNIT_X1, L.UNIT_Y1, Z_FRONT, dict(profile_y=KEY_RUN, profile_x=KEY_ENDS)),
             (SIGN_X0, SIGN_Y0, SIGN_X1, SIGN_Y1, SIGN_ZF, dict(profile_y=KEY_RUN))] + \
            [(*_r, PANEL_ZF, dict(gain=KEY_STAND)) for _r in stand_members()[0]] + \
-           [(*L.panel_rect(_i), PANEL_ZF, dict(gain=KEY_PANELS)) for _i in range(len(L.LEVELS))] + \
+           [(*panel_frame_rect(_i), PANEL_ZF, dict(gain=KEY_PANELS)) for _i in range(len(L.LEVELS))] + \
            [(_x - _r + KEY_EDGE_TUBE, L.UNIT_Y1, _x + _r - KEY_EDGE_TUBE, _y1, POLE_Z,
              dict(profile_y=KEY_TUBES, gain=_g, edge=KEY_EDGE_TUBE))
             for _x, _g in zip(POLES_X, KEY_TUBE_GAIN)
@@ -1769,7 +1802,7 @@ def build_scene(**kw):
     M["box_dark"] = mat_paint("box_dark", c709(0.052, 0.060, 0.060), rough=0.35, var=0.15, seed=10)
     M["olive_sign"] = mat_paint("olive_sign", c709(0.030, 0.027, 0.023), rough=0.5, var=0.2, seed=15, dust=0.3)
     M["lightbox"] = mat_plain("lightbox", c709(0.82, 0.82, 0.80), rough=0.7)
-    M["sign_face"] = mat_sign_face("sign_face", tex["sign_mask"], tex["sign_mottle"])
+    M["sign_face"] = mat_sign_face("sign_face", tex["sign_mask"], tex["sign_mottle"], tex["sign_stain"])
     t = NT("emit_sign")
     M["emit_sign"] = t.surface(t.emission(t.rgb(cfg["sign_color"]), vals["sign"]))
     for n in L.LEVELS:
@@ -1777,9 +1810,7 @@ def build_scene(**kw):
         M[f"emit_level.{n}"] = t.surface(t.add_shader(
             t.diffuse(c709(0.82, 0.82, 0.80), 0.7), t.emission(t.rgb((*cfg["level_color"], 1.0)), vals[f"level.{n}"])))
     M["panel_face"] = mat_plain("panel_face", c709(0.0257, 0.0295, 0.0257), rough=0.9, spec=0.15)
-    t = NT("panel_numeral")
-    M["panel_numeral"] = t.surface(t.mix_shader(0.65, t.diffuse(c709(0.146, 0.271, 0.360)),
-                                                t.translucent(c709(0.660, 0.803, 0.907))))
+    M["panel_numeral"] = mat_numeral("panel_numeral", c709(0.159, 0.259, 0.371), c709(0.660, 0.803, 0.907))
     # Wall paints. Reference frame 1 looks at the wall within 5 to 10 degrees of the mirror direction of the key
     # lamps and from below, where the room is bright, so the sheen of a paint shows in the pool of the wall
     # light and not where only the room lights the wall. There the clamp plates are as dark as the sheets and
