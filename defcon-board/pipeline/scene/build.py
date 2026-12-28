@@ -66,7 +66,6 @@ SCREWS_FACE = ((13.4, 7.17), (54.7, 8.58))
 
 SIGN_X0, SIGN_Y0, SIGN_X1, SIGN_Y1 = L.SIGN
 SIGN_ZF, SIGN_ZB = -0.25, 2.3
-TRAY_Y0, TRAY_Y1 = 20.1, 24.1
 # Open frame between the sign and the number panels. Reference frame 1 shows its upper member at Y 20.25 .. 20.62,
 # its lower one at 24.05 .. 24.38 and the post in the middle at X 32.65 .. 33.17, measured on the plane Z 0; the
 # frame stands in the plane of the panel frames, where that camera sees everything 0.13 higher.
@@ -1267,16 +1266,9 @@ def _aim(target, az, el, dist):
 # key  : two lamps at the same place, in front of the board, 8 degrees to the left and 27 degrees up; the frames
 #        give that direction (within two degrees) three times over (the shadows on the unit, the shadow of the
 #        unit and of the number panels on the wall, the shadows of the two tubes). `key_pool` is shuttered to
-#        the board: it lights the unit, the sign and the number panels and nothing of the wall beside them. The
-#        unit hangs in the upper border of its pool: in reference frame 1 the band above the labels has the
-#        blue of the room light alone, the painted face below it brightens linearly down to the lower edge
-#        (and turns from blue to neutral), and both ends of the unit get about half the light of its middle;
-#        the bare rails brighten downwards in the same way. `wall_wash` lights the wall,
-#        and what hangs in front of it, inside a wide soft-edged ellipse. Reference frame 1 shows its upper
-#        border: the wall brightens over three to four units at Y 9 .. 12.5 right of the unit and at Y 12 .. 17
-#        left of it, while right under the unit it is fully lit from the edge of the unit's own (sharp) shadow
-#        at Y 12 on. A straight slanted edge fits the two sides but not the part under the unit. The pool
-#        is nearly twice as bright right of the sign as elsewhere and fades beyond the right end of the unit.
+#        the board: it lights the unit, the sign, the frame under the sign, the number panels and the two tubes
+#        between the unit and the panels, and nothing of the wall (KEY_MASK). `wall_wash` lights the wall, and
+#        what hangs in front of it, below a soft slanted border (WASH_MASK).
 #        The shutters are a mask in the light's own shader: every ray of the lamp is tested where it crosses
 #        the plane of the opening. Cycles' light linking would do the same but, as measured here, it then
 #        weights the other lamps wrongly on the linked objects (1.6 times too bright), which would break the
@@ -1290,26 +1282,89 @@ RIG = {
                      loc=_aim((33.0, 12.0, 0.0), *KEY_DIR), radius=20.0, cone=40.0, blend=0.9, rel=1.0,
                      color="key_color", mask="board"),
     "wall_wash": dict(emitter="room.key", kind="SPOT", target=(33.0, 12.0, 0.0),
-                      loc=_aim((33.0, 12.0, 0.0), *KEY_DIR), radius=13.0, cone=60.0, blend=0.3, rel=0.284,
+                      loc=_aim((33.0, 12.0, 0.0), *KEY_DIR), radius=13.0, cone=60.0, blend=0.3, rel=0.288,
                       color="wash_color", mask="wash"),
 }
 # Shutter openings: (x0, y0, x1, y1, z) or (x0, y0, x1, y1, z, options) in board units. The ray of every light
-# sample is tested where it crosses the plane Z = z (with "lean": the wall plane, wall_z). Options: "edge" half
-# width of the soft border (default: the `edge` given to light_mask), "skew" dY/dX of the rectangle's
-# horizontal edges, "ramp_x" and "ramp_y" (a, b, g): the light falls off linearly from 1 at coordinate a to g
-# at b and stays there, "shoulder_x" (c, r0, r1, g): full strength within r0 of X = c, falling linearly to g at
-# r1 from it on both sides, "spot" (x, y, sx, sy, a): a Gaussian patch that is 1 + a times as bright at its centre,
-# "ellipse" (cx, cy, a, b, soft): the pool of the lamp, 1 inside the ellipse and 0 outside, with a border that is
-# 2 soft wide in units of the ellipse's radius, "gain": a factor on the whole opening, "profile_x" and "profile_y"
-# ((coordinate, factor), ...): a factor that runs linearly between the given points and stays constant outside
-# them, "cut": the rectangle is no opening but a shade, it takes the light away from every opening it overlaps.
+# sample is tested where it crosses the plane Z = z (with "lean": the wall plane, wall_z); a ray that passes an
+# opening lights everything along it, so an opening for a part follows the silhouette of that part. Openings
+# combine by maximum. Options: "edge" half width of the soft border (default: the `edge` given to light_mask),
+# "skew" dY/dX of the rectangle's horizontal edges (the options below then see Y - skew X), "spot" (x, y, sx,
+# sy, a): a Gaussian patch that is 1 + a times as bright at its centre, "gain": a factor on the whole opening,
+# "profile_x" and "profile_y" ((coordinate, factor), ...): a factor that runs linearly between the given points
+# and stays constant outside them, "cut": the rectangle is no opening but a shade, it takes the light (with
+# "gain" g: the share g of it) away from every opening it overlaps.
 # The build option `key_mask` or `wash_mask` (same form, lists allowed) replaces a mask for one render.
+#
+# Run of the key along Y over the unit and the sign (reference frame 1), as a factor on the level of the lamp.
+# The face of the unit is one paint from the labels down: beside the windows it brightens downwards by 1.75
+# between Y -1.5 and 8.5 (display-linear 0.0137 to 0.0240) and turns from the blue of the room (B/G 1.22) to
+# neutral (1.04), so it is the lamp that changes and not the paint; frame 2, lit otherwise, has the opposite
+# run on the same face. Solved for the key on eleven heights of that face: 0.63 at Y -1, 0.95 at 4, 1.25 at 8,
+# 1.11 at 9; the lip needs 0.9 to 1. Above the windows there is no surface whose paint is known well enough to
+# continue the slope, so the run is level there. On the sign the letters brighten by 6 % over its upper third
+# and are level below; they need 0.88 at Y 14.7 and 0.95 from 16 on, the red field a quarter less, and the run
+# lies 7 % under the letters.
+KEY_RUN = ((-1.0, 0.65), (8.0, 1.28), (10.4, 1.0), (13.15, 0.80), (16.5, 0.88))
+# Run of the key along X over the unit. In frame 1 the face under the windows is darker at both ends of the
+# unit than further in, at the same height and on the same paint: left of X -1.9 it reads 0.74 of the strip
+# next to it (X 1.4 to 3.6) and 0.67 of the face at X 6 to 13; right of X 62.3 it reads 0.80 falling to 0.70
+# of the face at X 52 to 59. Frame 2 has neither step (1.03 of the next strip at the left end, 1.02 to 0.92
+# at the right), so it is the light. The key alone has to fall further than the face reads, because the room
+# and the wash light the ends too.
+KEY_ENDS = ((-2.0, 0.62), (2.5, 0.88), (10.0, 1.0), (59.5, 1.0), (62.5, 0.74), (69.0, 0.66))
+# Run of the key along Y over the two tubes. In frame 1 the lit side of a tube brightens downwards between the
+# unit and the panels (peak sRGB 41 and 44 at Y 12.5, 45 and 52 at 14.5, 52 and 58 from 18.5 on); in frame 2 it
+# is level (42 to 45 and 50 to 53), and above the unit, in the light of the room alone, the tube reads like the
+# sheets, which fixes its paint. Solved on the peaks the key is 0.35 at Y 12.5, 0.7 at 14.5 and 1.2 to 1.4
+# from 18.5 on. The lit band of the matt tube of the model is wider than in the frame (8 against 6 pixels at
+# half height), so with 1.4 the tube as a whole is too bright (patches over its width 1.32 and 1.11); the lower
+# end is set where the patches agree. KEY_TUBE_GAIN, left and right tube: at the lower end the right tube
+# reads 1.31 times the left in frame 1 and 1.2 times under equal key (the wash is brighter there).
+KEY_TUBES = ((12.0, 0.35), (15.0, 0.62), (19.0, 1.07))
+KEY_TUBE_GAIN = (0.88, 1.03)
+# The members of the open frame under the sign read 1.35 to 1.95 times what the paint of the panel frames gives
+# under the lamp (top member 1.35, post 1.6, right upright 1.7, lower member 1.7 to 1.95).
+KEY_STAND = 1.42
+# The faces of the number panels: solved like the face of the unit, the unlit numerals need the key at 1.25
+# (5), 0.97 (4) and 1.22 (1) and the black faces at 0.96, 1.15 and 1.16. No run along the row. Panel 2 needs
+# 1.6 on both and is left out: there it is the face that is lighter.
+KEY_PANELS = 1.1
+KEY_EDGE_TUBE = 0.04                      # soft border of the openings of the tubes, inside their silhouette
+
+
+def stand_members():
+    """Front faces of the members of the open frame under the sign and its two bays: lists of (x0, y0, x1, y1)."""
+    x0, x1, y0, y1, w = SIGN_X0, SIGN_X1, STAND_Y0, STAND_Y1, STAND_W
+    members = [(x0, y0, x1, y0 + w), (x0, y1 - w, x1, y1), (x0, y0, x0 + w, y1), (x1 - w, y0, x1, y1),
+               (STAND_POST[0], y0, STAND_POST[1], y1)]
+    bays = [(x0 + w, y0 + w, STAND_POST[0], y1 - w), (STAND_POST[1], y0 + w, x1 - w, y1 - w)]
+    return members, bays
+
+
+# The key: one opening on the front of every part. The tubes and the blocks under the unit are lit between the
+# unit and the number panels (in frame 1 a tube is 2.6 to 5.5 times as bright there as the wall beside it, and
+# as dark as the sheets above the unit); seen from the lamp a tube is as wide on the plane of its axis as it
+# is thick, and the openings stay inside that.
+KEY_MASK = [(L.UNIT_X0, L.UNIT_Y0, L.UNIT_X1, L.UNIT_Y1, Z_FRONT, dict(profile_y=KEY_RUN, profile_x=KEY_ENDS)),
+            (SIGN_X0, SIGN_Y0, SIGN_X1, SIGN_Y1, SIGN_ZF, dict(profile_y=KEY_RUN))] + \
+           [(*_r, PANEL_ZF, dict(gain=KEY_STAND)) for _r in stand_members()[0]] + \
+           [(*L.panel_rect(_i), PANEL_ZF, dict(gain=KEY_PANELS)) for _i in range(len(L.LEVELS))] + \
+           [(_x - _r + KEY_EDGE_TUBE, L.UNIT_Y1, _x + _r - KEY_EDGE_TUBE, _y1, POLE_Z,
+             dict(profile_y=KEY_TUBES, gain=_g, edge=KEY_EDGE_TUBE))
+            for _x, _g in zip(POLES_X, KEY_TUBE_GAIN)
+            for _r, _y1 in ((POLE_R, L.PANEL_Y0), (POLE_COLLAR[0], L.UNIT_Y1 + POLE_COLLAR[1]))]
+# The wash: everything below a soft border on the wall plane that rises to the right (Y = 14.5 - 0.0218 X is
+# where the pool is full). Needed wash on cells of the wall in frame 1, as a share of the level in the pool:
+# left of the board 0.06 at Y 7, 0.18 at 9, 0.26 at 11, 0.45 at 13 and full from 15 on, right of it 0.1 at 9,
+# 0.4 at 11, 0.8 at 13; hence a border with a long foot. The pool is 1.15 to 1.2 times as bright right of the
+# board as left of it, and 1.7 to 1.9 times as bright in a patch right of the sign (X 54 to 72, Y 12 to 17;
+# 1.2 at X 75 down to Y 28). Through the two bays of the frame under the sign the wash would light the wall
+# behind them, which the front view sees as a lit band; in frame 1 the bays are dark, so they are shaded.
 WASH_MASK = [(-600.0, -600.0, 700.0, 600.0, WALL_Z,
-              dict(lean=True, ellipse=(60.0, 40.0, 170.0, 30.0, 0.075), ramp_x=(84.0, 110.0, 0.6),
-                   spot=(60.0, 15.0, 13.0, 7.0, 0.9)))]
-KEY_MASK = [(L.UNIT_X0, L.UNIT_Y0, L.UNIT_X1, L.UNIT_Y1, Z_FRONT),
-            (SIGN_X0, SIGN_Y0, SIGN_X1, TRAY_Y1, SIGN_ZF)] + \
-           [(*L.panel_rect(_i)[:2], *L.panel_rect(_i)[2:], PANEL_ZF) for _i in range(len(L.LEVELS))]
+              dict(lean=True, skew=-0.0218, profile_y=((6.0, 0.0), (11.5, 0.25), (14.5, 1.0)),
+                   profile_x=((-12.0, 1.0), (72.0, 1.17)), spot=(62.0, 16.3, 9.0, 9.0, 0.95)))] + \
+            [(*_r, PANEL_ZF, dict(cut=True)) for _r in stand_members()[1]]
 
 # The dome `fill_room`: radiance per unit of room.fill below the eye line, the share left above it, and the
 # elevations (degrees above the horizontal, seen from the wall) between which it changes. The front camera
@@ -1365,9 +1420,9 @@ def world_dome(world, color, strength):
 
 
 def light_mask(li, rects, edge=0.03):
-    """Give the lamp `li` shutters: its emission is 1 where the ray crosses one of the openings `rects` (see
-    KEY_MASK) and 0 elsewhere. The test uses the point on the lamp and the ray direction of every light sample,
-    so the cut does not depend on the size of the lamp."""
+    """Give the lamp `li` shutters: its emission is the factor of the opening of `rects` that the ray crosses
+    (1 for a plain opening, see KEY_MASK for the options) and 0 elsewhere. The test uses the point on the lamp
+    and the ray direction of every light sample, so the cut does not depend on the size of the lamp."""
     nt = _ensure_nodes(li)
     for n in list(nt.nodes):
         nt.nodes.remove(n)
@@ -1404,12 +1459,6 @@ def light_mask(li, rects, edge=0.03):
             b = t.math("MULTIPLY", t.math("SUBTRACT", hi + e, v), 0.5 / e, clamp=True)
             ab = t.math("MULTIPLY", a, b)
             m = ab if m is None else t.math("MULTIPLY", m, ab)
-        if "ellipse" in o:
-            ex, ey, ea, eb, es = o["ellipse"]
-            dx = t.math("MULTIPLY", t.math("SUBTRACT", bx, ex), 1.0 / ea)
-            dy = t.math("MULTIPLY", t.math("SUBTRACT", by, ey), 1.0 / eb)
-            rr = t.math("SQRT", t.math("ADD", t.math("MULTIPLY", dx, dx), t.math("MULTIPLY", dy, dy)))
-            m = t.math("MULTIPLY", m, t.math("MULTIPLY", t.math("SUBTRACT", 1.0 + es, rr), 0.5 / es, clamp=True))
         if "spot" in o:
             # a brighter patch: gain 1 + a exp(-(dx^2 / 2 sx^2 + dy^2 / 2 sy^2))
             cx_, cy_, sx_, sy_, amp = o["spot"]
@@ -1418,16 +1467,6 @@ def light_mask(li, rects, edge=0.03):
             r2 = t.math("ADD", t.math("MULTIPLY", dx, dx), t.math("MULTIPLY", dy, dy))
             g = t.math("EXPONENT", t.math("MULTIPLY", r2, -0.5))
             m = t.math("MULTIPLY", m, t.math("ADD", 1.0, t.math("MULTIPLY", g, amp)))
-        for v, key in ((bx, "ramp_x"), (by, "ramp_y")):
-            if key in o:
-                a, b, g = o[key]
-                f = t.math("MULTIPLY", t.math("SUBTRACT", v, a), 1.0 / (b - a), clamp=True)
-                m = t.math("MULTIPLY", m, t.math("SUBTRACT", 1.0, t.math("MULTIPLY", f, 1.0 - g)))
-        if "shoulder_x" in o:
-            cx_, r0, r1, g = o["shoulder_x"]
-            f = t.math("MULTIPLY", t.math("SUBTRACT", t.math("ABSOLUTE", t.math("SUBTRACT", bx, cx_)), r0),
-                       1.0 / (r1 - r0), clamp=True)
-            m = t.math("MULTIPLY", m, t.math("SUBTRACT", 1.0, t.math("MULTIPLY", f, 1.0 - g)))
         for v, key in ((bx, "profile_x"), (by, "profile_y")):
             if key in o:
                 pts = [(float(a), float(b)) for a, b in o[key]]
@@ -1532,7 +1571,7 @@ DEFAULT_CFG = dict(
     # red hue on sRGB and stays inside Display P3 (x, y = 0.667, 0.330; dominant wavelength about 612 nm)
     led_color=(1.0, 0.0863, 0.0, 1.0),
     key_color=(1.043, 0.969, 0.795),
-    fill_color=(0.722, 0.92, 1.265),
+    fill_color=(0.689, 0.92, 1.285),
     dome=1.0,                          # strength of the room dome relative to DOME_REL
     sign_color=(1.05, 1.0, 0.86, 1.0),
     label_color=(1.197, 1.0, 0.653),   # lamps behind the labels: a 2700 K filament
@@ -1543,7 +1582,7 @@ DEFAULT_CFG = dict(
     glass_tint=0.18,                   # straight transmission of the smoked window
     glass_haze=0.18,                   # share of the transmitted light that is scattered (haze of the sheet)
     glass_dust=0.03,                   # share of the surface covered by dust (diffuse, lit by the room)
-    wash_color=(0.924, 1.0, 0.674),    # colour of the wall wash
+    wash_color=(0.929, 1.0, 0.737),    # colour of the wall wash
     mask_key=True,                     # key_pool lights the board only (shuttered spot)
     key_mask=None,                     # replaces KEY_MASK (calibration)
     wash_mask=None,                    # replaces WASH_MASK (calibration)
@@ -1552,7 +1591,7 @@ DEFAULT_CFG = dict(
     rig={},                            # rig light -> overrides of its RIG entry
 )
 DEFAULT_VALUES = {
-    "room.key": 155.4, "room.fill": 150.1, "led": 4.0, "level": 10.28, "sign": 6.0, "label": 1.8,
+    "room.key": 155.4, "room.fill": 144.1, "led": 4.0, "level": 9.95, "sign": 6.0, "label": 2.07,
     "lamp.days.red": 1.5, "lamp.days.green": 1.5, "lamp.days.blue": 1.5, "lamp.seconds.red": 1.5,
 }
 
@@ -1656,17 +1695,20 @@ def build_scene(**kw):
                                                 t.translucent(c709(0.660, 0.803, 0.907))))
     # Wall paints. Reference frame 1 looks at the wall within 5 to 10 degrees of the mirror direction of the key
     # lamps and from below, where the room is bright, so the sheen of a paint shows in the pool of the wall
-    # light and not where only the room lights the wall. There the clamp plates and the tubes are as dark as the
-    # sheets and the rims 1.4 to 2 times as bright; in the pool the plates and tubes are 2.3 times and the level
-    # rims 3 to 5 times as bright as the sheets (a broad sheen, not a mirror). Hence one dark paint, matt on the
-    # sheets and satin on plates and tubes, and a lighter satin paint on the rims.
-    # In the pool a tube is lit across more than half its width (6.5 of 11.8 pixels at half height: neither a
-    # highlight line nor a matt cylinder), so its sheen is broad; along a rim the level changes by a third
-    # over four to eight units, on both rims of a channel alike, so the sheen of the rims is uneven. The
-    # upright rims at the seams read 0.3 to 0.45 of the level rims beside them in the pool and like them
-    # outside it: the same paint with little sheen. They show its colour, a neutral grey (sRGB 38, 45, 47 in
-    # frame 1 at the edge of the pool). The bar in the channels is warmer than the sheets in both frames.
-    M["pole"] = mat_paint("pole", c709(0.054, 0.054, 0.051), rough=0.65, spec=1.8, var=0.15, grain=0.1, seed=11,
+    # light and not where only the room lights the wall. There the clamp plates are as dark as the sheets and
+    # the rims 1.4 to 2 times as bright; in the pool the plates are 2.3 times and the level rims 3 to 5 times
+    # as bright as the sheets (a broad sheen, not a mirror). Hence one dark paint, matt on the sheets and satin
+    # on the plates, and a lighter satin paint on the rims.
+    # Along a rim the level changes by a third over four to eight units, on both rims of a channel alike, so
+    # the sheen of the rims is uneven. The upright rims at the seams read 0.3 to 0.45 of the level rims beside
+    # them in the pool and like them outside it: the same paint with little sheen. They show its colour, a
+    # neutral grey (sRGB 38, 45, 47 in frame 1 at the edge of the pool). The bar in the channels is warmer
+    # than the sheets in both frames.
+    # The tubes: a dark matt paint. Between the unit and the number panels the key lights them (KEY_MASK), and
+    # there frame 1 shows the lit side of a tube at sRGB 41 to 59, 5 to 9 pixels wide at half height on a tube
+    # 11.8 pixels wide; above the unit, in the light of the room alone, it is as dark as the sheets, which a
+    # paint with a sheen is not.
+    M["pole"] = mat_paint("pole", c709(0.051, 0.051, 0.048), rough=0.75, spec=0.5, var=0.15, grain=0.1, seed=11,
                           bevel=0.0)
     rim = c709(0.129, 0.1206, 0.129)
     M["wall_rim"] = mat_rim("wall_rim", rim, rough=(0.56, 0.42), spec=(0.8, 2.7), seed=12)
