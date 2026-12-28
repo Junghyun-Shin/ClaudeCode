@@ -47,14 +47,32 @@ WIN_W, WIN_Y0, WIN_Y1 = 13.7, -1.03, 7.27
 LABEL_W, LABEL_Y0, LABEL_Y1 = 17.1, -6.03, -1.73
 LABEL_BOX_Z = 2.3        # back of the light box behind every label
 LABEL_GAIN = (1.0, 1.0, 1.0, 0.88)        # brightness of the four lamps relative to each other (frame 1)
-LABEL_LAMP = (10.0, 0.22, 1.9)            # tubular lamp behind the middle of a label: length, radius, Z of its axis
+LABEL_LAMP = (0.22, 1.9)                  # tubular lamp behind a label: radius, Z of its axis
+# Ends of the four lamps from the middle of their bars. The HOURS lamp ends short on the right: in frame 1 that
+# flank of the bar is at 0.82 of what a centred lamp gives (3.5 and 4.9 units right of the middle).
+LABEL_LAMP_X = ((-5.0, 5.0), (-5.0, 4.0), (-5.0, 5.0), (-5.0, 5.0))
+# How the letters of each label tint the light that passes, on top of label_trans (linear Rec.709). Frame 1,
+# letters in the middle of the bars: R/G 1.17, 1.10, 1.05 and 1.09, B/G 0.59, 0.61, 0.66 and 0.59.
+LABEL_TINT = ((1.11, 1.0, 0.87), (1.05, 1.0, 0.92), (1.0, 1.0, 1.0), (1.06, 1.0, 0.86))
 TOP_STRIP_Y1 = -7.35     # lower edge of the strip along the top of the unit
+# Strip along the top: the dark paint is left above this height (X, Y), the lower edge is bare. Both frames show
+# a thin light line along the strip that takes most of its height between DAYS and HOURS and above MINUTES.
+TOP_STRIP_PAINT = [(1.0, -7.42), (4.5, -7.66), (12.0, -7.66), (13.5, -7.82), (17.0, -7.82), (19.5, -7.45), (31.0, -7.45),
+                   (33.5, -7.85), (41.5, -7.85), (43.0, -7.75), (51.0, -7.75), (53.0, -7.55), (61.5, -7.55), (64.0, -7.40)]
 LIP_Y0 = 9.7             # upper edge of the lip along the bottom; its lower edge is the outer box
-TRIM_L_Y = (-3.5, 7.0)   # left end strip: lighter paint above the first height, bare metal below the second
+LIP_PAINT = (14.0, 53.8)     # lip: painted between these X, bare under DAYS and under SECONDS (ragged ends)
+TRIM_L_PAINT = (-3.2, 6.9)   # left end strip: painted between these heights, bare above and below (ragged ends)
+TRIM_R_PAINT = -2.7          # right end strip: painted above this height, bare below
 ACCESS_Y0, ACCESS_Y1 = 7.7, 9.4           # access panel under the HOURS and MINUTES windows
+ACCESS_T = 0.06                           # how far it stands off the face: its lower edge casts a dark line
 MOD_X0, MOD_X1, MOD_Y0, MOD_Y1 = -0.67, 3.67, -0.5, 6.5       # face of a digit module around its LEDs
 LAMP_R, LAMP_H = 0.75, 0.5                # indicator lamp: radius and height of the dome
-NAMEPLATE = (35.0, 8.0, 38.8, 8.9)        # maker's print on the MINUTES access panel: x0, y0, x1, y1
+# A lit indicator lamp (off in both frames, so its look is a choice), relative to the lamp's strength. Filament:
+# its height above the face, the width of the cone in which a point of the glass passes its light on (1 - cos),
+# its brightness. Glow of the tinted glass around it: at the rim, added towards the middle.
+LAMP_FILAMENT = (0.22, 0.30, 3.0)
+LAMP_GLOW = (0.06, 0.45)
+NAMEPLATE = (35.3, 7.72, 39.1, 9.07)      # maker's print on the MINUTES access panel: x0, y0, x1, y1
 # Bright screw heads that both reference frames show. On the strips between the modules and on the end strips
 # they sit at two heights; on the lower edge of the panes of the HOURS and MINUTES windows; along the lip; one
 # at the right edge of the DAYS cell and one at the left of the SECONDS cell.
@@ -544,6 +562,14 @@ class NT:
         node.inputs["From Max"].default_value = hi
         return node.outputs["Result"]
 
+    def curve(self, fac, knots):
+        """Smooth curve through the knots (position, value) of `fac`, flat before the first and after the last."""
+        out = knots[0][1]
+        for (a, va), (b, vb) in zip(knots, knots[1:]):
+            if vb != va:
+                out = self.math("ADD", out, self.math("MULTIPLY", self.ramp(fac, a, b), vb - va))
+        return out
+
     def image(self, path, vec=None, colorspace="Non-Color", extension="EXTEND", interp="Cubic"):
         img = bpy.data.images.load(path, check_existing=True)
         img.colorspace_settings.name = colorspace
@@ -709,32 +735,49 @@ def mat_print(name, mask_path, ink, opacity):
     return t.surface(t.mix_shader(t.math("MULTIPLY", m, opacity), t.transparent((1, 1, 1, 1)), t.diffuse(ink)))
 
 
-def mat_bare(name, color, grime=0.5, rough=0.6, seed=0.0, scale=60.0, tone=None, paint=None):
-    """Bare sheet metal where the paint has worn off: dull and mottled all over, with olive-brown grime in
-    blotches. `tone` (y0, g0, y1, g1) scales the metal from g0 above board Y = y0 to g1 below y1 (it is darker
-    with grime towards the top of the unit); `paint` (y, colour) leaves the paint on below a ragged line at
-    board Y = y."""
+def mat_bare(name, color, grime=0.5, rough=0.6, seed=0.0, scale=60.0, tone=1.0, mottle=1.0, specks=0.0, paint=None,
+             ragged=1.2):
+    """Sheet metal with worn paint. Where it is bare it is dull and mottled all over, with olive-brown grime in
+    blotches and, with `specks`, small dark spots: `tone` scales the metal, `mottle` its unevenness, `grime`
+    the blotches. Each of these three is a number or a curve (axis, knots) along board "x" or "y". `paint`
+    (colour, (x0, y0, x1, y1)) leaves the paint on inside that board rectangle (None: no end on that side); the
+    ends are rough and wander by `ragged` units. An end in Y can be a list of knots (x, y) instead, for paint
+    that ends at a height which changes along the sheet."""
     t = NT(name)
     off = (seed * 2.7, seed * 1.3, seed * 3.9)
-    big = t.noise(scale, detail=5.0, rough=0.65, distortion=0.9, offset=off)
-    fine = t.noise(scale * 6.0, detail=3.0, rough=0.6, offset=(off[1], off[2], off[0]))
-    k = t.math("ADD", 1.0, t.math("ADD", t.math("MULTIPLY", t.math("SUBTRACT", big, 0.5), 1.6),
-                                  t.math("MULTIPLY", t.math("SUBTRACT", fine, 0.5), 0.6)))
     sep = t.n("ShaderNodeSeparateXYZ")
     t.link(t.coords(), sep.inputs[0])
-    yb = t.math("MULTIPLY", sep.outputs["Z"], -1.0 / S)                   # board Y of the point
-    if tone is not None:
-        y0, g0, y1, g1 = tone
-        k = t.math("MULTIPLY", k, t.mix_f(t.ramp(yb, y0, y1), g0, g1))
+    board = {"x": t.math("MULTIPLY", sep.outputs["X"], 1.0 / S), "y": t.math("MULTIPLY", sep.outputs["Z"], -1.0 / S)}
+
+    def along(v):
+        return t.curve(board[v[0]], v[1]) if isinstance(v, tuple) else v
+
+    big = t.noise(scale, detail=5.0, rough=0.65, distortion=0.9, offset=off)
+    fine = t.noise(scale * 6.0, detail=3.0, rough=0.6, offset=(off[1], off[2], off[0]))
+    k = t.math("ADD", t.math("MULTIPLY", t.math("SUBTRACT", big, 0.5), 1.6),
+               t.math("MULTIPLY", t.math("SUBTRACT", fine, 0.5), 0.6))
+    k = t.math("MULTIPLY", t.math("MAXIMUM", t.math("ADD", 1.0, t.math("MULTIPLY", k, along(mottle))), 0.1), along(tone))
     col = t.mix_rgb(1.0, t.rgb(color), k, blend="MULTIPLY")
     g = t.noise(scale * 1.6, detail=5.0, rough=0.7, distortion=1.6, offset=(off[2] + 3, off[0], off[1] + 7))
-    col = t.mix_rgb(t.math("MULTIPLY", t.ramp(g, 0.38, 0.72), grime), col, t.rgb(c709(0.040, 0.038, 0.026)))
+    col = t.mix_rgb(t.math("MULTIPLY", t.ramp(g, 0.38, 0.72), along(grime)), col, t.rgb(c709(0.040, 0.038, 0.026)))
+    if specks > 0:
+        sp = t.noise(scale * 5.0, detail=2.0, rough=0.5, offset=(off[1] + 5, off[2], off[0] + 2))
+        col = t.mix_rgb(t.math("MULTIPLY", t.ramp(sp, 0.60, 0.68), specks), col, t.rgb(c709(0.012, 0.011, 0.008)))
     rgh = t.math("ADD", rough, t.math("MULTIPLY", t.math("SUBTRACT", big, 0.5), 0.2), clamp=True)
     metallic, spec = 0.35, 0.3
     if paint is not None:
-        y, pc = paint
+        pc, (x0, y0, x1, y1) = paint
         edge = t.noise(scale * 0.5, detail=4.0, rough=0.7, distortion=1.0, offset=(off[0] + 11, off[1], off[2]))
-        m = t.ramp(t.math("ADD", yb, t.math("MULTIPLY", t.math("SUBTRACT", edge, 0.5), 2.4)), y - 0.15, y + 0.15)
+        wander = t.math("MULTIPLY", t.math("ADD", t.math("MULTIPLY", t.math("SUBTRACT", edge, 0.5), 2.0),
+                                           t.math("SUBTRACT", fine, 0.5)), ragged)
+        soft = 0.125 * ragged
+        m = 1.0
+        for axis, lo, hi in (("x", x0, x1), ("y", y0, y1)):
+            pos = t.math("ADD", board[axis], wander)
+            for end, sign in ((lo, 1.0), (hi, -1.0)):
+                if end is not None:
+                    end = t.curve(board["x"], end) if isinstance(end, list) else end
+                    m = t.math("MULTIPLY", m, t.ramp(t.math("MULTIPLY", t.math("SUBTRACT", pos, end), sign), -soft, soft))
         col = t.mix_rgb(m, col, t.mix_rgb(1.0, t.rgb(pc), t.math("ADD", 0.8, t.math("MULTIPLY", big, 0.4)),
                                           blend="MULTIPLY"))
         rgh = t.mix_f(m, rgh, 0.8)
@@ -783,10 +826,11 @@ def mat_led(name, strength, on_color, base=None, a=0.25, power=2.1, beam=0.8):
     """Diffused red LED dome. Emission is brightest at the apex of the dome (profile a + (1 - a) cos^power of
     the angle between the surface normal and the board normal) and falls off away from the board normal as
     cos^beam of the viewing angle (a wide diffused lamp). Measured against the reference frames with
-    pipeline/metrology/led_profile.py."""
+    pipeline/metrology/led_profile.py. The dome itself (`base`) is a pale resin with a soft sheen and no
+    glint, so that a lamp that is off does not stand out from the face of its module."""
     t = NT(name)
     base = base or c709(0.10, 0.004, 0.003)
-    p = t.principled(**{"Base Color": base, "Roughness": 0.22, "Specular IOR Level": 0.5})
+    p = t.principled(**{"Base Color": base, "Roughness": 0.50, "Specular IOR Level": 0.5})
     if strength <= 0:
         return t.surface(p.outputs[0])
     f = t.facing_front()
@@ -804,14 +848,34 @@ def mat_led(name, strength, on_color, base=None, a=0.25, power=2.1, beam=0.8):
     return t.surface(t.add_shader(p.outputs[0], t.emission(col, st)))
 
 
-def mat_lens(name, color, strength, on_color):
-    """Dome of an indicator lamp: dark tinted glass with a soft broad highlight."""
+def mat_lens(name, color, glint, strength, on_color, centre):
+    """Dome of an indicator lamp: nearly black tinted glass. Unlit it shows a small glint in the colour of the
+    glass (`glint`) and little else. Lit, a small filament lamp shines through it from the axis of the dome
+    (`centre`: board X, Y), LAMP_FILAMENT above the face: every point of the glass is brightest along the line
+    from the filament. So the filament shows as a hot core where one looks at it, and its light also leaves
+    through the flank of the dome, onto the bezel and the face around it. The glass itself glows around the
+    core and falls off to the rim."""
     t = NT(name)
-    f = t.facing_front()
-    p = t.principled(**{"Base Color": color, "Roughness": 0.45, "Coat Weight": 0.15, "Coat Roughness": 0.35})
+    p = t.principled(**{"Base Color": color, "Roughness": 0.22, "Specular IOR Level": 0.25, "Specular Tint": glint})
     if strength <= 0:
         return t.surface(p.outputs[0])
-    prof = t.math("ADD", 0.3, t.math("MULTIPLY", t.math("POWER", f, 3.0), 0.7))
+    g = t.n("ShaderNodeNewGeometry")
+    ray = t.n("ShaderNodeVectorMath", operation="SUBTRACT")
+    t.link(g.outputs["Position"], ray.inputs[0])
+    ray.inputs[1].default_value = (centre[0] * S, (Z_SKIN - LAMP_FILAMENT[0]) * S, -centre[1] * S)
+    unit = t.n("ShaderNodeVectorMath", operation="NORMALIZE")
+    t.link(ray.outputs["Vector"], unit.inputs[0])
+    dot = t.n("ShaderNodeVectorMath", operation="DOT_PRODUCT")
+    t.link(unit.outputs["Vector"], dot.inputs[0])
+    t.link(g.outputs["Incoming"], dot.inputs[1])
+    core = t.math("EXPONENT", t.math("MULTIPLY", t.math("SUBTRACT", dot.outputs["Value"], 1.0), 1.0 / LAMP_FILAMENT[1]))
+    sep = t.n("ShaderNodeSeparateXYZ")
+    t.link(ray.outputs["Vector"], sep.inputs[0])
+    r2 = t.math("MULTIPLY", t.math("ADD", t.math("POWER", sep.outputs["X"], 2.0), t.math("POWER", sep.outputs["Z"], 2.0)),
+                1.0 / (LAMP_R * S) ** 2)
+    glow = t.math("POWER", t.math("SUBTRACT", 1.0, r2, clamp=True), 1.5)
+    prof = t.math("ADD", LAMP_GLOW[0], t.math("ADD", t.math("MULTIPLY", glow, LAMP_GLOW[1]),
+                                               t.math("MULTIPLY", core, LAMP_FILAMENT[2])))
     return t.surface(t.add_shader(p.outputs[0], t.emission(t.rgb(on_color), t.math("MULTIPLY", prof, strength))))
 
 
@@ -942,20 +1006,16 @@ def build_unit(sc, M, tex, cfg):
     box(sc, "unit_left", X0, X0 + t, Y0, Y1, zb, Z_BODY, M["paint_body"])
     box(sc, "unit_right", X1 - t, X1, Y0, Y1, zb, Z_BODY, M["paint_body"])
     box(sc, "unit_back", X0, X1, Y0, Y1, Z_BODY - t, Z_BODY, M["paint_body"])
-    # Strip along the top; below it the strips between the modules and at both ends; lip along the bottom. The
-    # paint has worn off the strips between the modules (down to two thirds of their height), off the right end
-    # strip and off the lip under DAYS and SECONDS.
-    box(sc, "unit_trim_t", X0, X1, Y0, TOP_STRIP_Y1, Z_FRONT, Z_SKIN, M["rail_top"])
+    # Strip along the top; below it the strips between the modules and at both ends; lip along the bottom. Each
+    # is one sheet whose paint has worn off in places: off the lower edge of the top strip, off the strips
+    # between the modules (down to two thirds of their height), off both ends of the left end strip, off the
+    # right end strip below the labels and off the lip under DAYS and SECONDS.
+    box(sc, "unit_trim_t", X0, X1, Y0, TOP_STRIP_Y1, Z_FRONT, Z_SKIN, M["trim_top"])
     for k, rx in enumerate(RAIL_X):
         box(sc, f"unit_rail_{k}", rx - RAIL_W / 2, rx + RAIL_W / 2, TOP_STRIP_Y1, LIP_Y0, Z_FRONT, Z_SKIN, M["rail"])
-    for nm, y0, y1 in (("paint", TOP_STRIP_Y1, TRIM_L_Y[0]), ("dark", TRIM_L_Y[0], TRIM_L_Y[1]), ("bare", TRIM_L_Y[1], Y1)):
-        box(sc, f"unit_trim_l_{nm}", X0, X0 + TRIM_W, y0, y1, Z_FRONT, Z_SKIN,
-            M[{"paint": "trim_dark", "dark": "paint_dark", "bare": "lip_dull"}[nm]])
-    box(sc, "unit_trim_r", X1 - TRIM_W, X1, TOP_STRIP_Y1, Y1, Z_FRONT, Z_SKIN, M["trim_bare"])
-    for i, (c0, c1) in enumerate(CELLS):
-        x0 = c0 if i == 0 else c0 - RAIL_W / 2
-        x1 = c1 if i == 3 else c1 + RAIL_W / 2
-        box(sc, f"unit_lip_{i}", x0, x1, LIP_Y0, Y1, Z_FRONT - 0.04, Z_SKIN, M[("lip_dull", "trim_dark", "trim_dark", "lip")[i]])
+    box(sc, "unit_trim_l", X0, X0 + TRIM_W, TOP_STRIP_Y1, Y1, Z_FRONT, Z_SKIN, M["trim_left"])
+    box(sc, "unit_trim_r", X1 - TRIM_W, X1, TOP_STRIP_Y1, Y1, Z_FRONT, Z_SKIN, M["trim_right"])
+    box(sc, "unit_lip", X0, X1, LIP_Y0, Y1, Z_FRONT - 0.04, Z_SKIN, M["lip"])
     screws = [(rx, ry, Z_FRONT) for rx in RAIL_X + [X0 + TRIM_W / 2, X1 - TRIM_W / 2] for ry in SCREW_Y]
     screws += [(x, (LIP_Y0 + Y1) / 2, Z_FRONT - 0.04) for x in SCREWS_LIP]
     screws += [(x, SCREWS_PANE[1], Z_GLASS) for x in SCREWS_PANE[0]]
@@ -970,8 +1030,8 @@ def build_unit(sc, M, tex, cfg):
         quad(sc, f"label_{CELL_NAMES[i]}", lx0, lx1, ly0, ly1, Z_SKIN - 0.01, M[f"label_{CELL_NAMES[i]}"],
              uvs=planar_uv(lx0, ly0, lx1, ly1))
         open_box(sc, f"label_box_{i}", lx0 - 0.2, lx1 + 0.2, ly0 - 0.2, ly1 + 0.2, zb - 0.02, LABEL_BOX_Z, M["label_box"])
-        lamps.append(cylinder_x((ly0 + ly1) / 2, LABEL_LAMP[2], cx - LABEL_LAMP[0] / 2, cx + LABEL_LAMP[0] / 2,
-                                LABEL_LAMP[1]))
+        lamps.append(cylinder_x((ly0 + ly1) / 2, LABEL_LAMP[1], cx + LABEL_LAMP_X[i][0], cx + LABEL_LAMP_X[i][1],
+                                LABEL_LAMP[0]))
         # window: smoked sheet, cavity
         quad(sc, f"glass_{i}", wx0 - 0.1, wx1 + 0.1, wy0 - 0.1, wy1 + 0.1, Z_GLASS, M["glass"])
         open_box(sc, f"cavity_{i}", wx0 - 0.4, wx1 + 0.4, wy0 - 0.4, wy1 + 0.4, Z_GLASS + 0.02, Z_CAV, M["cavity"])
@@ -982,13 +1042,13 @@ def build_unit(sc, M, tex, cfg):
             box(sc, f"module_{k}", dx + MOD_X0, dx + MOD_X1, MOD_Y0, MOD_Y1, Z_FACE, Z_CAV, M["module"])
         # lower access panel (hours, minutes)
         if i in (1, 2):
-            box(sc, f"access_{i}", c0 + 0.45, c1 - 0.45, ACCESS_Y0, ACCESS_Y1, Z_SKIN - 0.035, Z_SKIN, M["paint_cell2"])
+            box(sc, f"access_{i}", c0 + 0.45, c1 - 0.45, ACCESS_Y0, ACCESS_Y1, Z_SKIN - ACCESS_T, Z_SKIN, M["paint_cell2"])
     ob = merged(sc, "label_lamps", lamps, M["emit_label"])
     ob.lightgroup = emitter_group("label")
     att = ob.data.attributes.new(name="gain", type="FLOAT", domain="POINT")
     att.data.foreach_set("value", [g for (v, f), g in zip(lamps, LABEL_GAIN) for _ in v])
     # maker's print on the minutes access panel: a clear film that carries only the ink
-    quad(sc, "nameplate", NAMEPLATE[0], NAMEPLATE[2], NAMEPLATE[1], NAMEPLATE[3], Z_SKIN - 0.04, M["nameplate"],
+    quad(sc, "nameplate", NAMEPLATE[0], NAMEPLATE[2], NAMEPLATE[1], NAMEPLATE[3], Z_SKIN - ACCESS_T - 0.005, M["nameplate"],
          uvs=planar_uv(*NAMEPLATE))
     # indicator lamps: a dark dome in a thin black bezel, a screw on either side of the DAYS lamps
     for lid, (lx, ly) in L.LAMPS.items():
@@ -1577,7 +1637,10 @@ DEFAULT_CFG = dict(
     label_color=(1.197, 1.0, 0.653),   # lamps behind the labels: a 2700 K filament
     label_trans=(0.54, 0.60, 0.565, 1.0),          # letters of the labels: what they let through ...
     label_refl=(0.115, 0.12, 0.135, 1.0),          # ... and what they reflect of the room's light
-    led_body=(0.42, 0.27, 0.26),       # body of an LED that is off: pale red diffusing resin (linear Rec.709)
+    # Body of an LED that is off (linear Rec.709). Far from lit LEDs both frames show an unlit dome at 1.01 to
+    # 1.06 of the tile around it, with its colour (red 1.02 to 1.04): a nearly clear, pale resin. The dome
+    # stands in its own shade from the side, so it needs more than the tile's reflectance to read level with it.
+    led_body=(0.82, 0.79, 0.80),
     module_color=(0.60, 0.60, 0.62),   # face of the digit modules (linear Rec.709)
     glass_tint=0.18,                   # straight transmission of the smoked window
     glass_haze=0.18,                   # share of the transmitted light that is scattered (haze of the sheet)
@@ -1634,25 +1697,45 @@ def build_scene(**kw):
             vl.lightgroups.add(name=emitter_group(g))
 
     M = {}
-    M["paint_cell"] = mat_paint("paint_cell", c709(0.045, 0.051, 0.057), rough=0.80, spec=0.25, var=0.50,
+    # Paint of the face: slate grey. Beside the windows frame 1 has it at linear R/G 0.74 to 0.83 and B/G 1.17 to
+    # 1.20, and at B/G 1.34 times the bare strip next to it. The access panels and the strips carry the same
+    # paint, a little darker.
+    M["paint_cell"] = mat_paint("paint_cell", c709(0.0427, 0.0510, 0.0637), rough=0.80, spec=0.25, var=0.50,
                                 wear_scale=40.0, seed=1, smudge=0.30)
-    M["paint_cell2"] = mat_paint("paint_cell2", c709(0.041, 0.046, 0.052), rough=0.80, spec=0.25, var=0.30,
+    M["paint_cell2"] = mat_paint("paint_cell2", c709(0.0389, 0.0464, 0.0580), rough=0.80, spec=0.25, var=0.30,
                                  wear_scale=40.0, seed=2, smudge=0.25)
     M["paint_body"] = mat_paint("paint_body", c709(0.048, 0.049, 0.051), rough=0.80, spec=0.25, var=0.12, seed=3)
-    M["paint_dark"] = mat_paint("paint_dark", c709(0.0112, 0.0140, 0.0182), rough=0.80, spec=0.25, var=0.30, seed=4,
-                                smudge=0.25)
-    trim = c709(0.038, 0.043, 0.048)
-    M["trim_dark"] = mat_paint("trim_dark", trim, rough=0.78, spec=0.25, var=0.35, seed=15, smudge=0.3)
-    M["rail_top"] = mat_paint("rail_top", c709(0.022, 0.029, 0.036), rough=0.75, spec=0.25, var=0.5, seed=6,
-                              smudge=0.4, dust=0.6)
-    M["rail"] = mat_bare("rail", c709(0.151, 0.162, 0.168), grime=0.55, seed=5, tone=(-8.0, 0.28, 3.0, 1.0),
-                         paint=(4.8, trim))
-    M["trim_bare"] = mat_bare("trim_bare", c709(0.190, 0.190, 0.182), grime=0.55, seed=9,
-                              tone=(-3.5, 0.08, 4.0, 1.0))
-    M["lip"] = mat_bare("lip", c709(0.135, 0.135, 0.138), grime=0.70, rough=0.5, seed=7)
-    M["lip_dull"] = mat_bare("lip_dull", c709(0.070, 0.070, 0.067), grime=0.70, rough=0.5, seed=17)
-    for nm in CELL_NAMES:
-        M[f"label_{nm}"] = mat_label(f"label_{nm}", tex[f"label_{nm}"], cfg["label_refl"], cfg["label_trans"],
+    # Dark paint of the band above the labels, of the top strip and of the top of the right end strip: blue-black
+    # (frame 1: sRGB 14, 19, 24).
+    dark = c709(0.0073, 0.0148, 0.0215)
+    M["paint_dark"] = mat_paint("paint_dark", dark, rough=0.80, spec=0.25, var=0.30, seed=4, smudge=0.25)
+    trim = c709(0.0360, 0.0430, 0.0537)
+    # Bare metal of the strips. It is darker with grime towards the top of the unit (`tone` along Y). Left end
+    # strip: dull above the paint (two to four times the dark paint next to it in the two frames) and brightest
+    # at its lower tip; pale below the paint (frame 1: 0.6 of the right end strip at Y 7, level with it from
+    # Y 8.5). Right end strip: under half of its full tone down to Y 1.5 (0.36 to 0.5 of it in the two frames),
+    # full from Y 3.6.
+    M["trim_top"] = mat_bare("trim_top", c709(0.151, 0.162, 0.168), grime=0.15, seed=6, scale=120.0, tone=0.27,
+                             mottle=1.5, paint=(dark, (None, None, None, TOP_STRIP_PAINT)), ragged=0.5)
+    M["rail"] = mat_bare("rail", c709(0.151, 0.162, 0.168), grime=0.55, seed=5, tone=("y", [(-8.0, 0.28), (3.0, 1.0)]),
+                         paint=(trim, (None, 4.8, None, None)))
+    M["trim_left"] = mat_bare("trim_left", c709(0.178, 0.190, 0.197), seed=13,
+                              tone=("y", [(-7.3, 0.165), (-4.6, 0.19), (-3.6, 0.40), (7.0, 0.44), (7.6, 0.47), (8.6, 1.03)]),
+                              grime=("y", [(-3.6, 0.0), (7.0, 0.55)]),
+                              paint=(trim, (None, TRIM_L_PAINT[0], None, TRIM_L_PAINT[1])))
+    M["trim_right"] = mat_bare("trim_right", c709(0.190, 0.190, 0.182), grime=0.55, seed=9,
+                               tone=("y", [(-2.5, 0.46), (1.5, 0.48), (3.6, 1.0)]),
+                               paint=(dark, (None, None, None, TRIM_R_PAINT)))
+    # Lip: under DAYS the metal is duller and dirtier than under SECONDS (frame 1: 0.63 of it, and uneven by
+    # 17 % from one quarter unit to the next against 12 %).
+    M["lip"] = mat_bare("lip", c709(0.135, 0.135, 0.138), rough=0.5, seed=7, scale=36.0,
+                        tone=("x", [(LIP_PAINT[0], 0.63), (LIP_PAINT[1], 1.0)]),
+                        mottle=("x", [(LIP_PAINT[0], 2.0), (LIP_PAINT[1], 1.0)]),
+                        grime=("x", [(LIP_PAINT[0], 1.6), (LIP_PAINT[1], 0.70)]), specks=0.7,
+                        paint=(trim, (LIP_PAINT[0], None, LIP_PAINT[1], None)))
+    trans = np.linalg.solve(M709_2020, np.array(cfg["label_trans"][:3]))
+    for nm, tint in zip(CELL_NAMES, LABEL_TINT):
+        M[f"label_{nm}"] = mat_label(f"label_{nm}", tex[f"label_{nm}"], cfg["label_refl"], c709(*(trans * tint)),
                                      c709(0.008, 0.008, 0.009))
     M["label_box"] = mat_plain("label_box", c709(0.80, 0.80, 0.78), rough=0.8)
     t = NT("emit_label")
@@ -1666,12 +1749,16 @@ def build_scene(**kw):
     M["rivet"] = mat_plain("rivet", (0.42, 0.43, 0.43, 1.0), rough=0.42, metallic=1.0)
     M["screw"] = mat_plain("screw", (0.70, 0.71, 0.71, 1.0), rough=0.30, metallic=1.0)
     M["lamp_bezel"] = mat_plain("lamp_bezel", c709(0.012, 0.012, 0.013), rough=0.9, spec=0.1)
-    lens = {"days.red": (c709(0.030, 0.004, 0.003), (1.0, 0.03, 0.0, 1.0)),
-            "days.green": (c709(0.006, 0.020, 0.005), (0.10, 1.0, 0.12, 1.0)),
-            "days.blue": (c709(0.005, 0.007, 0.030), (0.03, 0.12, 1.0, 1.0)),
-            "seconds.red": (c709(0.030, 0.012, 0.003), (1.0, 0.03, 0.0, 1.0))}
-    for lid, (base, onc) in lens.items():
-        M[f"lens_{lid}"] = mat_lens(f"lens_{lid}", base, vals[f"lamp.{lid}"], onc)
+    # Indicator lamps: body of the glass, tint of its glints, colour when lit. In frame 1 the unlit domes are
+    # nearly black (0.006 to 0.007, a quarter to a third of the face around them) with one small glint each in
+    # the colour of the glass: red (R/G 1.65), green (G/R 1.3), blue (B/G 1.4), and a paler red on the SECONDS
+    # lamp.
+    lens = {"days.red": (c709(0.025, 0.004, 0.003), (1.0, 0.45, 0.35, 1.0), (1.0, 0.03, 0.0, 1.0)),
+            "days.green": (c709(0.005, 0.0175, 0.005), (0.60, 1.0, 0.45, 1.0), (0.10, 1.0, 0.12, 1.0)),
+            "days.blue": (c709(0.005, 0.006, 0.025), (0.60, 0.70, 1.0, 1.0), (0.03, 0.12, 1.0, 1.0)),
+            "seconds.red": (c709(0.025, 0.010, 0.005), (1.0, 0.60, 0.50, 1.0), (1.0, 0.03, 0.0, 1.0))}
+    for lid, (base, glint, onc) in lens.items():
+        M[f"lens_{lid}"] = mat_lens(f"lens_{lid}", base, glint, vals[f"lamp.{lid}"], onc, L.LAMPS[lid])
     for k in range(L.N_DIGITS):
         for g in L.LED_GROUPS:
             eid = f"led.{k}.{g}"
