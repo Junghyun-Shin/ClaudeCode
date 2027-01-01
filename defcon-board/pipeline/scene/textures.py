@@ -21,8 +21,8 @@ LABEL_CAP_H = 3.3                     # cap height
 # The lettering of the four labels, read from both reference frames rectified onto the sheet (44 pixels per unit),
 # at the half level between the plate and the letters' own brightness at that place. Per letter: left and right
 # edge of the ink from the middle of the plate, width of the upright strokes and thickness of the horizontal bars.
-# The strokes: median length of the runs of ink along X through the middle half of the letter's height; for R, M,
-# N and E, whose strokes join there, the mean width of the strokes where they stand free. The bars: median of the
+# The strokes: median length of the runs of ink along X through the middle half of the letter's height; for A, R,
+# M, N and E, whose strokes join there, the mean width of the strokes where they stand free. The bars: median of the
 # runs of ink along Y that are shorter than a fifth of the height (None: the letter has none; for the Y the
 # width of its stem below the arms, which are 0.53 wide along X). Every number is the mean of the two frames.
 # They agree within 0.014 on the strokes, 0.025 on the bars and 0.03 on the widths of the letters; on where a
@@ -32,11 +32,11 @@ LABEL_CAP_H = 3.3                     # cap height
 # the bars 0.47 to 0.61 thick, C is as wide as O, E and T are wider and O, U, R, A narrower than the font draws
 # them. The I is narrower than its box (0.59): its edges are not quite straight.
 LABEL_LETTERS = {
-    "DAYS": (("D", -4.40, -2.71, 0.469, 0.552), ("A", -2.00, -0.03, 0.455, 0.542), ("Y", 0.10, 2.25, 0.544, 0.513),
+    "DAYS": (("D", -4.40, -2.71, 0.469, 0.552), ("A", -2.00, -0.03, 0.446, 0.542), ("Y", 0.10, 2.25, 0.544, 0.513),
              ("S", 2.51, 4.15, 0.460, 0.535)),
     "HOURS": (("H", -5.03, -3.09, 0.503, 0.576), ("O", -2.64, -0.89, 0.486, 0.590), ("U", -0.41, 1.31, 0.490, 0.589),
               ("R", 1.67, 3.35, 0.455, 0.534), ("S", 3.68, 5.33, 0.446, 0.519)),
-    "MINUTES": (("M", -8.19, -5.61, 0.540, None), ("I", -4.86, -4.27, 0.564, None), ("N", -3.53, -1.33, 0.586, None),
+    "MINUTES": (("M", -8.19, -5.61, 0.535, None), ("I", -4.86, -4.27, 0.564, None), ("N", -3.53, -1.33, 0.586, None),
                 ("U", -0.76, 1.21, 0.577, 0.609), ("T", 1.55, 3.53, 0.569, 0.555), ("E", 3.89, 5.81, 0.563, 0.537),
                 ("S", 6.25, 8.11, 0.526, 0.522)),
     "SECONDS": (("S", -8.10, -6.26, 0.513, 0.498), ("E", -5.80, -3.94, 0.513, 0.530), ("C", -3.50, -1.59, 0.553, 0.562),
@@ -48,6 +48,12 @@ LABEL_BLUR = 0.05                     # sharpness of the film at the labels (sig
 # side (27 sides of 15 letters, both frames) the middle of the edge, the median over the rows, lies 0.012 (left
 # sides) and 0.018 (right sides) further in. Every letter is drawn that much narrower on either side.
 LABEL_ROUGH = 0.015
+# The A is widest at the outer corners of its feet and the Y at the ends of its arms. A render rounds such a corner
+# off, and the edge read there lies further in than along a straight side: set into their boxes like the other
+# letters, the two read 0.09 and 0.11 narrower than the film's in frame 1 and 0.06 and 0.06 in frame 2, alike on
+# both sides; drawn 0.04 wider on either side they read 0.025 and 0.015 wider than the film's. They are drawn
+# 0.03 wider on either side.
+LABEL_CORNER = 0.03
 # Per word: cap top below the top edge of the plate (letters with flat tops and feet: frame 1 has them at 0.50,
 # 0.51, 0.29, 0.50 and frame 2 at 0.57, 0.39, 0.15, 0.51; 3.26 to 3.29 high in both), fall of the baseline per
 # unit of X, lean of the upright strokes over the cap height (negative: the feet lie further left) and growth of
@@ -57,17 +63,24 @@ LABEL_ROUGH = 0.015
 # the letter's own brightness and by 0.006 where the level is taken from the brightest point nearby, as the
 # check of the stroke widths takes it; and the two frames do not agree (frame 2, which shows MINUTES and SECONDS
 # larger than frame 1 does, reads their strokes 0.004 and 0.009 wider). With these growths the median stroke of
-# a word, read like that in renders of both frames, is the film's in frame 2 and at most one step of that
-# reading (0.025) from it in frame 1. SECONDS has the most: its C and S are the font's, which have less ink
-# through the middle of the letters than the film's (no ends turned in, a slanted spine).
+# a word, read like that in renders of both frames, is the film's (0.45, 0.475, 0.55 and 0.575, 0.525), except
+# SECONDS in frame 1, where the film reads 0.50 and a render 0.525. MINUTES has the least: the film reads its
+# median one step of that reading (0.025) wider in frame 2 than in frame 1, a render reads the two frames nearly
+# alike, and only with this growth does it fall on the film's side in both (51 % of its runs are 0.55 or shorter
+# in frame 1, where the film has 53 %, and 50 % in frame 2, where the film has 40 %). SECONDS has the most: its
+# C and S are the font's, which have less ink through the middle of the letters than the film's (no ends turned
+# in, a slanted spine), and with less growth the share of letter along its rows falls short of the film's in
+# frame 2.
 LABEL_WORDS = {"DAYS": (0.52, 0.0, -0.10, 0.005), "HOURS": (0.45, 0.0, -0.055, 0.005),
-               "MINUTES": (0.20, 0.0, -0.025, 0.004), "SECONDS": (0.49, 0.012, -0.08, 0.007)}
-# The M of the film is not the font's: the strokes of its V leave the stems at their inner top corners, as wide
-# along X as the stems, meet 0.43 of the cap height below the cap line (font: 0.73) and end in a point at 0.74
-# (font: cut off flat on the baseline). Straight lines through the edges of the V, row by row, meet at 0.432 and
-# 0.426 (frame 1, frame 2) and at 0.729 and 0.728; a rendered V reads 0.007 short. The right stem is a tenth
-# wider than the left in both frames (0.56 and 0.58 against 0.51), and the V stands in the middle between them.
-LABEL_M = (0.43, 0.737, 1.10)
+               "MINUTES": (0.20, 0.0, -0.025, 0.003), "SECONDS": (0.49, 0.012, -0.08, 0.007)}
+# The M of the film is not the font's: the strokes of its V leave the stems at their inner top corners, about as
+# wide along X as the stems, meet 0.43 of the cap height below the cap line (font: 0.73) and end in a point at
+# 0.75 (font: cut off flat on the baseline). Read row by row in both frames, the gap between the two strokes
+# closes at 0.43 of the height, and where they have merged the V is 1.08 wide at 0.42 and 0.27 wide at 0.66: its
+# sides meet at 0.740. A rendered V reads 0.012 short (one drawn to 0.737 read 1.03 and 0.22 there). Below the V
+# the left stem is 0.516 wide in both frames and the right 0.553 and 0.554, 1.07 times as much; the V stands in
+# the middle between them.
+LABEL_M = (0.43, 0.751, 1.07)
 SIGN_OUTER = (32.8, 6.6)
 SIGN_CAP = (1.0, 5.6)                 # cap top / bottom inside the outer rect
 SIGN_TEXT_X = (2.6, 30.2)             # text left / right inside the outer rect
@@ -130,12 +143,17 @@ def _runs(v):
 def _measure(a, ss, ch=None):
     """Stroke and bar of a letter mask (ss pixels per unit) read as LABEL_LETTERS was read from the film: blurred
     to the film's sharpness, at the half level. Stroke: median run of ink along X through the middle half of the
-    letter's height. Bar: median of the runs along Y that are shorter than a fifth of its height (None: none);
-    for the Y the median run along X through its stem, 78 to 95 % down."""
+    letter's height; for the A the mean run in the rows that cut its two legs only. Bar: median of the runs along
+    Y that are shorter than a fifth of its height (None: none); for the Y the median run along X through its
+    stem, 78 to 95 % down."""
     pad = int(3 * LABEL_BLUR * ss) + 2
     m = ndi.gaussian_filter(np.pad(a, pad), LABEL_BLUR * ss) > 0.5
     h = a.shape[0]
-    stroke = np.median(np.concatenate([_runs(m[y]) for y in range(pad + h // 4, pad + h - h // 4)]))
+    rows = [_runs(m[y]) for y in range(pad + h // 4, pad + h - h // 4)]
+    if ch == "A":                           # its two legs where they stand free of the crossbar
+        stroke = np.mean(np.concatenate([r for r in rows if len(r) == 2]))
+    else:
+        stroke = np.median(np.concatenate(rows))
     if ch == "Y":
         return float(stroke), float(np.median(np.concatenate([_runs(m[y]) for y in range(pad + int(0.78 * h), pad + int(0.95 * h))])))
     r = np.concatenate([_runs(m[:, x]) for x in range(m.shape[1])])
@@ -221,6 +239,8 @@ def label_mask(word, ppu=128):
     for ch, x0, x1, stem, bar in LABEL_LETTERS[word]:
         x0, x1 = x0 + LABEL_ROUGH - edge, x1 - LABEL_ROUGH + edge
         stem, bar = stem + 2 * edge, bar and bar + 2 * edge
+        if ch in "AY":
+            x0, x1 = x0 - LABEL_CORNER, x1 + LABEL_CORNER
         if ch == "I":                       # all stem: as wide as its stroke, in the middle of its box
             x0, x1 = (x0 + x1 - stem) / 2, (x0 + x1 + stem) / 2
         w, c0 = int(round((x1 - x0) * ss)), int(round(W / 2 + x0 * ss))
