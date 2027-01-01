@@ -254,12 +254,28 @@ WALL_BAND = 0.72
 WALL_PLATE_W = (1.45, 1.70, 1.85)         # width of the clamp plates of the three channels (top 1.4 to 1.6 in
 #                                           both frames, middle 1.6 to 1.8, lower 1.8 to 1.9 in frame 1); they
 #                                           reach 0.5 beyond both rims (2.75, 3.2 and 3.3 high in the frames)
-# Round bolt head in the middle of a plate: radius, height and the radius of its edge. Reference frame 2 shows
-# a raised round top as light as the plate with a narrow shadow at its lower right, and in frame 1 the heads
-# read 0.8 to 1.4 of their plates, without a ring round them: a low stud, flat on top, with a tight edge. In
-# the pool four fifths of what a plate reflects into frame 1 is sheen, which a face turned 15 degrees away
-# loses, so an edge rounded over 0.08 shows as a dark ring (0.7 to 0.8 of the plate) all round the head.
-WALL_BOLT_R, WALL_BOLT_H, WALL_BOLT_EDGE = 0.32, 0.12, 0.03
+# Round bolt head in the middle of a plate: radius, height and the radius of its edge. Measured on the plates
+# of the middle channel at X 65.8 and 5.75: the lit top is 4.8 and 4.3 pixels wide and 4.4 and 4.2 high at
+# half level in frame 1 (12.9 pixels a unit) and 7.4 wide and 6.9 high in frame 2 (X 65.8; 18.6 a unit, seen
+# 23 degrees from the right), 0.33 to 0.43 across. Under it lies a shadow 2.5 to 3 pixels thick in frame 1
+# (sRGB level 27 to 34 on a plate of 47) and 3.8 to 5 in frame 2 (15 to 23 on 54), and frame 2 has a band 3
+# to 4 wide at its right (36 to 51): the shadow of a head a quarter unit high under the key lamp, seen from 37
+# and from 10 degrees below. The top is even in frame 2, its lightest pixel at the upper right edge, and the
+# frames show no ring round it. So: a stud, flat on top, with a tight edge. In the pool four fifths of what a
+# plate reflects into frame 1 is sheen, which a face turned 15 degrees away loses, so an edge rounded over
+# 0.08 shows as a dark ring (0.7 to 0.8 of the plate) all round the head and leaves the lit top a quarter
+# narrower. The earlier head, 0.64 across and 0.12 high, was 8 pixels wide in frame 1 and 11 in frame 2 and
+# threw a shadow 1 to 1.5 pixels thick.
+WALL_BOLT_R, WALL_BOLT_H, WALL_BOLT_EDGE = 0.22, 0.25, 0.03
+# The top of a head against its plate, sRGB level: 1.29, 1.18 and 1.18 in frame 1 (X 65.8: 60.5 on 47; X 5.75:
+# 52.6 on 44.5; X 89.9: 39 on 33) and 1.20 and 1.07 in frame 2 (X 65.8: 66.5 on 55.5; X 89.9: 45.5 on 42.5),
+# linear 1.4 to 1.6 but for the last. A flat top in the paint of its plate reads as the plate, 1.00 to 1.04 in
+# both frames, however high it stands. That the top of the head is smoother than the plate, with this many
+# times its sheen, is an inference: most of what a plate of the middle channel reflects into either frame is
+# sheen, and the top then reads 1.24, 1.23 and 1.25 of its plate in frame 1 and 1.25 and 1.30 in frame 2 (the
+# frame's 1.07 at X 89.9 is not reached). A paint 1.4 times lighter with 1.6 times the sheen read 1.30 and
+# 1.32 in frame 2.
+WALL_BOLT_SHEEN = 1.65
 # Plates across an upright seam: centre X, Y, length, width. Reference frame 1 shows three: one in the bottom row
 # and two on the left seam of the top row, 6.25 and 16.0 above the middle of the top channel (the upper one lies
 # above the product view). The other seam of the top row has none from the channel up to Y -30.
@@ -1510,7 +1526,7 @@ def _np_mesh(sc, name, verts, faces, mat):
 
 
 def _bolt_head(cx, cy, z0, seg=24):
-    """Bolt head of a clamp plate on the plane Z = z0: a low stud, flat on top, its edge rounded with the
+    """Bolt head of a clamp plate on the plane Z = z0: a stud, flat on top, its edge rounded with the
     radius WALL_BOLT_EDGE. Returns verts, faces."""
     e = WALL_BOLT_EDGE
     flat = WALL_BOLT_R - e
@@ -1563,12 +1579,12 @@ def build_wall(sc, M, cfg):
         h = WALL_RAIL_SEP[k] / 2 + RIM_W / 2 + 0.5
         plates += [(bx - WALL_PLATE_W[k] / 2, bx + WALL_PLATE_W[k] / 2, ry - h, ry + h) for bx in WALL_BRACKETS[k]]
     plates += [(sx - sl / 2, sx + sl / 2, sy - sw / 2, sy + sw / 2) for sx, sy, sl, sw in WALL_SEAM_PLATES]
-    # clamp plates lie on the rims; a round bolt head, painted over, in the middle of each
+    # clamp plates lie on the rims; a round bolt head in the middle of each, painted over with its plate
     bolts = []
     for i, (xa, xb, ya, yb) in enumerate(plates):
         obs.append(box(sc, f"wbracket_{i}", xa, xb, ya, yb, z_rim - 0.20, z_rim, M["bracket"]))
         bolts.append(_bolt_head((xa + xb) / 2, (ya + yb) / 2, z_rim - 0.20))
-    obs.append(merged(sc, "wbolts", bolts, M["bracket"]))
+    obs.append(merged(sc, "wbolts", bolts, M["wall_bolt"]))
     for bx in WALL_CAPS_X:
         obs.append(box(sc, f"wall_cap_{bx}", bx - 1.6, bx + 1.6, WALL_CAPS_Y - 0.15, WALL_CAPS_Y + 0.15,
                        z_rim - 0.12, z_rim, M["wall_rim"]))
@@ -2173,6 +2189,8 @@ def build_scene(**kw):
     M["wall_back"] = mat_plain("wall_back", c709(0.035, 0.035, 0.036), rough=0.9)
     M["bracket"] = mat_paint("bracket", c709(0.039, 0.039, 0.038), rough=0.42, spec=0.88, var=0.15, grain=0.1,
                              wear=0.10, wear_scale=40.0, seed=14, dust=0.4)
+    M["wall_bolt"] = mat_paint("wall_bolt", c709(0.039, 0.039, 0.038), rough=0.42, spec=0.88 * WALL_BOLT_SHEEN,
+                               var=0.15, grain=0.1, wear=0.10, wear_scale=40.0, seed=14, dust=0.4)
     M["pilaster"] = mat_paint("pilaster", c709(0.074, 0.076, 0.076), rough=0.6, spec=0.3, var=0.15, seed=16)
 
     sc.flag_mat = mat_plain("flag", (0.0, 0.0, 0.0, 1.0), rough=1.0, spec=0.0)

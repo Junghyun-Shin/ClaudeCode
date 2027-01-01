@@ -133,7 +133,7 @@ middle of the picture and checked in frame 2. [M unless marked]
 | Sheet seams (X of the gaps) | top and third row 17.63 .. 19.22 and 52.23 .. 53.67; second row 8.93 .. 10.22 and 61.22 .. 62.70; bottom row -16.57 .. -15.48 and 34.93 .. 36.00 |
 | Rim of every sheet | a flat member 0.45 wide (flat-topped profile, 0.45 to 0.50 wide at half height, in both frames), standing 0.30 proud of the sheet, its sides reaching back 0.72 to the band between the rims (frame 1 sees the underside of an upper rim 0.5 high from 37 degrees below); lighter neutral grey paint with a satin sheen, uneven along a level rim (dull stretches some 6 P long at the same places on the two rims of a channel, and patches about 1 P long that every rim has on its own), and slight on the upright members; rim centres 1.45, 1.80 and 1.92 apart across the three channels |
 | Band between the rims | in every channel and in every upright seam a flat dark face from rim to rim, 0.72 behind the front of the rims, painted a dark blue-grey (linear Rec.709 0.028, 0.043, 0.047). Frame 1 shows its lit strip just above the lower rim of the middle channel at sRGB 18, 27, 28 right of the unit (X 70 to 86) and 14, 22, 24 left of it (X -16 to -6): red 0.57 to 0.58 and blue 1.05 to 1.17 of green, linear (the sheets beside it 0.59 to 0.69 and 0.96 to 1.00), at 0.77 and 0.54 of the level of the sheet; the model's strip reads 17, 25, 25 on both sides. In frame 2, in a light of its own, the band is a neutral to warm grey, 0.53, 0.47, 0.34 (red, green, blue) of the sheet beside it; the frames disagree and frame 1 decided, its light being the rig's [M colour in both frames]. Its finish is taken to be the sheets' own [I] |
-| Clamp plates | 1.45, 1.70 and 1.85 wide at the top, middle and lower channel, reaching 0.5 beyond both rims (2.9, 3.25 and 3.37 high; measured 2.75, 3.0 to 3.2 and 3.3), 0.2 thick, with a round bolt head 0.64 across in the middle, painted like the plate (13 to 15 px in frame 2, 5 to 6 px in frame 1), a low stud, flat on top, with a tight edge (0.12 high, edge radius 0.03 [I]): top and bottom channel at X -24.3, -3.45, 9.1, 22.4, 50.9, 62.75, 81.4, 93.1; middle channel at -19.1, 5.75, 65.8, 89.9. Three more plates, 3.3 x 1.65, lie across upright seams: one in the bottom row at X -16.03, Y 53.2 (frame 1; its upper edge shows at the lower edge of the front view) and two on the left seam of the top row, 6.25 and 16.0 above the centre line of the top channel (frame 1: 3.15 .. 3.2 wide and 1.6 .. 1.7 high, at Y -17.3 and -27.05 where the rims of that channel read -11.7 and -10.4; model Y -16.75 and -26.5, the upper one above the front view). The other seam of the top row has none from the channel up to Y -30 |
+| Clamp plates | 1.45, 1.70 and 1.85 wide at the top, middle and lower channel, reaching 0.5 beyond both rims (2.9, 3.25 and 3.37 high; measured 2.75, 3.0 to 3.2 and 3.3), 0.2 thick, with a round bolt head 0.44 across in the middle, painted like the plate (its lit top is 4.3 to 4.8 px wide in frame 1 and 7.4 px in frame 2 on the middle channel), a stud 0.25 high, flat on top, with a tight edge (radius 0.03 [I]), its top 1.65 times as glossy as the plate [I]: top and bottom channel at X -24.3, -3.45, 9.1, 22.4, 50.9, 62.75, 81.4, 93.1; middle channel at -19.1, 5.75, 65.8, 89.9. Three more plates, 3.3 x 1.65, lie across upright seams: one in the bottom row at X -16.03, Y 53.2 (frame 1; its upper edge shows at the lower edge of the front view) and two on the left seam of the top row, 6.25 and 16.0 above the centre line of the top channel (frame 1: 3.15 .. 3.2 wide and 1.6 .. 1.7 high, at Y -17.3 and -27.05 where the rims of that channel read -11.7 and -10.4; model Y -16.75 and -26.5, the upper one above the front view). The other seam of the top row has none from the channel up to Y -30 |
 | Caps across the seams of the second row | 3.2 x 0.3 at Y 11.65, X 9.57 and 61.96 |
 | Slots | clusters of 2 x 2 slots with round ends (each slot 0.56 x 0.21, 0.26 apart in a row, the rows 0.12 apart: a cluster 1.38 x 0.54), cluster pitch 2.40 x 1.60, centred in every sheet; the sheet is pressed in around every cluster (depth 0.025 [I]) and grimy along the columns of clusters: darker there than between two columns by 0.17 from the top of a sheet to its bottom, on the middle sheet of the bottom row by 0.02 |
 | Tubes | two vertical tubes, diameter 0.88 (11.7 to 12.2 px in frame 1), axis at X 3.92 and 61.7, Z 1.4, from above the picture through the unit down to the top of the number panels; where a tube leaves the unit a flat block lies under the unit, 1.8 wide, 1.8 deep with its rear edge at the back of the tube and 0.2 thick (frame 1: an even patch 24 px wide and 13 to 16 px high between the lower front edge of the unit and the tube, no front face; depth and thickness [I]); neither frame shows a collar above the unit or at the panels |
@@ -267,9 +267,9 @@ How well this is known:
 - The clamp plates read differently at the three channels: 1.43 to 1.57 wide at the top channel (both frames),
   1.60 to 1.80 at the middle one, 1.77 to 1.90 at the lower one (frame 1); 2.75 high at the top (frame 2), 3.0
   to 3.2 at the middle (both frames), 3.3 at the lower channel. The bolt head is round; in frame 2 it has a
-  flat top at least as light as its plate and a narrow shadow at its lower right, and in frame 1 it reads 0.8
-  to 1.4 of its plate. Modelled as a low stud, flat on top with a tight edge (radius 0.03), in the paint of the
-  plate. In the pool four fifths of what a plate reflects into frame 1 is sheen, which a face turned 15 degrees
+  flat top lighter than its plate and a shadow at its lower right, and in frame 1 a top lighter than its plate
+  with a shadow under it (numbers below). Modelled as a stud 0.44 across and 0.25 high, flat on top with a
+  tight edge (radius 0.03), in the paint of the plate with 1.65 times its sheen on the head. In the pool four fifths of what a plate reflects into frame 1 is sheen, which a face turned 15 degrees
   away loses: a domed head reads 0.3 to 0.8 of the plate; an edge rounded over 0.08 puts a dark ring all round
   the head, which the frames do not show (mean of a ring from 0.6 to 1.25 of the radius: 0.69 to 0.76 of the
   plate in frame 1, 0.77 and 0.83 in frame 2; 0.60 to 0.78 with a head 0.18 high and an edge of 0.10); with the
@@ -278,7 +278,25 @@ How well this is known:
   which lies up to 0.4 P from the model's, frame 2 has the ring at 0.82 of the plate, its darkest tenth at 0.23
   and the top at 1.45 (X 65.8; render 0.82, 0.38 and 0.99), and frame 1 the top at 1.24 to 1.28 (X 9.1; render
   0.92 to 1.04): the ring is the frame's, and the top of the head is lighter than its plate in the frames,
-  which the model does not have. [M] The model follows these readings. They are sizes on the fitted wall plane:
+  which that model, a head 0.64 across and 0.12 high in the plate's own finish, did not have. [M]
+  Measured again on the plates of the middle channel at X 65.8 and 5.75: the lit top is 4.8 and 4.3 px wide
+  and 4.4 and 4.2 high at half level in frame 1, and 7.4 wide and 6.9 high in frame 2 (X 65.8), 0.33 to 0.43
+  across (that model: 8 and 11 px). The shadow under the head is 2.5 to 3 px thick in frame 1 (sRGB level 27
+  to 34 on a plate of 47) and 3.8 to 5 in frame 2 (15 to 23 on 54), and frame 2 has a band 3 to 4 px wide at
+  the right of the head (36 to 51); that model threw 1 to 1.5 px. The top reads 1.29, 1.18 and 1.18 of its
+  plate in frame 1 (X 65.8, 5.75, 89.9) and 1.20 and 1.07 in frame 2 (X 65.8, 89.9), sRGB level. [M]
+  The head is therefore 0.44 across and 0.25 high: its lit top is 4.3 to 5.0 px wide and 3.6 to 4.0 high in
+  frame 1 and 6.0 wide and 7.4 high in frame 2, its shadow 3.1 to 3.3 px thick in frame 1 and 2.8 to 4.7 in
+  frame 2. A flat top in the plate's own finish reads 1.00 to 1.04 of the plate at any height, so the top is
+  taken to be smoother than the plate, with 1.65 times its sheen [I]: it reads 1.24, 1.23 and 1.25 of its
+  plate in frame 1 and 1.25 and 1.30 in frame 2 (1.10 at X 5.75, which that frame does not resolve). A paint
+  1.4 times lighter with 1.6 times the sheen read 1.30 and 1.32 in frame 2. Not matched: the frame's 1.07 at
+  X 89.9 in frame 2; the depth of the shadow in frame 1 (level 11 to 18 in the model, 27 to 34 in the frame),
+  where in frame 2 it is as deep as the frame's (16 to 18; frame 15 to 23); the band at the right of the head
+  in frame 2, 2 px wide at 12 to 27 in the model where the frame has 3 to 4 px at 36 to 51 (about the same
+  darkness in all); and the edge of the head that faces the key carries a glint one pixel wide in frame 1
+  (level 79 at X 65.8), where the frame's head has its peak of 66 left of its middle. The sizes of the plates
+  follow the readings at the head of this item. They are sizes on the fitted wall plane:
   the slot pitch read the same way scatters by 5 to 10 % between regions (2.16 next to the top channel in frame
   2), so plates of one size, about 1.7 x 3.1, are not excluded. [I that they differ] In frame 1 the plates near
   the mirror direction of the wash read brighter than the frame's: 1.34, 1.55 and 1.63 at X -3.45, 9.1 and 22.4
