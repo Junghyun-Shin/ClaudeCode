@@ -411,10 +411,10 @@ Outside 0.90 to 1.10, and why it is left so (a paint is not bent into place with
   next to them reads 1.04 to 1.10 with it. The paints of the strips were set under an even key and are too
   dark for this one (left x 1.35, right x 1.2); their segments also differ from the frame along Y (render /
   frame 0.49 to 0.85 on the left strip, 0.57 to 1.17 on the right one in steps of 2 P). Since then both
-  are toned under this light, height by height: 0.87 to 1.12 on the left strip and 0.94 to 1.11 on the
-  right one by units of height, each strip read where it lies in its picture; the patches read 1.06 and
-  1.36, the second because the frame has the right strip 0.2 left of the model's (see Countdown unit, End
-  strips). [M, I paint]
+  are toned under this light, height by height: 0.87 to 1.12 on the left strip (0.81 in the unit of height
+  that holds its screw) and 0.94 to 1.11 on the right one by units of height, each strip read where it lies
+  in its picture; the patches read 1.06 and 1.36, the second because the frame has the right strip 0.2 left
+  of the model's (see Countdown unit, End strips). [M, I paint]
 - Sign red (1.14 / 1.07): the red channel agrees (render / frame along Y 0.91 to 1.09 on the left half, 0.98
   on average, and 0.97 to 1.13 on the right half, 1.02 on average); green and blue are too high (sRGB 135,
   65, 52 against 139, 51, 40 of the frame on the left patch, 135, 61, 48 against 136, 55, 43 on the right

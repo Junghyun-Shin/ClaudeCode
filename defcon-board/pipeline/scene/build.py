@@ -1890,15 +1890,16 @@ def build_scene(**kw):
     # Bare metal of the strips. It is darker with grime towards the top of the unit: `tone` along Y is what the
     # strip reads in frame 1 over what the metal gives under the light of the scene, height by height. The strips
     # between the modules (one curve for the three, times RAIL_TONE): half tone beside the labels, full from the
-    # upper edge of the windows down. Their paint ends at RAIL_PAINT, a height for each strip. Top strip: one
-    # tone, and a lighter one over SECONDS. Left end strip: dull above the paint (a third of its tone at the top,
-    # three quarters at the ragged point where the paint begins), pale below it and brightest at its lower tip,
-    # under a key that is at half its level at that end of the unit; its paint is darker and less blue than that
-    # of the other strips (frame 1: 0.0084 to 0.0098 at B/G 1.11 to 1.21 where their paint would read 0.0102 to
-    # 0.0125 at B/G 1.3). Right end strip: two tones in both frames, half of its full tone down to Y 2, full at
-    # Y 3.6 and two thirds of that at Y 9. The last knot of both end strips makes up for the key, which falls
-    # off over the lip: frame 1 has the strips level down to the corner. Both end strips are the same metal: at
-    # their lower ends frame 1 has them at R/G 0.99 to 1.07 and 0.89 to 1.0, B/G 0.77 to 0.85 and 0.83 to 0.99.
+    # upper edge of the windows down. Their paint ends at RAIL_PAINT, a height for each strip. Top strip: its
+    # tone changes along X and rises across it (TOP_STRIP_TONE, TOP_STRIP_RISE). Left end strip: dull above the
+    # paint (a third of its tone at the top, three quarters at the ragged point where the paint begins), pale
+    # below it and brightest at its lower tip, under a key that is at half its level at that end of the unit;
+    # its paint is darker and less blue than that of the other strips (frame 1: 0.0084 to 0.0098 at B/G 1.11 to
+    # 1.21 where their paint would read 0.0102 to 0.0125 at B/G 1.3). Right end strip: two tones in both frames,
+    # half of its full tone down to Y 2, full at Y 3.6 and two thirds of that at Y 9. The last knot of both end
+    # strips makes up for the key, which falls off over the lip: frame 1 has the strips level down to the
+    # corner. Both end strips are the same metal: at their lower ends frame 1 has them at R/G 0.99 to 1.07 and
+    # 0.89 to 1.0, B/G 0.77 to 0.85 and 0.83 to 0.99.
     M["trim_top"] = mat_bare("trim_top", c709(0.151, 0.162, 0.168), grime=0.15, seed=6, scale=120.0,
                              tone=[("x", TOP_STRIP_TONE), ("y", TOP_STRIP_RISE)], mottle=1.5,
                              paint=(dark, (None, None, None, TOP_STRIP_PAINT)), ragged=0.5)
