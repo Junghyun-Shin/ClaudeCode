@@ -23,6 +23,11 @@ Then open http://127.0.0.1:8080/. Node 22, nothing to install.
   "Access-Control-Allow-Origin", and this server does not. ...") instead of blaming the connection.
 - WebGPU exists only in a secure context (https, or `localhost` / `127.0.0.1`). On plain http from another
   host the page runs on WebGL2, which shows the same picture without HDR output.
+- The page can go on a home screen: it links `manifest.webmanifest` (fullscreen, relative addresses, so it
+  works from any folder) and the icons in `icons/`. A browser offers that only at an https address (Add to
+  Home Screen in the share menu of Safari on iOS and iPadOS, Install app or Add to Home screen in the menu of
+  Chrome). There is no service worker, so the installed page needs the network like the page in a tab. This
+  was not tried on a device: see the limits below.
 - `serve.mjs` sends `Cache-Control: no-store`, so a reload always shows the files on disk. Other options:
   `--host`, `--root <dir>`, and `--throttle-kbps N --latency-ms N` to try a slow line.
 - Switches in the address bar: `?backend=webgpu|webgl2`, `?tier=<name>` (for example `1k`), `?hdr=off|force`.
@@ -170,6 +175,8 @@ on the baked plate:
 ## Files
 
     index.html            the page: a canvas, the root of the interface, a boot guard that reports in words
+    manifest.webmanifest  web app manifest for the home screen; icons/ holds its icons and the tab icon
+                          (the lit number panel, rendered by pipeline/scene like the plate)
     src/main.js           wiring: settings, engine, simulation, sound, interface, main loop, window.defconBoard
     src/engine/           the compositor (see src/engine/README.md)
       index.js              createEngine(): tiers, loading, weights, display settings, loss recovery, info
@@ -232,6 +239,13 @@ replaces them without a change to the app:
 - All browser results come from headless Chromium 158 with a software rasteriser. Nothing here was run on a
   real GPU, in Firefox or in Safari, and no HDR display was available (HDR output was exercised with
   `?hdr=force` only). Frame pacing on real hardware is not measured.
+- Putting the page on a home screen was not tried: that needs the page at an https address and a phone or a
+  tablet. What could be checked here: the test (the manifest parses, its addresses are relative, the icons
+  exist in the sizes it names and are opaque), and headless Chromium 158 itself, which reads the manifest of
+  the page served from 127.0.0.1 without an error and names no obstacle to installing (DevTools protocol,
+  `Page.getAppManifest` and `Page.getInstallabilityErrors`: both lists empty). Safari and Firefox were not
+  asked, and the documents of the browser makers on what they require could not be read from the machine this
+  was written on.
 - A GPU that cannot blend into 32-bit float targets accumulates in 16-bit floats, as the specification
   prescribes. That passes T3 and T4 at peak 1, but not T4 at peak 4 in sRGB (2.13e-3 against 2e-3; P3 has
   1.73e-3). The baked plate has a rectangle of its own for almost every emitter, so the running sum is rounded

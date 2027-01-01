@@ -27,6 +27,7 @@ Hard rules:
 ## 2. Repository layout and ownership
 
     app/index.html                 page shell (title + <meta name="claude:search">, see 11)
+    app/manifest.webmanifest       web app manifest, and app/icons/*.png: home screen and tab icons (see 11)
     app/src/engine/                plate loading, PNG16 decoding, compositors, display transform, viewport
     app/src/sim/                   device simulation (pure JS, no DOM, runs under Node)
     app/src/audio/                 Web Audio engine
@@ -282,3 +283,11 @@ display outputs. Add `npm`-free runner scripts under `app/tools/` (for example `
 `<meta name="claude:search" content="...">` (two to four plain sentences, under 600 characters, describing the
 page: a photorealistic DEFCON status board with an LED countdown, what one does with it, how it looks). A
 viewport meta without `viewport-fit=cover` unless safe-area padding is used. No external resources at all.
+
+The page can be put on a home screen. It links a web app manifest, `app/manifest.webmanifest` (name, short name,
+`start_url` and `scope` relative to the manifest, `display: fullscreen`, background and theme colour equal to
+the `theme-color` of the page), and icons in `app/icons/`: 192 and 512 pixels, a maskable one of 512 pixels, and
+an `apple-touch-icon` of 180 pixels, which is also what the tab shows (`<link rel="icon">` with the 192 pixel
+icon). The icons are opaque pictures of the lit number panel, rendered by the scene pipeline like the plate.
+There is no service worker (section 1), so the page on a home screen loads from the network like the page in a
+tab. Installing needs the page at an HTTPS address; inside the sandboxed iframe the links do nothing.

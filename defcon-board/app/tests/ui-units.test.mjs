@@ -1642,6 +1642,59 @@ await t.test("page shell: index.html follows spec section 11", async (c) => {
   c.numbers({ searchChars: text.length, sentences: sentences.length, bytes: Buffer.byteLength(html) });
 });
 
+await t.test("page shell: the web app manifest and its icons (spec section 11)", async (c) => {
+  const html = read("index.html");
+  const link = /<link rel="manifest" href="([^"]+)">/.exec(html);
+  assert.ok(link, "index.html does not link a manifest");
+  const manifest = JSON.parse(read(link[1]));
+  assert.equal(manifest.name, "DEFCON Board");
+  assert.ok(manifest.short_name && manifest.short_name.length <= 12, "short_name is missing or longer than 12 characters");
+  assert.ok(["fullscreen", "standalone"].includes(manifest.display), `display ${manifest.display}`);
+  // every address is relative to the manifest, so the app can be served from any folder
+  for (const key of ["start_url", "scope"]) {
+    assert.equal(typeof manifest[key], "string", `${key} missing`);
+    assert.ok(!/^[a-z][a-z0-9+.-]*:|^\//i.test(manifest[key]), `${key} is not relative: ${manifest[key]}`);
+  }
+  assert.ok(fs.existsSync(path.join(APP_ROOT, manifest.start_url)), `start_url ${manifest.start_url} does not exist`);
+  for (const key of ["background_color", "theme_color"]) assert.match(manifest[key], /^#[0-9a-f]{6}$/, key);
+  const theme = /<meta name="theme-color" content="([^"]*)">/.exec(html);
+  assert.ok(theme && theme[1] === manifest.theme_color, "theme-color of the page and of the manifest differ");
+
+  // width and height of a PNG from its header (IHDR is the first chunk)
+  const pngSize = (rel) => {
+    const b = fs.readFileSync(path.join(APP_ROOT, rel));
+    assert.equal(b.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", `${rel} is not a PNG`);
+    assert.equal(b.subarray(12, 16).toString("latin1"), "IHDR", `${rel}: no IHDR`);
+    return { w: b.readUInt32BE(16), h: b.readUInt32BE(20), colourType: b[25], bytes: b.length };
+  };
+  const sizes = new Set();
+  let maskable = 0;
+  let bytes = 0;
+  assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 2, "icons missing");
+  for (const icon of manifest.icons) {
+    assert.ok(!/^[a-z][a-z0-9+.-]*:|^\//i.test(icon.src), `icon address is not relative: ${icon.src}`);
+    assert.equal(icon.type, "image/png");
+    const size = pngSize(icon.src);
+    assert.equal(`${size.w}x${size.h}`, icon.sizes, `${icon.src} is ${size.w}x${size.h}, the manifest says ${icon.sizes}`);
+    assert.ok(size.colourType === 2, `${icon.src} must be an opaque RGB picture (an icon with holes gets a white ground on some home screens)`);
+    if (icon.purpose === "maskable") maskable += 1;
+    else sizes.add(icon.sizes);
+    bytes += size.bytes;
+  }
+  assert.ok(sizes.has("192x192") && sizes.has("512x512"), "icons of 192 and of 512 pixels for any purpose are needed to install the page");
+  assert.equal(maskable, 1, "one maskable icon");
+
+  const touch = /<link rel="apple-touch-icon" href="([^"]+)">/.exec(html);
+  assert.ok(touch, "apple-touch-icon link missing");
+  const t180 = pngSize(touch[1]);
+  assert.deepEqual([t180.w, t180.h, t180.colourType], [180, 180, 2], "apple-touch-icon must be 180 x 180, opaque RGB");
+  const fav = /<link rel="icon" type="image\/png" sizes="(\d+)x(\d+)" href="([^"]+)">/.exec(html);
+  assert.ok(fav, "icon link missing");
+  const f = pngSize(fav[3]);
+  assert.deepEqual([f.w, f.h], [Number(fav[1]), Number(fav[2])], "size of the page icon");
+  c.numbers({ icons: manifest.icons.length, iconBytes: bytes + t180.bytes, manifestBytes: Buffer.byteLength(read(link[1])) });
+});
+
 await t.test("sources: sandbox rules of spec section 1 hold in the page's own code", async (c) => {
   const dir = path.join(APP_ROOT, "src", "ui");
   const files = ["src/main.js", ...fs.readdirSync(dir).filter((f) => /\.(js|css)$/.test(f)).map((f) => `src/ui/${f}`)];

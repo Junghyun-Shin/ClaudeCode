@@ -19,7 +19,8 @@ emitter on.
     node app/tools/serve.mjs --port 8080
 
 Then open http://127.0.0.1:8080/. Node 22 or later, no packages to install. The page needs WebGPU or WebGL2
-with float render targets; it picks the plate size (1k, 2k) that fits the window.
+with float render targets; it picks the plate size (1k, 2k) that fits the window. `app/` is a plain folder of
+static files: served from an https address it can also be put on a home screen (`app/README.md`).
 
 Controls: click a number panel or press 1 to 5 to change the level; the sheet (button at the edge, or S) holds
 the countdown target, hold / resume / reset, exposure, room lights, sound and the diagnostics.
