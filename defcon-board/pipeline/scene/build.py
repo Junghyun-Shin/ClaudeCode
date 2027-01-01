@@ -70,14 +70,36 @@ TOP_STRIP_PAINT = [(21.0, -8.25), (22.2, -7.61), (31.6, -7.61), (32.4, -8.25), (
 # at X 44 to 48, 0.022 to 0.025 from X 48 to 62, 0.012 at X 64 to 66), and across the strip, which is a fifth
 # darker at its upper edge than at the lower one in frame 1 (a quarter in the picture, of which the key, which
 # falls towards the top edge, gives a third). Under the key of KEY_RUN the strip is as light a metal as the
-# strips between the modules.
-TOP_STRIP_TONE = [(0.0, 0.43), (4.0, 0.61), (7.0, 0.88), (17.5, 0.98), (19.5, 0.61), (21.5, 0.47), (22.5, 0.65),
-                  (31.5, 0.63), (33.0, 0.80), (35.0, 0.98), (41.0, 1.00), (43.5, 0.73), (47.0, 0.65), (49.0, 0.92),
-                  (52.0, 0.95), (54.0, 1.14), (62.8, 1.02), (64.6, 0.66)]
+# strips between the modules. One knot for each cell of 2: the mean of the frame's band (its centre +-0.15)
+# over what the render gave in that cell, in two passes. A curve with a knot every 2 to 10 units left the model
+# at 0.75 to 0.87 of the frame from X 58 to 64, at 0.75 and 0.84 at X 14 and 40 and at 0.65 to 0.73 on the line
+# over HOURS at X 26 to 28. Two cells are not followed. At X 2 the frame's band is as dark as paint (0.007 to
+# 0.008), which bare metal under the key does not reach whatever its tone (0.009 to 0.010, its sheen). The
+# cell at X 32 holds the upper end of a strip between the modules, which frame 1 has 0.13 further right than
+# its camera puts the model's: there and at X 34 the knots are fitted beside that strip.
+TOP_STRIP_TONE = [(-4, 0.36), (-2, 0.39), (0, 0.41), (2, 0.36), (4, 0.60), (6, 0.77), (8, 0.91), (10, 1.02),
+                  (12, 0.79), (14, 1.25), (16, 1.10), (18, 0.69), (20, 1.00), (22, 0.76), (24, 0.54), (26, 1.18),
+                  (28, 1.18), (30, 0.51), (32, 0.45), (34, 1.04), (36, 1.37), (38, 0.78), (40, 1.20), (42, 0.95),
+                  (44, 0.68), (46, 0.75), (48, 0.84), (50, 0.79), (52, 0.69), (54, 1.37), (56, 1.24), (58, 1.50),
+                  (60, 1.14), (62, 1.25), (64, 1.03), (66, 0.39)]
 TOP_STRIP_RISE = [(-8.0, 0.78), (-7.45, 1.0)]
 LIP_Y0 = 9.7             # upper edge of the lip along the bottom; its lower edge is the outer box
 LIP_PAINT = (14.0, 53.8)     # lip: painted between these X, bare under DAYS and under SECONDS (ragged ends)
-LIP_TONE = [(LIP_PAINT[0], 0.52), (LIP_PAINT[1], 1.04)]     # tone of its metal under DAYS and under SECONDS
+# Tone of the lip's metal along X: what the band reads in frame 1 over what the metal gives under the light of
+# the scene, by stations of 2 (by quarter units at the left end). The sRGB level of the frame's band at the peak
+# across it is 79, 72, 68, 63, 72, 67, 63, 67 and 69 under DAYS (X -4 to 12) and 67, 82, 83, 88, 90, 85, 83, 81
+# and 72 under SECONDS (X 54 to 70). With one tone for each end the model read 0.88, 0.77 and 0.80 of that at
+# X -4 to 0 and 1.07 to 1.15 from X 6 to 12, and 1.03 to 1.09 from X 54 to 58 but 0.82 to 0.88 from X 62 to 68:
+# the key thins out towards both ends of the unit, and the frame's band does not. Its left end is the brightest
+# part of the band under DAYS in both frames (frame 1: 0.095 to 0.101 from X -4.25 to -3.5 against 0.057 on
+# average; frame 2: 0.012 to 0.015 against 0.009) under a key at half its level, so the metal there is as pale
+# as the lower tip of the end strip beside it (0.31 linear against 0.29 to 0.32). Where the frames disagree the
+# tone lies between them: frame 1 has the band 0.048 at X 8 between 0.056 and 0.055 on either side and 0.065 at
+# X -2, frame 2 has it level from X 4 to 12 (0.0093 to 0.0099) and at its mean at X -2.
+LIP_TONE = [(-4.2, 2.3), (-3.6, 2.3), (-3.3, 1.40), (-2.8, 1.40), (-2.4, 0.93), (-2.0, 0.93), (0.0, 0.85), (2.0, 0.42),
+            (4.0, 0.57), (6.0, 0.46), (8.0, 0.325), (10.0, 0.48), (12.0, 0.54), (14.0, 0.54), (53.8, 0.92),
+            (54.3, 0.92), (56.0, 1.27), (58.0, 1.13), (60.0, 1.14), (62.0, 1.20), (64.0, 1.17), (66.0, 1.15),
+            (68.0, 1.32), (70.0, 1.16)]
 RAIL_PAINT = (5.0, 5.7, 4.4)     # strips between the modules: bare above this height, painted below (frame 1)
 # Tone of each of these strips in its dirty upper part and in its clean lower part (see RAIL_DIRT), on top of the
 # curve along Y that the three share. The three read alike in frame 1: 0.064, 0.062 and 0.065 on average from
@@ -2036,7 +2058,7 @@ def build_scene(**kw):
     # Lip: under DAYS the metal is duller and dirtier than under SECONDS (frame 1: 0.63 of it, and uneven by
     # 17 % from one quarter unit to the next against 12 %). Grime and dark chips lie where the frames have them
     # (LIP_DIRT), little of either on the clean stretches, and the paint of the face wavers over its upper edge
-    # (LIP_EDGE_PAINT).
+    # (LIP_EDGE_PAINT). Its tone follows the level of the frame's band along X (LIP_TONE).
     M["lip"] = mat_bare("lip", c709(0.135, 0.135, 0.138), rough=0.5, seed=7, scale=36.0, along="x", soft=True,
                         fine=0.3, tone=("x", LIP_TONE),
                         mottle=[("x", [(LIP_PAINT[0], 1.6), (LIP_PAINT[1], 1.0)]), ("x", dirty(LIP_DIRT, 0.45, 1.5))],
