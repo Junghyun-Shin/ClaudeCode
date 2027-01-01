@@ -113,11 +113,11 @@ middle of the picture and checked in frame 2. [M unless marked]
 | Wall plane | Z = 4.8 + 0.065 (Y - 17.5): the wall leans back by 3.7 degrees toward the bottom |
 | Sheet rows | four rows, separated by horizontal channels with centre lines at Y -10.5, 18.02 and 42.5 |
 | Sheet seams (X of the gaps) | top and third row 17.63 .. 19.22 and 52.23 .. 53.67; second row 8.93 .. 10.22 and 61.22 .. 62.70; bottom row -16.57 .. -15.48 and 34.93 .. 36.00 |
-| Rim of every sheet | a flat member 0.45 wide (flat-topped profile, 0.45 to 0.50 wide at half height, in both frames), standing 0.30 proud of the sheet, its sides reaching back 0.72 to the band between the rims (frame 1 sees the underside of an upper rim 0.5 high from 37 degrees below); lighter neutral grey paint with a satin sheen, uneven along a level rim in the same pattern on the two rims of a channel, and slight on the upright members; rim centres 1.45, 1.80 and 1.92 apart across the three channels |
+| Rim of every sheet | a flat member 0.45 wide (flat-topped profile, 0.45 to 0.50 wide at half height, in both frames), standing 0.30 proud of the sheet, its sides reaching back 0.72 to the band between the rims (frame 1 sees the underside of an upper rim 0.5 high from 37 degrees below); lighter neutral grey paint with a satin sheen, uneven along a level rim (dull stretches some 6 P long at the same places on the two rims of a channel, and patches about 1 P long that every rim has on its own), and slight on the upright members; rim centres 1.45, 1.80 and 1.92 apart across the three channels |
 | Band between the rims | in every channel and in every upright seam a flat dark brown face from rim to rim, 0.72 behind the front of the rims; in frame 2 it reads 0.53, 0.47, 0.34 (red, green, blue) of the sheet beside it; its finish is taken to be the sheets' own [I] |
-| Clamp plates | 1.45, 1.70 and 1.85 wide at the top, middle and lower channel, reaching 0.5 beyond both rims (2.9, 3.25 and 3.37 high; measured 2.75, 3.0 to 3.2 and 3.3), 0.2 thick, with a round bolt head 0.64 across in the middle, painted like the plate (13 to 15 px in frame 2, 5 to 6 px in frame 1), low and flat on top (0.12 high [I]): top and bottom channel at X -24.3, -3.45, 9.1, 22.4, 50.9, 62.75, 81.4, 93.1; middle channel at -19.1, 5.75, 65.8, 89.9. One more plate, 3.3 x 1.65, lies across the upright seam of the bottom row at X -16.03, Y 53.2 (frame 1; its upper edge shows at the lower edge of the front view) |
+| Clamp plates | 1.45, 1.70 and 1.85 wide at the top, middle and lower channel, reaching 0.5 beyond both rims (2.9, 3.25 and 3.37 high; measured 2.75, 3.0 to 3.2 and 3.3), 0.2 thick, with a round bolt head 0.64 across in the middle, painted like the plate (13 to 15 px in frame 2, 5 to 6 px in frame 1), a low stud, flat on top, with a tight edge (0.12 high, edge radius 0.03 [I]): top and bottom channel at X -24.3, -3.45, 9.1, 22.4, 50.9, 62.75, 81.4, 93.1; middle channel at -19.1, 5.75, 65.8, 89.9. One more plate, 3.3 x 1.65, lies across the upright seam of the bottom row at X -16.03, Y 53.2 (frame 1; its upper edge shows at the lower edge of the front view) |
 | Caps across the seams of the second row | 3.2 x 0.3 at Y 11.65, X 9.57 and 61.96 |
-| Slots | clusters of 2 x 2 slots with round ends (each slot 0.56 x 0.21, 0.26 apart in a row, the rows 0.12 apart: a cluster 1.38 x 0.54), cluster pitch 2.40 x 1.60, centred in every sheet; the sheet is pressed in around every cluster (depth 0.025 [I]) and grimy along the columns of clusters: darker there than between two columns by 0.11, on the middle sheet of the bottom row by 0.02 |
+| Slots | clusters of 2 x 2 slots with round ends (each slot 0.56 x 0.21, 0.26 apart in a row, the rows 0.12 apart: a cluster 1.38 x 0.54), cluster pitch 2.40 x 1.60, centred in every sheet; the sheet is pressed in around every cluster (depth 0.025 [I]) and grimy along the columns of clusters: darker there than between two columns by 0.14 from the top of a sheet to its bottom, on the middle sheet of the bottom row by 0.02 |
 | Tubes | two vertical tubes, diameter 0.88 (11.7 to 12.2 px in frame 1), axis at X 3.92 and 61.7, Z 1.4, from above the picture through the unit down to the top of the number panels; where a tube leaves the unit a flat block lies under the unit, 1.8 wide, 1.8 deep with its rear edge at the back of the tube and 0.2 thick (frame 1: an even patch 24 px wide and 13 to 16 px high between the lower front edge of the unit and the tube, no front face; depth and thickness [I]); neither frame shows a collar above the unit or at the panels |
 
 How well this is known:
@@ -175,55 +175,90 @@ How well this is known:
   that is symmetric about the column is 5.6 % in frame 1 and 4.4 to 5.9 % in frame 2, the part with a light
   and a shadow side 0.8 % and 0.2 to 2.9 %, no more than an error of 0.2 P in the place of the columns
   gives. A relief would have a light and a shadow side that swap with the light (the pressed relief of the
-  model gives 0.4 % symmetric and 1.9 % one-sided in frame 1), so the bands are on the paint: modelled as
-  grime over the width of a cluster along every column, darker than between two columns by 0.11 (0.02 on
-  the middle sheet of the bottom row), uneven from place to place, with the tone of the sheet as a whole
-  unchanged. Render: 5.4 to 6.5 % in the pool of frame 1 (two renders; the measure is good to about one
-  point) and 5.2 to 5.5 % in frame 2 (without the grime 2.0 % and 0.2 to 1.4 %); 5 to 7 % in the front
-  view. Sheets that the frames do not resolve are given the same as the three that have it. [M amplitude
-  and symmetry, I grime]
+  model gives 0.4 % symmetric and 1.9 % one-sided in frame 1), so the bands are on the paint. On two regions
+  left of the unit frame 1 has 5.6 and 6.3 %, on three regions of the right wall frame 2 has 5.2, 5.9 and
+  8.7 %, and in both frames the stripes run through from the top of a sheet to its bottom. Modelled as
+  grime over the width of a cluster along every column, darker than between two columns by 0.14 (0.02 on
+  the middle sheet of the bottom row) over the whole height of a sheet, one column 0.8 to 1.2 times the
+  next, with the tone of the sheet as a whole unchanged. Render, same regions: 6.3 and 6.4 % in frame 1
+  and 6.8, 6.4 and 7.3 % in frame 2 (the measure is good to about one point; without the grime 2.0 % and
+  0.2 to 1.4 %); 5.8 to 6.7 % in the front view. Grime of 0.11 in patches along a column gave 5.2 to 5.6 %
+  and 5.1 to 5.9 % with broken stripes. Sheets that the frames do not resolve are given the same as the
+  three that have it. [M amplitude, symmetry and run, I grime]
 - The rims. Across a channel frame 1 shows, from the top: the flat front of the upper rim (flat-topped, 0.45
   to 0.50 wide at half height), its underside as a bluish tail 0.5 long, the band between the rims (dark where
   the upper rim shades it, lit below) and the flat front of the lower rim. A half-round front gives a peak
   half as wide and a lower rim half as bright; it was tried and dropped. Along a rim the level changes by
   about a third over 4 to 8 P, on both rims of a channel alike: in spans of 2 P along the middle channel left
   of the unit the peaks of the two rims rise and fall together (correlation of their logarithms 0.83; they
-  differ by 7 of 255 in the median) and the brightest span is 1.44 times the median. Modelled as wear of the
-  rim paint that changes along the rim only, the same on the two rims of a channel, most of a rim near its
-  clean sheen with dull stretches some 6 P long (render: correlation 0.99, the two rims within 4 of 255,
-  brightest span 1.3 to 1.4 times the median). At a quarter of a P the two rims of the film vary by 3 to
-  14 %, each on its own (correlation 0.1 to 0.2), part of it grain; every rim is given its own fine scuffs,
-  which make 2 to 5 %. [M, I cause] The upright rims at the
+  differ by 7 of 255 in the median) and the brightest span is 1.44 times the median. Below 2 P the two
+  rims differ: with the mean over 6 P taken off, in steps of a quarter P, their levels correlate 0.55 and
+  -0.07 on the middle channel left and right of the board, 0.40 on the lower channel and 0.94 and 0.22 on
+  the upper one (frame 1; part of the difference is grain), while their means over 2 P correlate 0.88 and
+  0.98 on the middle channel. Modelled as wear of the rim paint, most of a rim near its clean sheen with
+  dull stretches some 6 P long, at the same places on the two rims of a channel and elsewhere on the next
+  channel, and on top of it, for every rim on its own, a sheen 0.1 to 1.9 times as strong in patches about
+  1 P long, a tone that changes in patches nearly 2 P long, and fine scuffs. Render, middle channel left
+  and right of the board: 0.56 and 0.71 at a quarter of a P in frame 1 and 0.37 and 0.65 in the front view
+  (0.91 to 0.94 with the wear alone), 0.89 and 0.99 for the means over 2 P; the medians of the two rims
+  left of the unit are 0.057 and 0.060 (frame 0.055 and 0.056), the brightest span 1.4 times the median;
+  rims of different channels correlate -0.03 and 0.10 on average in the front view (0.31 and 0.41 before).
+  The patches on the rims left and right of the board read 1.18 and 0.85 of the frame's. The sheets under
+  them get the same wash (8.5 and 8.8, scene-linear x 1000) and the rims 17.7 and 12.0 of it, with 10.3 and
+  11.7 from the dome. Two causes: the dull and the clean stretches of the model lie elsewhere than the
+  frame's (frame: dull from X -15.5 to -9.5 and right of 79.5, bright from -25.5 to -15.5 and from 67.5 to
+  79.5; model: brightest from -13.5 to -9.5, dull right of 75.5; the two profiles correlate 0.05 left and
+  0.74 right of the board), and the clean stretches are 1.1 to 1.2 times brighter left than right where
+  the frame has them alike (the left patch is 11, the right one 16 degrees off the mirror direction of the
+  wash). The pattern is a noise and no place in it fits both sides (best displacement -6 to -8 P on the
+  left, +4 P on the right); a pattern read from the frame would. [M, I cause] The upright rims at the
   seam of the bottom row read 0.3 to 0.45 of the level rims next to them in the pool of frame 1 (sRGB 38 to 45
   against 64 to 88) and like them outside the pool; modelled as the same paint with little sheen on the
   upright members. [M levels, I cause] The colour of the paint is read where there is no sheen: the upright
   rims are sRGB 38, 45, 47 in frame 1 (render 37, 44, 46), a little bluer than the sheet beside them, which
   makes the paint a neutral grey. The sheen of the level rims in the pool is bluer in frame 1 (linear B : G
   1.03 to 1.11) than in the render (0.81 to 0.83), where it has the colour of the wash lamp. [M]
-- The clamp plates read differently at the three channels: 1.43 to 1.57 wide at the top channel (both
-  frames), 1.60 to 1.80 at the middle one, 1.77 to 1.90 at the lower one (frame 1); 2.75 high at the top
-  (frame 2), 3.0 to 3.2 at the middle (both frames), 3.3 at the lower channel. The bolt head is round; in
-  frame 2 it has a flat top as light as its plate and a narrow shadow at its lower right, and in frame 1 it
-  reads 0.8 to 1.2 of its plate. Modelled as a low head, flat on top with a rounded edge, in the paint of the
-  plate (a domed head reads 0.3 to 0.8 of the plate, because the sheen of the plate does not follow the
-  dome). [M] The model follows these readings. They are sizes on the fitted wall plane: the slot
-  pitch read the same way scatters by 5 to 10 % between regions (2.16 next to the top channel in frame 2),
-  so plates of one size, about 1.7 x 3.1, are not excluded. [I that they differ]
+- The clamp plates read differently at the three channels: 1.43 to 1.57 wide at the top channel (both frames),
+  1.60 to 1.80 at the middle one, 1.77 to 1.90 at the lower one (frame 1); 2.75 high at the top (frame 2), 3.0
+  to 3.2 at the middle (both frames), 3.3 at the lower channel. The bolt head is round; in frame 2 it has a
+  flat top as light as its plate and a narrow shadow at its lower right, and in frame 1 it reads 0.8 to 1.4 of
+  its plate. Modelled as a low stud, flat on top with a tight edge (radius 0.03), in the paint of the plate.
+  In the pool four fifths of what a plate reflects into frame 1 is sheen, which a face turned 15 degrees away
+  loses: a domed head reads 0.3 to 0.8 of the plate; an edge rounded over 0.08 puts a dark ring all round the
+  head, which the frames do not show (mean of a ring from 0.6 to 1.25 of the radius: 0.69 to 0.76 of the plate
+  in frame 1, 0.77 and 0.83 in frame 2; 0.60 to 0.78 with a head 0.18 high and an edge of 0.10); with the
+  tight edge the top is as light as the plate (0.91 to 1.01) and only the side that faces away from the camera
+  is dark, in frame 2 the lower right one as in the frame (ring 0.76 to 0.85). [M] The model follows these
+  readings. They are sizes on the fitted wall plane: the slot pitch read the same way scatters by 5 to 10 %
+  between regions (2.16 next to the top channel in frame 2), so plates of one size, about 1.7 x 3.1, are not
+  excluded. [I that they differ] In frame 1 the plates near the mirror direction of the wash read brighter
+  than the frame's: 1.34, 1.55 and 1.63 at X -3.45, 9.1 and 22.4 of the lower channel, and 1.2 to 1.6 on the
+  plate across the seam of the bottom row; the plates at -19.1 and 65.8 read 0.94 and 1.06 and the one at 89.9
+  0.78. The plate across the seam lies in the patch over that seam (wall L 44-54: 1.21). Zone by zone on the
+  wall plane, the part of the patch across the plate reads 1.24 and the part above it 1.06: there the sheet
+  right of the seam reads 0.99, a strip 1.2 wide beside the seam 1.21 (the frame is darker there), the upright
+  rims 1.15 and 1.00, and the band of the seam 0.0052 against 0.0043, the frame's black floor. One paint does
+  not give all of them: with less sheen and a lighter paint (albedo 0.0975, specular level 0.40) the three of
+  the lower channel come to 1.06 to 1.12 but the plate at -19.1 falls to 0.82, and outside the pool the plates
+  then read 1.6 times the sheets, where the frame has them alike. [M]
 - The tubes. Between the unit and the panels the lit side of a tube brightens downwards in frame 1 (peak sRGB
   41 and 44 at Y 12.5, 45 and 52 at 14.5, 52 and 58 from 18.5 on, left and right tube), 5 to 9 px wide at
   half height on a tube 11.8 px wide and 2.6 to 5.5 times the wall beside it; in frame 2 it is level (42 to
   45 and 50 to 53). Above the unit the tube is as dark as the sheets (1.1 to 1.6). A paint with a sheen that
   matches the pool is about twice too bright above the unit (albedo 0.054, roughness 0.65, specular level
   1.8: 2.26), a matt mid-grey that matches the pool 3 to 4 times. So the tube is a dark matt paint (albedo
-  0.051, roughness 0.75, specular level 0.5), which the room alone brings close above the unit (1.17 at
-  2000 px, 0.96 on the half-size picture, where the frame reads 0.0040), and the key lights it between the
+  0.039, 0.054, 0.053 red, green, blue; roughness 0.75, specular level 0.5), which the room alone brings
+  close above the unit (1.16 at 2000 px, 0.95 on the half-size picture, where the frame reads 0.0040),
+  and the key lights it between the
   unit and the panels through openings no wider than the tube (`KEY_TUBES`). The matt tube is lit wider than
   the frame shows (on average 7.9 against 6.7 px at half height on the left tube, 6.6 against 6.0 on the
-  right), so the level is set on the patches over its width (1.05 / 0.97); the peaks then read 0.77 to 0.88
-  of the frame's on the left tube and 0.82 to 1.06 on the right. In the pool the tubes of the render are
-  redder than the frame's (sRGB 46, 48, 45 against 41, 48, 45 on the left patch, 49, 51, 46 against 44, 53,
-  51 on the right one): the frame shows them in the colour of the lit wall, the key that lights them here is
-  warm. [M profile and colour, I paint]
+  right), so the level is set on the patches over its width (0.97 / 0.97); the peaks then read 0.77 to 0.88
+  of the frame's on the left tube and 0.82 to 1.06 on the right. Over their lit length frame 1 has the tubes at
+  sRGB 34, 41, 40 (left) and 36, 46, 44 (right), linear R : G 0.72 and 0.67 and B : G 0.93 and 0.95: the
+  colour of the lit wall, although the key that lights them here is warm. A neutral paint (0.051, 0.051,
+  0.048) gave R : G 0.90 and 0.91, so the paint has the cast of the sheets (red 0.76, green 1.05, blue 1.10
+  of that grey), which gives sRGB 33, 40, 39 and 37, 45, 42: R : G 0.71 and 0.72, B : G 0.94 and 0.89.
+  [M profile and colour, I paint]
 
 ## Light, colour and materials (calibrated against the frames)
 
@@ -310,8 +345,9 @@ sampling along the rims gave 1.4 to 2 outside and 3 to 5 inside). Along a level 
 changes between sRGB 43 and 88 in patches 4 to 8 P long; the upright rims of the bottom row read 38 to 45
 there. That fits one dark paint, matt to satin on the sheets and satin on the plates, a dark matt paint on the
 tubes, which the key lights in the pool (see Wall and mounting), and a lighter satin paint on the rims whose
-sheen changes along a rim (specular level 0.8 to 2.7 with roughness 0.56 to 0.42) and is slight on the
-upright members (0.25 to 0.7). A glossier rim paint (roughness 0.3 and 0.36) was too bright near the mirror
+sheen changes along a rim (specular level 0.8 to 2.1 with roughness 0.56 to 0.47, and 0.1 to 1.9 times that
+in patches that every rim has on its own) and is slight on the upright members (0.25 to 0.56). A glossier
+rim paint (roughness 0.3 and 0.36) was too bright near the mirror
 direction and too dark away from it, and uneven roughness alone leaves the rims even, because the lobes of a
 rough and of a smooth paint cross at the angle frame 1 looks from. [M ratios, I paints]
 
