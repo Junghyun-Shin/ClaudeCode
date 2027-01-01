@@ -462,9 +462,11 @@ const setRange = (locator, value) =>
     el.dispatchEvent(new Event("change", { bubbles: true }));
   }, value);
 
+// A picture for the record, not a measurement: where the GPU is emulated, a 3840 x 2160 window takes most of Playwright's
+// default 30 s to capture, and now and then more.
 const shot = async (p, name) => {
   const file = path.join(SHOTS, `${name}.png`);
-  await p.page.screenshot({ path: file });
+  await p.page.screenshot({ path: file, timeout: 120000 });
   return file;
 };
 

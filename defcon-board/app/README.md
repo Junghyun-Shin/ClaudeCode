@@ -143,14 +143,14 @@ the same numbers.
 | --- | --- | --- |
 | T1 tiles decoded, checksum mismatches | 0 | 117 tiles, 0 mismatches; 0 differences to the Python decoder in 1 829 220 values |
 | T2 lamp: green weight after make 10 / 50 / 90 % | plausible | 73 / 125 / 208 ms; after break 50 % at 18 ms, 10 % at 70 ms |
-| T3 mean / max relative error (default, scalar, RGB weights) | 5e-4 / 3e-3 | 1.44e-4 / 5.00e-4, 1.54e-4 / 5.02e-4, 1.46e-4 / 5.00e-4 |
-| T3 with the 16-bit target forced (worst mean and worst maximum of the four sets) | 5e-4 / 3e-3 | 2.69e-4 / 2.16e-3 |
-| T4 glare off, max abs error, peak 1 / peak 4 | 2e-3 | 2.88e-4 / 6.23e-4 |
+| T3 mean / max relative error (default, scalar, RGB weights) | 5e-4 / 3e-3 | 1.44e-4 / 5.01e-4, 1.53e-4 / 5.02e-4, 1.46e-4 / 5.01e-4 |
+| T3 with the 16-bit target forced (worst mean and worst maximum of the four sets) | 5e-4 / 3e-3 | 2.69e-4 / 1.99e-3 |
+| T4 glare off, max abs error, peak 1 / peak 4 | 2e-3 | 2.89e-4 / 9.06e-4 |
 | T4 glare on, mean abs error relative to peak | 1e-2 | 3.03e-6 |
-| T4 with the 16-bit target forced, peak 1 / peak 4 | 2e-3 | 9.38e-4 / 2.13e-3 (known limit, see below) |
+| T4 with the 16-bit target forced, peak 1 / peak 4 | 2e-3 | 9.32e-4 / 2.13e-3 (known limit, see below) |
 | T5 canvas at 1:1 against `to_srgb8`, mean difference | 2/255 | 0.25/255, largest 1 |
-| T5 HDR canvas: largest change of a midtone (0.02 to 0.25) between peak 1 and the HDR peak | 4 % | 3.07 % (64 186 such pixels) |
-| E2E page: accumulation mean / max relative error | 5e-4 / 3e-3 | 1.44e-4 / 5.00e-4 |
+| T5 HDR canvas: largest change of a midtone (0.02 to 0.25) between peak 1 and the HDR peak | 4 % | 3.04 % (64 158 such pixels) |
+| E2E page: accumulation mean / max relative error | 5e-4 / 3e-3 | 1.44e-4 / 5.01e-4 |
 | E2E page: canvas screenshot against numpy, mean difference | 2/255 | 0.25/255 at 1280 x 800, 0.20/255 at 1170 x 2532, 0.25/255 at 2560 x 1440; largest 1 |
 
 What the controls and the loader do when they are pushed (same browser, three runs of the suite; the
@@ -249,7 +249,7 @@ replaces them without a change to the app:
   prescribes. That passes T3 and T4 at peak 1, but not T4 at peak 4 in sRGB (2.13e-3 against 2e-3; P3 has
   1.73e-3). The baked plate has a rectangle of its own for almost every emitter, so the running sum is rounded
   to a half float after each of up to 116 draws; a 16-bit sum that is rounded a single time would give
-  1.05e-3 (sRGB) and 8.45e-4 (P3) and meet the limit. Only a WebGPU device without `float32-blendable` on an
+  1.01e-3 (sRGB) and 8.24e-4 (P3) and meet the limit. Only a WebGPU device without `float32-blendable` on an
   HDR display is affected, and the error stays below one step of an 8-bit display (3.9e-3). The two cases
   are reported as `todo` with these numbers; details and the possible fix are in `src/engine/README.md`.
 - Browser tests use the 1k tier (CPU budget), except the as-shipped case named above. Tier logic is tested
