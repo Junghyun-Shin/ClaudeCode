@@ -6,14 +6,14 @@
    "path": "1k/manifest.json",
    "width": 960,
    "height": 600,
-   "bytes": 6186842
+   "bytes": 6192698
   },
   {
    "tier": "2k",
    "path": "2k/manifest.json",
    "width": 1920,
    "height": 1200,
-   "bytes": 22737391
+   "bytes": 22760805
   }
  ]
 }

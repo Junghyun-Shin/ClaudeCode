@@ -56,6 +56,7 @@ Needs Python 3.11+ with `bpy` (Blender 5.x as a module), `numpy`, `scipy`, `open
 
     export DEFCON_TEXCACHE=/some/scratch/dir    # lettering maps, one folder for each state of textures.py
     python -m pipeline.bake.bake render   --tier 2k --work /some/work/dir --quality final
+    python -m pipeline.bake.layerscan /some/work/dir/2k
     python -m pipeline.bake.bake assemble --tier 2k --work /some/work/dir --plates app/plates
     python -m pipeline.bake.bake verify   --tier 2k --work /some/work/dir --plates app/plates
     python -m pipeline.bake.bake assemble --tier 1k --from-tier 2k --work /some/work/dir --plates app/plates
@@ -69,12 +70,21 @@ region of the board within 2 %. The plate in `app/plates/` measured:
 | State | mean | RMS | worst region | picture, mean difference |
 |---|---|---|---|---|
 | 03 00 22 34, level 3 (2k / 1k) | +0.12 % / +0.13 % | 0.61 % / 0.44 % | 0.52 % | 0.28 / 255, 0.21 / 255 |
-| every emitter on (2k / 1k) | +0.09 % / +0.10 % | 0.62 % / 0.46 % | 0.50 % | 0.32 / 255, 0.24 / 255 |
+| every emitter on (2k / 1k) | +0.09 % / +0.10 % | 0.62 % / 0.46 % | 0.48 % | 0.32 / 255, 0.24 / 255 |
 
-On 4 CPU cores the 2k bake takes two to two and a half hours. This run shared the cores with other renders
-and took 2 h 38 min: two full-plate room layers of 41 and 27 minutes, 104 LED layers of 21 to 46 seconds
-(48 minutes), the rest in 14 minutes, two check renders of 14 minutes each. The run before it, less
-disturbed, took 2 h 03 min.
+These gates compare renders that are made in the same way, so they do not see what the denoiser takes from a
+layer whose light was found by chance. `layerscan` does: it compares every layer with its own raw image, zone
+by zone. On this plate it named one layer of 117, the blue indicator lamp (6 % of the light missing in the zone
+from 0.1 to 1 % of the layer's peak, 11 % on the face beside the lamp): Cycles had not sampled its dim glass
+as a light. That layer was rendered again with the glass sampled as a light (denoised / raw now within 0.4 %
+of 1 in every ring round the lamp); the other three lamp layers, rendered again with the same code, came out bit
+for bit as baked.
+
+On 4 CPU cores the 2k bake takes two to two and a half hours when it has the machine to itself (2 h 03 min
+for an earlier plate). This run shared the cores with other renders throughout and took 4 h: two full-plate
+room layers of 48 and 45 minutes, 104 LED layers of 25 to 106 seconds (95 minutes), the numerals, the sign,
+the label and the lamps in 15 minutes, two check renders of 17 and 19 minutes, and 2 minutes to assemble and
+verify both tiers.
 
 ## Tests
 
