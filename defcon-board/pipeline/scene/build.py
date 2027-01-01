@@ -1937,17 +1937,19 @@ def build_scene(**kw):
     # looks within ten degrees of the mirror direction of the key lamp: two thirds of what it shows of a member
     # is the warm sheen of the lamp (linear R/G 1.09 on its own) and one third the paint. There the uprights read
     # R/G 0.89 to 0.91, the top members 0.93 to 0.95 and the members of the open frame 0.96 to 1.07, with B/G
-    # 0.61 to 0.77. The paint is as yellow as the uprights allow (R/G 0.75, B/G 0.58: uprights 0.93 to 0.95, top
-    # members 0.93, open frame 0.96 to 0.97, B/G 0.66 to 0.68); frame 2, where the members lie at the black
-    # floor of the film, does not show the hue.
+    # 0.61 to 0.77. One paint (R/G 0.75, B/G 0.58) lies between them: uprights 0.94 to 0.96, top members 0.94
+    # to 0.95, open frame 0.96 to 0.99, B/G 0.68 to 0.70. Frame 2, where the members lie at the black floor of
+    # the film, does not show the hue.
     M["olive"] = mat_paint("olive", c709(0.0526, 0.0702, 0.0407), rough=0.5, var=0.2, seed=9, dust=0.5)
     # Sides of the sign box and of the panel boxes. Reference frame 1 sees their undersides in the light of the
     # room only, as a dark blue, sRGB about (12, 20, 28): in that cool light a neutral dark paint. Satin.
     M["box_dark"] = mat_paint("box_dark", c709(0.052, 0.060, 0.060), rough=0.35, var=0.15, seed=10)
     # Frame of the sign: a dark paint with the same satin sheen, of which four fifths of what reference frame 1
     # shows of a member is the sheen of the lamp. Its four members read 0.044 (top), 0.025 (left), 0.045 (right)
-    # and 0.116 (bottom) there, which no one paint gives; all four have less blue than the lamp's sheen
-    # (B/G 0.62 to 0.68 against 0.76), so the paint is a dark brown (B/G 0.52)
+    # and 0.116 (bottom) there, which no one paint gives (here 0.054, 0.078, 0.054, 0.061). Frame 2, where
+    # that sheen does not reach the camera, has 0.034, 0.018, 0.029 and 0.020 (here 0.020, 0.016, 0.029,
+    # 0.019): the level of the paint. In frame 1 all four have less blue than the lamp's sheen (B/G 0.62 to
+    # 0.68 against 0.76), so the paint is a dark brown (B/G 0.52).
     M["olive_sign"] = mat_paint("olive_sign", c709(0.030, 0.027, 0.014), rough=0.5, var=0.2, seed=15, dust=0.3)
     M["lightbox"] = mat_plain("lightbox", c709(0.82, 0.82, 0.80), rough=0.7)
     M["sign_face"] = mat_sign_face("sign_face", tex["sign_mask"], tex["sign_mottle"], tex["sign_stain"])
