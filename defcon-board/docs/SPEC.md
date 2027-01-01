@@ -727,6 +727,15 @@ Light
   sign) reads 0.45 to 0.79 (Blacks). [M]
 - No lens blur, grain or flare in the product: the film's LED dots bloom and the model's are crisp; the dot
   profiles agree once the render is blurred like each frame (LEDs). [M; the choice is mine]
+  What that leaves, measured on the merged render of frame 1 (1 January 2027): the red of the LEDs lies as a haze
+  on the face round the windows in the film and much less in the model (face beside the windows R/G 0.89 to
+  0.98 against 0.78 to 0.85; the strip under the windows 1.59 to 2.13 against 1.07 to 1.18; away from the
+  digits, on the two lower panels, 0.94 and 1.02 against 0.90); the slots of the unlit wall read with six times
+  the film's contrast (band-pass contrast of 1.2 to 6 px on the upper left sheet 16.6 % against 2.6 %; in the
+  pool 31 against 22 and 25 against 23, the independent check's measure), which is the blur, the lifted blacks
+  and, in the dark, the compression of the film frame [I for the share of each]; and the film has a bright
+  soft glare in its upper right corner (sRGB 69 on average in 200 x 90 px, the model 11), a lamp or its flare
+  outside the board.
 
 Countdown unit
 - Indicator lamps, unlit: the film's glass is a darker jewel with an irregular, sharp, hook-shaped bright patch;
@@ -741,6 +750,10 @@ Countdown unit
   has it as dark as the rail's paint (0.019) (HOURS / MINUTES lower panel). [M]
 - Wear of the bare metal is the film's in extent, level and scale, not mark for mark (Module cells, Top strip,
   Bottom lip). [M]
+- The underside of the unit, which only frame 1 sees: under the lip the film has a lit band (sRGB 22 to 31 over
+  about 7 px) and a second thin line about 12 px lower (20 to 24), the model an even 12 to 14 (the independent
+  check's measure on the merged render). Light from below, which the rig does not have; nothing of it shows
+  from the front. [M]
 
 DEFCON sign
 - Frame of the sign: no one paint gives its four members (left member 1.24 to 1.47 of frame 1 and 1.59 of frame
