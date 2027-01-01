@@ -278,14 +278,21 @@ The pool on the wall (`WASH_MASK`). Read the same way on cells of the wall, the 
 of its level in the pool: left of the board 0.06 at Y 7, 0.18 at 9, 0.26 at 11, 0.45 at 13 and 1 from 15 on;
 right of it 0.1 at 9, 0.4 at 11, 0.8 at 13. So the border is slanted (the pool is full below
 Y = 14.5 - 0.0218 X on the wall plane) and has a long foot: a quarter of the level 3 P above that line,
-nothing 8.5 P above it. Right of the board the pool is 1.17 times as bright as left of it, and nearly twice
-as bright in a patch right of the sign (around X 62, Y 15). The third row shows no fall-off to the right up
+nothing 8.5 P above it. Right of the board the pool is 1.17 times as bright as left of it. Around the sign
+it is brighter still: on the sheet under the unit frame 1 reads 0.017 to 0.018 (display-linear) within some
+8 P of the sign on both sides, 0.015 to 0.013 from the right tube to the right end of the unit, and 0.010 in
+the pool left of the left tube and right of X 75. The mask has three Gaussian patches for that: a narrow one
+on either side of the sign (centres X 14 and 52, 3 P wide, +75 %) and a wide one right of it (centre X 64,
+8 P wide, +75 %), all centred at Y 16.3 and 9 P high; with them the cells of that sheet read 0.90 to 1.14
+of the frame on both sides of the sign (before, with one patch right of the sign, 0.63 to 0.82 left of it,
+and the front view showed the wall right of the sign 1.6 times as bright as left of it). Cells of 3 P carry
+about 20 % of scatter from the phase of the slot columns. The third row shows no fall-off to the right up
 to X 93; the second row is darker right of X 84 in the frame (0.64 to 0.92 of the level), which is not
 modelled. Rays of the wash that pass the two bays of the frame under the sign would light the wall behind
-them, which the front view sees as a lit band and frame 1 does not see at all; the bays are dark in frame 1
-(0.79 with the veil of the frame added to the render, see Blacks), so the wash is shaded there. These are
-properties of the lamp that the frames show but do not explain (barn doors, a second lamp); they are
-modelled as a mask on the lamp. In the pool the wash gives about half of the light on a sheet, the dome the
+them, which the front view sees as a lit band and frame 1 does not see at all; frame 2 shows the wall behind
+the bays dark and even (0.0032 to 0.0035 with no lit strip above the lower member), so the wash is shaded
+there. These are properties of the lamp that the frames show but do not explain (barn doors, a second
+lamp); they are modelled as a mask on the lamp. In the pool the wash gives about half of the light on a sheet, the dome the
 other half. [M shape, I cause]
 
 The dome (`DOME_REL`, `DOME_UP`, `DOME_EL`). Below the eye line the room gives a radiance of 0.00228 per unit
