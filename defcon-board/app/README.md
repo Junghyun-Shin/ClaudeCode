@@ -124,8 +124,9 @@ also the last case of `ui.test.mjs`, which otherwise loads the page as shipped (
 `DEFCON_UI_SKIP_AUTO=1` leaves that case out). Three cases of `ui.test.mjs` do not, because the choice
 among the installed tiers is what they are about: "a phone without 8 GB" and the first two "load guard"
 cases let the page choose on WebGL2, so with the 4k plate installed they load the 2k plate whole several
-times, and the first "load guard" case loads the 4k plate whole three times (`DEFCON_UI_SKIP_4K=1` leaves
-that case out; all three are skipped by themselves when no tier above 4 megapixels is installed). The 4k
+times, and the first "load guard" case loads the 4k plate whole twice and starts it a third time
+(`DEFCON_UI_SKIP_4K=1` leaves that case out; all three are skipped by themselves when no tier above
+4 megapixels is installed). The 4k
 plate is also loaded by one case of `engine-bands.test.mjs` (rows of the sum against its texels, both
 backends). The automatic choice itself is tested as arithmetic (`engine-units.test.mjs`, with the numbers
 of the installed plate) and in the browser on the small three-tier test plate (`engine-load.test.mjs`,

@@ -30,6 +30,12 @@ ended while the 4k plate was loading starts without it the next time and says wh
 `app/` is a plain folder of static files: served from an https address it can also be put on a home screen
 (`app/README.md`).
 
+To host it with GitHub Pages: in the repository's settings, under Pages, choose the source "Deploy from a
+branch", this branch and the folder "/ (root)". GitHub then serves the repository as it is, and the page is at
+`https://<owner>.github.io/<repository>/defcon-board/app/`. The empty file `.nojekyll` at the root of the
+repository is there for that: without it GitHub would run the files through Jekyll first. (Set up by hand in
+the settings; it was not tried from the machine this was built on.)
+
 Controls: click a number panel or press 1 to 5 to change the level; the sheet (button at the edge, or S) holds
 the countdown target, hold / resume / reset, exposure, room lights, sound and the diagnostics.
 
