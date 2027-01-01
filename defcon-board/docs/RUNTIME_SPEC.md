@@ -89,6 +89,12 @@ Tiles:
   plus a low-resolution "far" tile, which the pipeline has already feathered so that the plain sum is correct:
   the development plate is built that way; the bake writes one full-size tile for each emitter, cropped to
   where its light reaches). Pixels outside every tile are zero.
+- Bands: a layer whose PNG would be larger than 28 MiB is stored as several tiles one above the other (the
+  plate writer halves the rows until every file fits). Each band is a file of its own with its own `rect` and
+  its own `vmax`; together the bands cover the rectangle of the layer, and they are stored 1:1. In the bake
+  this is one layer, the fill light of the room in the 4k tier (`room.fill`, two bands of 3840 x 1200; the
+  key light of that tier, `room.key`, fits in one file). The reader needs no rule for
+  them: they are tiles, and the emitter is the sum of its tiles.
 - `rect` is integer plate pixels. `size` is the PNG size. When `size != [w, h]` the tile is stretched over
   the rect with bilinear interpolation: plate pixel centre (px+0.5, py+0.5) samples the tile at
   u = (px+0.5-x) * tw / w, v = (py+0.5-y) * th / h, texel centres at half-integers, clamp to edge.
@@ -118,8 +124,51 @@ accumulation, the display parameters or the viewport changed. An idle board cost
 
 Tiers and loading:
 - Choose the smallest tier whose plate pixels are at least the device pixels the plate will cover (after the
-  viewport fit of section 6), bounded by a memory heuristic (`navigator.deviceMemory`, GPU limits, a setting).
-- Progressive: show the smallest tier first, then upgrade in the background and swap atomically.
+  viewport fit of section 6), bounded by the GPU texture size limit, then by a rule for phones and tablets,
+  then by a memory budget.
+
+  The rule: on a phone or a tablet that does not report 8 GB of memory (`navigator.deviceMemory`; Safari
+  reports nothing) the automatic choice takes no tier above 4 megapixels, which leaves it the 2k tier. This
+  is a rule and not a result of the estimate below: a tab that the system closes while the plate loads is
+  the worst outcome, no page can see it coming, and the 4k tier could not be tried on a real phone. (A phone
+  or a tablet: what calls itself mobile or names Android, iPhone or iPad in its user agent, an iPad that asks
+  for pages like a Mac, and any device whose main pointer is a finger, `(pointer: coarse)`. That takes in
+  computers that have a touch screen and nothing else to point with, and Android on a television.) When the
+  rule has kept a tier back, the engine says so (`info.tierHeld`, in words in `info.tierReason`, and
+  `info.tierLeftOut` lists every tier that was left out with what kept it out, the limit or the budget
+  below), and the sheet passes it on below the Quality keys. The page can set a limit of the same kind
+  itself (`autoTierMaxPixels` when the engine is made, `engine.setAutoTierMax()` later; the stricter of
+  the two holds): the load guard of section 9 does. When the choice changes without a load starting (a
+  load given up because the window got smaller, other tiers left out, a limit lifted), the engine reports
+  that as a status of its own (`{ type: "tier", state: "choice" }`), so that a page can follow it.
+
+  The budget: while the engine's estimate of the GPU memory of a tier (tile textures, render targets, glare
+  chain, the tier still on screen and the canvas) exceeds the budget, take the next smaller tier. The budget
+  comes from `navigator.deviceMemory`:
+
+      device memory reported    8 GB or more   4 GB     2 GB     less     nothing
+      desktop or notebook       2048 MB        768 MB   320 MB   160 MB   1024 MB
+      phone or tablet           2048 MB        768 MB   320 MB   160 MB   512 MB
+
+  Computed with the engine's formula for the bake (117 emitters), a 3840 x 2400 tier needs 338 to 816 MB
+  and a 1920 x 1200 tier 91 to 326 MB, depending on the render target formats (32 or 16 bit), the glare, the
+  canvas and the tier that is on screen meanwhile; on a phone of 2532 x 1170 device pixels that shows the 1k
+  tier, 373 to 615 MB and 126 to 245 MB. What follows for the automatic choice, on canvases up to
+  3840 x 2160: a desktop takes the 4k tier whenever the window asks for it (a canvas wider than about 1302
+  and higher than about 823 device pixels) when it reports 4 GB or more, or nothing; a phone or a tablet
+  takes it when it reports 8 GB or more, and stops at the 2k tier when it reports 4 GB, or nothing. A device
+  that reports 2 GB gets the 2k tier, one that reports less the 2k or the 1k tier, by the budget. (Two
+  corners, both on an HDR canvas of 3840 x 2160 with 32-bit targets and glare: a desktop that reports 4 GB
+  stays at the 2k tier when that is the one on screen, 816 MB against 768, and a device that reports 2 GB
+  stays at the 1k tier, 326 MB against 320.) A tier chosen by name (the Quality keys, `?tier=`) is bounded
+  by neither the rule nor the budget, only by the texture size limit.
+- Progressive: show the smallest tier first, then upgrade in the background and swap atomically. (The
+  smallest tier whose manifest can be loaded. The budget chooses among the tiers above the one that is
+  shown first, so a plate whose small tiers cannot be loaded is shown at the size that is left. The limit
+  of the rule, and that of the page, hold for the first tier as well: a tier above the limit is not shown
+  first unless the setting names it or it is the smallest of the index. If nothing else can be loaded, the
+  engine gives up with "No plate could be loaded", says which tier it did not try and why, and the page
+  shows that with its Reload key.)
 - Load order inside a tier: room.* and label (the lamps behind the label plates, lit whenever the device is on),
   sign, level.*, the LED groups that are currently lit, then everything else.
   Until an emitter's tiles are present its weight is treated as zero and the loading indicator stays visible.
@@ -229,10 +278,39 @@ The picture is the interface. Everything else stays out of the way.
 - Settings panel (a side sheet that does not cover the board's centre on wide screens):
   Countdown: target date and time (`datetime-local`), or a duration (days, hours, minutes, seconds), Start /
   Hold / Reset. DEFCON: five buttons. Display: exposure (+-2 EV), room lights, sign backlight, glare, HDR on/off and headroom
-  (only when available), quality tier (Auto and one key for each tier of the index: 1k and 2k at present). Sound: master volume, relay, tick, room tone.
+  (only when available), quality tier (Auto and one key for each tier of the index: 1k, 2k and 4k; Auto
+  follows the window on a desktop, up to 4k where the memory budget of section 4 allows it, and takes at
+  most 2k on a phone or a tablet that does not report 8 GB of memory; a tier chosen by its key is loaded
+  whatever the device reports; a line below the keys names the tier that is shown and, when Auto has left
+  larger ones out, names each of them with what kept it out, memory or a load that did not finish, and the
+  keys that load them; the line follows the window). Sound: master volume, relay, tick, room tone.
   Indicators: on/off. Diagnostics: section 9a.
 - Keyboard: 1..5 level, Space hold/resume, F fullscreen, S settings, M mute, Esc closes panels.
 - Persist settings and the countdown target in localStorage under one versioned key (`defcon-board/v1`).
+- Load guard. A phone or a tablet closes a tab that takes too much memory, and no event tells the page.
+  So while a tier above 4 megapixels is on its way, by the automatic choice or by its key, the page keeps
+  a note of its own in storage (`defcon-board/v1/guard/<id>`; the id is made anew each time the page is
+  loaded) and holds a Web Lock named after the same id, which the browser gives back when the page ends,
+  however it ends. The note is written once the lock is held. It goes when the tier is whole on screen,
+  when the load is given up (by a key, or by the automatic choice after the window got smaller: the status
+  "choice" of section 4), and when the page is left (`pagehide`; it is written again on `pageshow` when
+  the page comes back and still loads).
+  A page that finds, at its start, a note whose lock nobody holds knows that a page ended in between. (It
+  asks with `navigator.locks.query()`, which takes no lock, and looks a second time after 300 ms before it
+  believes it.) It removes that note and records the failure under `defcon-board/v1/guard`. While the
+  record stands, on that device, the automatic choice takes no tier above 4 megapixels, and a stored
+  setting or a `?tier=` that names the tier that did not arrive is not followed: the page starts on Auto,
+  or on another tier if the setting stores one, and says why ("The 4k plate did not finish loading last
+  time, so Auto leaves it out now. Press 4k to try again."). That ends when a tier above 4 megapixels has
+  arrived whole, which takes a press of its key: the record goes, and in the page where the tier arrived
+  the automatic choice is free again at once.
+  Each page has its own note, so pages that load at the same time do not disturb each other, and a page
+  that starts while another one tries again still knows about the failure. Without storage there is no
+  note, and no stored setting either that could ask for the tier again. Not covered: a page that ends
+  after the tier has arrived; a page that ends in the moment before its lock is granted, which leaves no
+  note; a browser without Web Locks, where a page cannot tell a page that is alive and loading from one
+  that ended and takes its note for a failure. Other pages of the site that are open when the record goes
+  keep their limit until they are loaded again.
 - Loading: the board appears as soon as the smallest tier is ready; a thin progress line and a short text
   ("Loading 2k plate, 43%") until the chosen tier is complete. Errors are shown as text, never as a blank page.
 - Accessible names on all controls, visible focus, `prefers-reduced-motion` respected for UI motion (the
@@ -261,18 +339,28 @@ WebGL2 works through SwiftShader by default. The numpy references need Python wi
 name the interpreter in the environment variable `DEFCON_PYTHON` (else `<project>/.venv/bin/python`, else
 `python3` is used).
 
-    T1 codec      Node: decode every tile of the 1k plate; checksums match the manifest.
+    T1 codec      Node: decode every tile of the 1k plate (or of the tier named in `DEFCON_TEST_TIER`);
+                  checksums match the manifest.
     T2 sim        Node: segment/junction mapping for 0..9, countdown arithmetic at boundaries, lamp model
                   (steady state, monotonic rise, rise and fall times in a plausible range, colour ratio while
                   cooling: red weight > green > blue), determinism, hold/resume, level change sequencing.
     T3 sum        Browser, WebGPU and WebGL2: accumulation readback vs numpy for three weight sets (all defaults;
                   random scalar weights; random RGB weights) on the 1k plate. Thresholds in section 4.
+                  The same for layers stored as bands (section 3), on a small plate that the plate writer
+                  splits: two, three and four bands with their own `vmax`, borders on odd rows, next to
+                  emitters with one tile, RGB weights; the sum equals that of the same plate with whole tiles.
+                  The largest installed tier (4k), and any other with bands, is loaded whole, and rows of
+                  its sum, those at the band borders among them, equal the sum of its texels.
     T4 display    Browser, both backends: display-linear readback vs `display.display_transform` (glare off:
                   max abs error 2e-3; glare on: mean abs error 1e-2), for srgb and p3, peak 1 and peak 4.
     T5 present    Browser: the presented canvas is not blank and matches `display.to_srgb8` at 1:1 scale within
                   mean abs difference 2/255.
     T6 ui         Browser: click on a level region changes the level; keyboard shortcuts; settings persist
                   across reload; no console errors or unhandled rejections; works with localStorage disabled.
+                  Load guard: a page whose renderer is ended while the largest tier loads starts below that
+                  tier the next time and says so; pages that load at the same time keep their notes apart;
+                  a load that the automatic choice gives up, a reload and a page that is left and comes
+                  back leave no failure; after the tier has arrived whole Auto takes it again.
     T7 audio      OfflineAudioContext render of each event sound: not silent, no clipping, bounded duration.
 
 `pipeline/reference_composite.py <plate_dir> <weights.json> <out.npz>` writes the reference accumulation and

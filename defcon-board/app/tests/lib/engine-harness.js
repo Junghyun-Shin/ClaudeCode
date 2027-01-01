@@ -121,6 +121,15 @@ const harness = {
     return { width: r.width, height: r.height, data: toBase64(r.data) };
   },
 
+  /** Chosen rows of the accumulation, one after the other: a plate of 3840 x 2400 is too large to send whole. */
+  async readAccumulationRows(rows) {
+    const r = await state.engine.readAccumulation();
+    const n = r.data.length / r.height; // values in a row
+    const out = new Float32Array(rows.length * n);
+    rows.forEach((y, k) => out.set(r.data.subarray(y * n, (y + 1) * n), k * n));
+    return { width: r.width, height: r.height, rows, data: toBase64(out) };
+  },
+
   /**
    * engine.info together with the accumulation of the tier that is on screen at that moment (the snapshot and
    * the start of the readback happen in one task, so they describe the same tier). acc is null while nothing

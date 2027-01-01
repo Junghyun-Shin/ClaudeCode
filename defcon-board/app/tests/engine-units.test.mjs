@@ -1,6 +1,6 @@
 // Unit tests of the engine's pure modules and of the two tools, under Node (no browser): draw plan and draw
-// order, viewport fit, plate index / manifest validation, tier choice, resampling filter choice, glare plan,
-// half floats, the static server and the test runner's TAP parser.
+// order, viewport fit, plate index / manifest validation, tier choice with its memory estimate and budget,
+// resampling filter choice, glare plan, half floats, the static server and the test runner's TAP parser.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -12,7 +12,22 @@ import { CACHE_DIR, PLATES_DIR, ensureDir, readIndex, readManifest, TEST_TIER } 
 import { BATCH, buildItems, buildPlan } from "../src/engine/plan.js";
 import { BICUBIC_ABOVE_SCALE, MAX_FILTER_RADIUS, orderOps, presentFilter } from "../src/engine/backend-common.js";
 import { canvasToPlate, edgeBandThickness, fitView, plateToCanvas, uncovered } from "../src/engine/viewport.js";
-import { JSON_STALL_MS, chooseTier, coverScale, fetchJson, isTransientLoadError, loadClass, memoryBudgetBytes, validateIndex, validateManifest } from "../src/engine/manifest.js";
+import {
+  CAREFUL_AUTO_PIXELS,
+  JSON_STALL_MS,
+  autoTierLimit,
+  chooseTier,
+  coverScale,
+  fetchJson,
+  isMobileDevice,
+  isTransientLoadError,
+  loadClass,
+  memoryBudgetBytes,
+  plateBytes,
+  tierEstimateBytes,
+  validateIndex,
+  validateManifest,
+} from "../src/engine/manifest.js";
 import {
   GLARE_MAX_KERNELS,
   GLARE_MAX_RADIUS,
@@ -274,7 +289,11 @@ await t.test("tier choice: canvas size, memory budget, GPU limit, explicit setti
   ];
   const safeFraction = [0.68, 0.69];
   const base = { request: "auto", safeFraction, estimateBytes: (x) => x.width * x.height * 100, budgetBytes: Infinity, maxTextureSize: 8192 };
-  const pick = (o) => chooseTier(tiers, { ...base, ...o });
+  let choices = 0;
+  const pick = (o) => {
+    choices++;
+    return chooseTier(tiers, { ...base, ...o });
+  };
   // the smallest tier whose plate pixels are at least the device pixels they cover
   assert.equal(pick({ canvasW: 640, canvasH: 400 }).tier.tier, "1k");
   assert.equal(pick({ canvasW: 652, canvasH: 414 }).tier.tier, "1k");
@@ -306,21 +325,382 @@ await t.test("tier choice: canvas size, memory budget, GPU limit, explicit setti
   assert.equal(over.tier.tier, "2k");
   assert.match(over.reason, /exceeds the GPU texture limit/);
   assert.match(pick({ request: "8k", canvasW: 100, canvasH: 100 }).reason, /not a tier of this plate/);
-  // budget table
+  // what the canvas asked for and did not get: named when the budget took it away, and only then
+  assert.deepEqual([tight.held, huge.held, small.held, over.held], ["4k", null, null, null]);
+  assert.equal(pick({ canvasW: 1920, canvasH: 1080, budgetBytes: 1 }).held, "4k");
+  assert.equal(pick({ request: "4k", canvasW: 100, canvasH: 100 }).held, null);
+  assert.equal(pick({ request: "8k", canvasW: 100, canvasH: 100 }).held, null);
+
+  // a limit on the plate size (autoTierLimit): it holds whatever the estimate says and whatever the budget is
+  const limit = { maxPixels: 4e6, why: "a device of that kind" };
+  const free = { estimateBytes: () => 0, budgetBytes: Infinity };
+  const capped = pick({ canvasW: 1920, canvasH: 1080, limit, ...free });
+  assert.deepEqual([capped.tier.tier, capped.held], ["2k", "4k"]);
+  assert.equal(capped.reason, "auto: 4k would fit the canvas, but the automatic choice takes no plate above 4.0 megapixels on a device of that kind; using 2k");
+  assert.deepEqual([pick({ canvasW: 7680, canvasH: 4320, limit, ...free }).tier.tier, pick({ canvasW: 7680, canvasH: 4320, limit, ...free }).held], ["2k", "4k"]);
+  // where the canvas asks for no more than the limit allows, the limit says nothing
+  const within = pick({ canvasW: 1280, canvasH: 720, limit, ...free });
+  assert.deepEqual([within.tier.tier, within.held], ["2k", null]);
+  assert.match(within.reason, /^auto: canvas 1280 x 720/);
+  assert.deepEqual([pick({ canvasW: 640, canvasH: 400, limit, ...free }).tier.tier, pick({ canvasW: 640, canvasH: 400, limit, ...free }).held], ["1k", null]);
+  // a limit exactly at a tier's size lets that tier through; one pixel less does not
+  assert.equal(pick({ canvasW: 1920, canvasH: 1080, limit: { maxPixels: 3840 * 2400, why: "x" }, ...free }).tier.tier, "4k");
+  assert.equal(pick({ canvasW: 1920, canvasH: 1080, limit: { maxPixels: 3840 * 2400 - 1, why: "x" }, ...free }).tier.tier, "2k");
+  // the smallest tier is exempt: there is nothing else to show
+  const tiny = pick({ canvasW: 1920, canvasH: 1080, limit: { maxPixels: 1000, why: "x" }, ...free });
+  assert.deepEqual([tiny.tier.tier, tiny.held], ["1k", "4k"]);
+  // limit and budget together: the limit first, then the budget on what is left, and the reason names both
+  const both = pick({ canvasW: 1920, canvasH: 1080, limit, budgetBytes: 1 });
+  assert.deepEqual([both.tier.tier, both.held], ["1k", "4k"]);
+  assert.match(both.reason, /^auto: 4k would fit the canvas, but the automatic choice takes no plate above 4\.0 megapixels on a device of that kind, and 2k needs about \d+ MB of GPU memory \(budget 0 MB\); using 1k$/);
+  // an explicit setting is not bound by the limit; no limit, or one that is none, changes nothing
+  assert.deepEqual([pick({ request: "4k", canvasW: 100, canvasH: 100, limit }).tier.tier, pick({ request: "4k", canvasW: 100, canvasH: 100, limit }).reason], ["4k", "setting 4k"]);
+  for (const none of [null, undefined, {}, { maxPixels: 0, why: "x" }, { maxPixels: Infinity, why: "x" }, { maxPixels: NaN, why: "x" }, { maxPixels: -5, why: "x" }]) {
+    assert.deepEqual([pick({ canvasW: 1920, canvasH: 1080, limit: none }).tier.tier, pick({ canvasW: 1920, canvasH: 1080, limit: none }).held], ["4k", null], `limit ${JSON.stringify(none)}`);
+  }
+  // every tier that was left out, small to large, with what kept it out; the limit is asked first
+  const names = (r) => r.leftOut.map((x) => `${x.tier}:${x.by}`).join(" ");
+  assert.equal(names(tight), "4k:budget");
+  assert.equal(names(pick({ canvasW: 1920, canvasH: 1080, budgetBytes: 1 })), "2k:budget 4k:budget");
+  assert.equal(names(capped), "4k:limit");
+  assert.equal(names(tiny), "2k:limit 4k:limit");
+  assert.equal(names(both), "2k:budget 4k:limit");
+  assert.equal(names(pick({ canvasW: 1280, canvasH: 720, limit, budgetBytes: 1 })), "2k:budget", "the canvas asks for 2k: 4k is not left out, it was never asked for");
+  for (const r of [huge, small, over, within, pick({ request: "4k", canvasW: 100, canvasH: 100, limit }), pick({ request: "8k", canvasW: 100, canvasH: 100 }), pick({ canvasW: 640, canvasH: 400, limit, budgetBytes: 1 })]) {
+    assert.deepEqual(r.leftOut, [], r.reason);
+  }
+  // held is the last of them, and there is one exactly when there are some
+  for (const r of [tight, capped, tiny, both, huge, small, over, within]) {
+    assert.equal(r.held, r.leftOut.length ? r.leftOut[r.leftOut.length - 1].tier : null, r.reason);
+  }
+  // with tiers the GPU cannot take: the limit counts among those that are left
+  assert.equal(pick({ canvasW: 7680, canvasH: 4320, maxTextureSize: 2048, limit: { maxPixels: 1e6, why: "x" }, ...free }).tier.tier, "1k");
+
+  // budget table. Desktops and notebooks: the numbers from before the 4k tier.
   const MB = 1048576;
-  assert.deepEqual(
-    [
-      memoryBudgetBytes({ deviceMemory: 8 }),
-      memoryBudgetBytes({ deviceMemory: 4 }),
-      memoryBudgetBytes({ deviceMemory: 2 }),
-      memoryBudgetBytes({ deviceMemory: 0.5 }),
-      memoryBudgetBytes({}),
-      memoryBudgetBytes({ mobile: true }),
-      memoryBudgetBytes({ overrideMB: 3, deviceMemory: 8 }),
-    ].map((b) => b / MB),
-    [2048, 768, 320, 160, 1024, 512, 3],
-  );
-  c.numbers({ cases: 20 });
+  const budget = (env) => memoryBudgetBytes(env) / MB;
+  const MEMORY = [8, 4, 2, 1, 0.5, 0.25, undefined];
+  assert.deepEqual(MEMORY.map((deviceMemory) => budget({ deviceMemory })), [2048, 768, 320, 160, 160, 160, 1024]);
+  assert.deepEqual(MEMORY.map((deviceMemory) => budget({ deviceMemory, mobile: false })), [2048, 768, 320, 160, 160, 160, 1024]);
+  // Phones and tablets: the same by the memory they report, half of a desktop's when they report nothing
+  // (Safari). Whether they take the largest tier is not the budget's business (next case).
+  assert.deepEqual(MEMORY.map((deviceMemory) => budget({ deviceMemory, mobile: true })), [2048, 768, 320, 160, 160, 160, 512]);
+  // what is no amount of memory counts as not reported
+  for (const deviceMemory of [0, -1, NaN, "8", null]) {
+    assert.deepEqual([budget({ deviceMemory }), budget({ deviceMemory, mobile: true })], [1024, 512], `deviceMemory ${String(deviceMemory)}`);
+  }
+  // the option of the engine (memoryBudgetMB) replaces the table
+  assert.deepEqual([budget({ overrideMB: 3, deviceMemory: 8 }), budget({ overrideMB: 3, mobile: true }), budget({ overrideMB: 4096, mobile: true, deviceMemory: 2 })], [3, 3, 4096]);
+  c.numbers({ choices, budgets: 3 * MEMORY.length + 10 + 3 });
+});
+
+await t.test("the rule for phones and tablets: no tier above 4 megapixels from the automatic choice unless the device reports 8 GB", (c) => {
+  const MEMORY = [16, 8, 4, 2, 1, 0.5, 0.25, undefined, 0, -1, NaN, "8", null];
+  const pixels = (env) => {
+    const limit = autoTierLimit(env);
+    return limit ? limit.maxPixels : null;
+  };
+  const CAP = CAREFUL_AUTO_PIXELS;
+  assert.equal(CAP, 4e6);
+  // between the two tiers in question, with room on both sides: a tier half as large again as 2k is still
+  // taken, one half the size of 4k is not
+  assert.ok(1920 * 1200 * 1.5 <= CAP && CAP <= (3840 * 2400) / 2);
+  assert.deepEqual(MEMORY.map((deviceMemory) => pixels({ deviceMemory, mobile: true })), [null, null, CAP, CAP, CAP, CAP, CAP, CAP, CAP, CAP, CAP, CAP, CAP]);
+  for (const mobile of [false, undefined, null, 0]) {
+    assert.deepEqual(MEMORY.map((deviceMemory) => pixels({ deviceMemory, mobile })), MEMORY.map(() => null), `mobile ${String(mobile)}`);
+  }
+  assert.equal(autoTierLimit(), null);
+  assert.equal(autoTierLimit({}), null);
+  // the budget option does not lift the rule, and the rule names the device in words for the diagnostics
+  assert.equal(pixels({ mobile: true, overrideMB: 4096 }), CAP);
+  assert.equal(autoTierLimit({ mobile: true }).why, "a phone or a tablet that does not report 8 GB of memory");
+  c.numbers({ megapixels: CAP / 1e6, memoryValues: MEMORY.length });
+});
+
+await t.test("phones and tablets are told from desktops and notebooks", (c) => {
+  // User agent strings of the usual shape. What devices really send was not looked up for this test: it
+  // states which fields decide.
+  const UA = {
+    iphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+    ipad: "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+    mac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15",
+    macChrome: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    androidPhone: "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36",
+    androidTablet: "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    firefoxPhone: "Mozilla/5.0 (Android 15; Mobile; rv:140.0) Gecko/140.0 Firefox/140.0",
+    firefoxTablet: "Mozilla/5.0 (Android 15; Tablet; rv:140.0) Gecko/140.0 Firefox/140.0",
+    windows: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    linux: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    firefoxLinux: "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0",
+    chromeOs: "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    otherPhone: "Mozilla/5.0 (Mobile; rv:48.0) Gecko/48.0 Firefox/48.0",
+  };
+  const MOBILE = [
+    ["Safari on an iPhone", { userAgent: UA.iphone, platform: "iPhone", maxTouchPoints: 5 }],
+    ["Safari on an iPad, which asks for pages like a Mac", { userAgent: UA.mac, platform: "MacIntel", maxTouchPoints: 5 }],
+    ["Safari on an iPad asking for the mobile page", { userAgent: UA.ipad, platform: "iPad", maxTouchPoints: 5 }],
+    ["Chrome on an Android phone", { userAgent: UA.androidPhone, userAgentData: { mobile: true, platform: "Android" }, platform: "Linux armv81", maxTouchPoints: 5 }],
+    ["Chrome on an Android tablet (mobile: false)", { userAgent: UA.androidTablet, userAgentData: { mobile: false, platform: "Android" }, platform: "Linux armv81", maxTouchPoints: 5 }],
+    ["an Android tablet whose user agent hides the system", { userAgent: UA.linux, userAgentData: { mobile: false, platform: "Android" }, maxTouchPoints: 5 }],
+    ["Firefox on an Android phone", { userAgent: UA.firefoxPhone, maxTouchPoints: 5 }],
+    ["Firefox on an Android tablet", { userAgent: UA.firefoxTablet, maxTouchPoints: 5 }],
+    ["another phone that only says Mobile", { userAgent: UA.otherPhone }],
+    ["a browser that says mobile: true and nothing else", { userAgentData: { mobile: true } }],
+  ];
+  const DESKTOP = [
+    ["Safari on a Mac", { userAgent: UA.mac, platform: "MacIntel", maxTouchPoints: 0 }],
+    ["Chrome on a Mac", { userAgent: UA.macChrome, userAgentData: { mobile: false, platform: "macOS" }, platform: "MacIntel", maxTouchPoints: 0 }],
+    ["Chrome on Windows", { userAgent: UA.windows, userAgentData: { mobile: false, platform: "Windows" }, platform: "Win32", maxTouchPoints: 0 }],
+    ["Chrome on a Windows notebook with a touch screen", { userAgent: UA.windows, userAgentData: { mobile: false, platform: "Windows" }, platform: "Win32", maxTouchPoints: 10 }],
+    ["Chrome on Linux", { userAgent: UA.linux, userAgentData: { mobile: false, platform: "Linux" }, platform: "Linux x86_64", maxTouchPoints: 0 }],
+    ["Firefox on Linux with a touch screen", { userAgent: UA.firefoxLinux, platform: "Linux x86_64", maxTouchPoints: 10 }],
+    ["Chrome OS", { userAgent: UA.chromeOs, userAgentData: { mobile: false, platform: "Chrome OS" }, platform: "Linux x86_64", maxTouchPoints: 10 }],
+    ["a browser that says mobile: false although its user agent says Mobile", { userAgent: UA.otherPhone, userAgentData: { mobile: false, platform: "Linux" } }],
+    ["a Mac whose pointing device counts as one touch point", { userAgent: UA.mac, platform: "MacIntel", maxTouchPoints: 1 }],
+    ["nothing known", {}],
+    ["no navigator", null],
+    ["no navigator (undefined)", undefined],
+  ];
+  for (const [what, nav] of MOBILE) assert.equal(isMobileDevice(nav), true, what);
+  for (const [what, nav] of DESKTOP) assert.equal(isMobileDevice(nav), false, what);
+  // The pointer: a device whose main pointer is a finger is a phone or a tablet, whatever its user agent
+  // says (one that asks for desktop pages says what a desktop says). Nothing else about a desktop changes
+  // the answer, and a phone stays a phone with a mouse attached.
+  const finger = { coarsePointer: true };
+  let byPointer = 0;
+  for (const [what, nav] of DESKTOP) {
+    assert.equal(isMobileDevice(nav, { coarsePointer: false }), false, `${what}, fine pointer`);
+    assert.equal(isMobileDevice(nav, {}), false, `${what}, pointer not known`);
+    assert.equal(isMobileDevice(nav, finger), !!nav, `${what}, but the main pointer is a finger`);
+    if (nav) byPointer++;
+  }
+  for (const [what, nav] of MOBILE) {
+    assert.equal(isMobileDevice(nav, finger), true, `${what}, coarse pointer`);
+    assert.equal(isMobileDevice(nav, { coarsePointer: false }), true, `${what}, with a mouse`);
+  }
+  for (const odd of [null, undefined, "yes", 1, { coarsePointer: "true" }, { coarsePointer: 1 }]) {
+    assert.equal(isMobileDevice(DESKTOP[4][1], odd === undefined ? undefined : odd), false, `hint ${JSON.stringify(odd)}`);
+  }
+  c.numbers({ mobile: MOBILE.length, desktop: DESKTOP.length, mobileByPointerAlone: byPointer });
+});
+
+// The sizes of the three tiers of the baked plate, and every pair of render target formats (accumulation,
+// display-linear) a backend can end up with: WebGPU renders the display-linear image into 32-bit floats and
+// accumulates in 32 bits when the device can blend them, else in 16; WebGL2 does the same when it has
+// EXT_color_buffer_float and uses 16 bits for both without it. (32-bit accumulation with a 16-bit
+// display-linear target does not occur.) An HDR canvas exists only on WebGPU.
+const TIERS_4K = [
+  { tier: "1k", width: 960, height: 600 },
+  { tier: "2k", width: 1920, height: 1200 },
+  { tier: "4k", width: 3840, height: 2400 },
+];
+const FORMAT_PAIRS = [
+  ["rgba32float", "rgba32float"],
+  ["rgba16float", "rgba32float"],
+  ["rgba16float", "rgba16float"],
+];
+
+/** Everything the memory estimate depends on besides the tier and the canvas, in every combination. */
+function gpuStates(base) {
+  const kernels = resolveDisplay(base.display, {}).glare;
+  const bits = (format) => (format === "rgba32float" ? 32 : 16);
+  const states = [];
+  for (const [accumFormat, dlFormat] of FORMAT_PAIRS) {
+    for (const glare of kernels.length ? [kernels, []] : [[]]) {
+      for (const hdrCanvas of dlFormat === "rgba32float" ? [false, true] : [false]) {
+        const name = `${bits(accumFormat)}/${bits(dlFormat)}${glare.length ? " glare" : ""}${hdrCanvas ? " hdr" : ""}`;
+        states.push({ name, base, accumFormat, dlFormat, glare, hdrCanvas });
+      }
+    }
+  }
+  return states;
+}
+
+await t.test("memory estimate: the formula; the 2k tier fits the budget of a phone or a tablet on every render target format", (c) => {
+  const MB = 1048576;
+  // ---- the formula (engine README, "Memory estimate") on a plate small enough to add up by hand
+  const small = { width: 100, height: 50, tiles: [{ size: [100, 50], scaled: false }, { size: [25, 10], scaled: true }] };
+  const same = { tier: "a", width: 100, height: 50 };
+  const twice = { tier: "b", width: 200, height: 100 };
+  const f16 = { accumFormat: "rgba16float", dlFormat: "rgba16float" };
+  const f32 = { accumFormat: "rgba32float", dlFormat: "rgba32float" };
+  // tiles 8 bytes per texel; accumulation + display-linear target; scratch target of the stretched tile; 32
+  assert.equal(plateBytes(same, small, f16), 8 * (5000 + 250) + 5000 * (8 + 8) + 250 * 8 + 32);
+  assert.equal(plateBytes(same, small, f32), 8 * (5000 + 250) + 5000 * (16 + 16) + 250 * 16 + 32);
+  assert.equal(plateBytes(same, small, { accumFormat: "rgba16float", dlFormat: "rgba32float" }), 8 * (5000 + 250) + 5000 * (8 + 16) + 250 * 8 + 32);
+  // another tier of the plate: tiles and scratch scale with the area
+  assert.equal(plateBytes(twice, small, f16), 4 * 8 * (5000 + 250) + 20000 * (8 + 8) + 4 * 250 * 8 + 32);
+  // glare: the levels of the pyramid and two targets per kernel, 8 bytes per pixel
+  const kernels = [[2, 0.05], [12, 0.03]];
+  const plan = planGlare(kernels, 200, 100);
+  const glareBytes = plan.levels.reduce((n, l) => n + l.width * l.height * 8, 0) + plan.kernels.reduce((n, k) => n + 2 * k.width * k.height * 8, 0);
+  assert.ok(glareBytes > 0);
+  assert.equal(plateBytes(twice, small, { ...f16, glare: kernels }), plateBytes(twice, small, f16) + glareBytes);
+  assert.equal(plateBytes(twice, small, { ...f16, glare: [] }), plateBytes(twice, small, f16));
+  // while a tier loads: itself, the tier on screen and the canvas (two buffers; 8 bytes per pixel when HDR)
+  const o = { ...f16, base: small, canvasW: 300, canvasH: 200 };
+  assert.equal(tierEstimateBytes(twice, { ...o, shown: same }), plateBytes(twice, small, f16) + plateBytes(same, small, f16) + 2 * 300 * 200 * 4);
+  assert.equal(tierEstimateBytes(twice, { ...o, shown: same, hdrCanvas: true }), plateBytes(twice, small, f16) + plateBytes(same, small, f16) + 2 * 300 * 200 * 8);
+  assert.equal(tierEstimateBytes(twice, { ...o, shown: twice }), plateBytes(twice, small, f16) + 2 * 300 * 200 * 4);
+  assert.equal(tierEstimateBytes(twice, { ...o, shown: null }), plateBytes(twice, small, f16) + 2 * 300 * 200 * 4);
+
+  // ---- the installed plate: what the engine would estimate for its tiers
+  const raw = readManifest();
+  const base = validateManifest(raw, `${URL0}${TEST_TIER}/manifest.json`);
+  const [t1, t2, t4] = TIERS_4K;
+  const states = gpuStates(base);
+  const safe = [base.safe_rect[2] / base.width, base.safe_rect[3] / base.height];
+  // canvases in device pixels: a phone of 844 x 390 CSS px at ratio 3 both ways, larger phones, tablets
+  const PHONE = [2532, 1170];
+  const CANVASES = [PHONE, [1170, 2532], [3200, 1440], [3840, 1644], [2360, 1640], [2752, 2064], [2960, 1848]];
+  // the smallest canvas for which the automatic choice asks for 4k: just larger than the 2k tier covers
+  const edge = [Math.floor(t2.width * safe[0]) + 1, Math.floor(t2.height * safe[1]) + 1];
+  assert.ok(coverScale(t2, edge[0], edge[1], safe) > 1.0001 && coverScale(t2, edge[0] - 1, edge[1] - 1, safe) <= 1.0001, "the edge canvas");
+  const worst = { max2: 0, max2Phone: 0, min2Phone: Infinity, min4: Infinity, min4Phone: Infinity, max4Phone: 0, min4Alone: Infinity, at2: "", at4: "" };
+  for (const g of states) {
+    for (const [canvasW, canvasH] of [...CANVASES, edge]) {
+      const at = { ...g, canvasW, canvasH, shown: t1 };
+      const e2 = tierEstimateBytes(t2, at);
+      const e4 = tierEstimateBytes(t4, at);
+      assert.ok(tierEstimateBytes(t4, { ...at, shown: t2 }) > e4, "with the 2k tier on screen a 4k tier needs more than with the 1k tier");
+      if (canvasW !== edge[0] && e2 > worst.max2) Object.assign(worst, { max2: e2, at2: `${g.name} ${canvasW}x${canvasH}` });
+      if (e4 < worst.min4) Object.assign(worst, { min4: e4, at4: `${g.name} ${canvasW}x${canvasH}` });
+      worst.min4Alone = Math.min(worst.min4Alone, tierEstimateBytes(t4, { ...at, shown: t4 }));
+      if (canvasW === PHONE[0] && canvasH === PHONE[1]) {
+        worst.max2Phone = Math.max(worst.max2Phone, e2);
+        worst.min2Phone = Math.min(worst.min2Phone, e2);
+        worst.min4Phone = Math.min(worst.min4Phone, e4);
+        worst.max4Phone = Math.max(worst.max4Phone, e4);
+      }
+    }
+  }
+  // the budgets of a phone or a tablet: nothing reported (Safari), 4 GB, 2 GB
+  const silent = memoryBudgetBytes({ mobile: true });
+  const four = memoryBudgetBytes({ mobile: true, deviceMemory: 4 });
+  const two = memoryBudgetBytes({ mobile: true, deviceMemory: 2 });
+  const mb = (b) => Number((b / MB).toFixed(1));
+  c.numbers({
+    plate: `${TEST_TIER}${raw.synthetic === true ? " (development plate)" : ""}`,
+    states: states.length,
+    budgetMB: `${mb(silent)} (nothing reported), ${mb(four)} (4 GB), ${mb(two)} (2 GB)`,
+    phone2kMB: `${mb(worst.min2Phone)}..${mb(worst.max2Phone)}`,
+    phone4kMB: `${mb(worst.min4Phone)}..${mb(worst.max4Phone)}`,
+    largest2kMB: mb(worst.max2),
+    largest2kAt: worst.at2,
+    smallest4kMB: mb(worst.min4),
+    smallest4kAt: worst.at4,
+    smallest4kOnScreenMB: mb(worst.min4Alone),
+  });
+  if (raw.synthetic === true) {
+    // The budget numbers were chosen for the baked plate. A development plate has other tiles.
+    c.note("the installed plate is a development plate: the estimates are reported, the budget is not judged by them");
+    return;
+  }
+  // What the budget has to do on a phone or a tablet is to let the 2k tier through: the 4k tier is ruled out
+  // by autoTierLimit, not by a number that would have to lie between two estimates. So this case judges one
+  // side only, and with room: a device that reports nothing or 4 GB takes 2k on every canvas listed with a
+  // quarter to spare, one that reports 2 GB takes it on the phone's own canvas. (Where 2k does not fit, on a
+  // 2 GB device with a large HDR canvas, the answer is the 1k tier, which is what the budget is for.)
+  assert.ok(silent <= four, "a device that reports nothing gets no more than one that reports 4 GB");
+  assert.ok(worst.max2 * 1.25 <= silent, `2k needs ${mb(worst.max2)} MB (${worst.at2}): too close to the budget of ${mb(silent)} MB`);
+  assert.ok(worst.max2Phone <= two, `2k needs up to ${mb(worst.max2Phone)} MB on a phone of ${PHONE.join(" x ")}: above the budget of ${mb(two)} MB of a device with 2 GB`);
+});
+
+await t.test("tier choice with a 4k tier: desktops take it, a phone or a tablet only when it reports 8 GB", (c) => {
+  const raw = readManifest();
+  if (raw.synthetic === true) return c.skip("the installed plate is a development plate; the budget was chosen for the baked plate");
+  const base = validateManifest(raw, `${URL0}${TEST_TIER}/manifest.json`);
+  const safeFraction = [base.safe_rect[2] / base.width, base.safe_rect[3] / base.height];
+  const states = gpuStates(base);
+  /** The automatic choice (or `request`) as the engine makes it while `shown` is on screen. */
+  const choose = (gpu, env, [canvasW, canvasH], more = {}) =>
+    chooseTier(TIERS_4K, {
+      request: more.request || "auto",
+      canvasW,
+      canvasH,
+      safeFraction,
+      estimateBytes: (tier) => tierEstimateBytes(tier, { ...gpu, canvasW, canvasH, shown: more.shown || TIERS_4K[0] }),
+      budgetBytes: memoryBudgetBytes(env),
+      limit: autoTierLimit(env),
+      maxTextureSize: 8192,
+    });
+  const PHONE = [2532, 1170]; // 844 x 390 CSS px at device pixel ratio 3
+  const EXPECT = [
+    // desktops and notebooks
+    ["desktop 1920 x 1080, 8 GB", { deviceMemory: 8 }, [1920, 1080], "4k"],
+    ["desktop 1920 x 1080, 4 GB", { deviceMemory: 4 }, [1920, 1080], "4k"],
+    ["desktop 1920 x 1080, memory not reported (Firefox, Safari)", {}, [1920, 1080], "4k"],
+    ["desktop 1920 x 1080, 2 GB", { deviceMemory: 2 }, [1920, 1080], "2k"],
+    ["desktop 2560 x 1440, 8 GB", { deviceMemory: 8 }, [2560, 1440], "4k"],
+    ["desktop 2560 x 1440, 4 GB", { deviceMemory: 4 }, [2560, 1440], "4k"],
+    ["desktop 2560 x 1440, memory not reported", {}, [2560, 1440], "4k"],
+    ["desktop 2560 x 1440, 2 GB", { deviceMemory: 2 }, [2560, 1440], "2k"],
+    ["desktop window of 1280 x 720: the 2k tier covers it", { deviceMemory: 8 }, [1280, 720], "2k"],
+    // phones
+    ["phone 844 x 390 at ratio 3, 8 GB", { mobile: true, deviceMemory: 8 }, PHONE, "4k"],
+    ["phone 844 x 390 at ratio 3, 4 GB", { mobile: true, deviceMemory: 4 }, PHONE, "2k"],
+    ["phone 844 x 390 at ratio 3, 2 GB", { mobile: true, deviceMemory: 2 }, PHONE, "2k"],
+    ["phone 844 x 390 at ratio 3, 1 GB", { mobile: true, deviceMemory: 1 }, PHONE, null], // 2k where it fits 160 MB, else 1k
+    ["phone 844 x 390 at ratio 3, memory not reported (Safari)", { mobile: true }, PHONE, "2k"],
+    ["the same phone upright, 8 GB: its width decides, the 2k tier covers it", { mobile: true, deviceMemory: 8 }, [1170, 2532], "2k"],
+    ["the same phone upright, memory not reported", { mobile: true }, [1170, 2532], "2k"],
+    // tablets
+    ["tablet 1180 x 820 at ratio 2, memory not reported (iPad)", { mobile: true }, [2360, 1640], "2k"],
+    ["tablet 1376 x 1032 at ratio 2, memory not reported (large iPad)", { mobile: true }, [2752, 2064], "2k"],
+    ["tablet 1280 x 800 at ratio 2, 8 GB", { mobile: true, deviceMemory: 8 }, [2560, 1600], "4k"],
+    ["tablet 1280 x 800 at ratio 2, 4 GB", { mobile: true, deviceMemory: 4 }, [2560, 1600], "2k"],
+    // what is no phone but is taken for one, on a 4K screen with an HDR canvas: 2k, not 1k
+    ["a tablet on an external screen of 3840 x 2160, memory not reported", { mobile: true }, [3840, 2160], "2k"],
+    ["a touch-only computer or a TV box at 3840 x 2160, 4 GB", { mobile: true, deviceMemory: 4 }, [3840, 2160], "2k"],
+    ["the same with 8 GB", { mobile: true, deviceMemory: 8 }, [3840, 2160], "4k"],
+  ];
+  let small1 = 0;
+  for (const gpu of states) {
+    for (const [what, env, canvas, want] of EXPECT) {
+      const got = choose(gpu, env, canvas);
+      if (want === null) {
+        // a device that reports less than 2 GB: never 4k; 2k or 1k by the budget of 160 MB
+        assert.ok(["1k", "2k"].includes(got.tier.tier), `${what} (${gpu.name}): ${got.tier.tier}`);
+        if (got.tier.tier === "1k") small1++;
+      } else {
+        assert.equal(got.tier.tier, want, `${what} (${gpu.name})`);
+      }
+      // what was held back is named exactly when the canvas asked for more than was taken
+      assert.equal(got.held, got.tier.tier === "4k" || canvas[0] < 1400 ? null : "4k", `${what} (${gpu.name}): held`);
+    }
+    // why, in the words the diagnostics show: the rule, not an amount of memory
+    const careful = choose(gpu, { mobile: true }, PHONE);
+    assert.equal(
+      careful.reason,
+      "auto: 4k would fit the canvas, but the automatic choice takes no plate above 4.0 megapixels on a phone or a tablet that does not report 8 GB of memory; using 2k",
+      gpu.name,
+    );
+    // The rule does not rest on the estimate: with a plate whose tiles cost nothing, or ten times as much as
+    // the baked one's, a phone without 8 GB still does not get 4k (and with ten times the cost, less than 2k).
+    for (const factor of [0, 0.5, 2, 10]) {
+      const got = chooseTier(TIERS_4K, {
+        request: "auto",
+        canvasW: PHONE[0],
+        canvasH: PHONE[1],
+        safeFraction,
+        estimateBytes: (tier) => factor * tierEstimateBytes(tier, { ...gpu, canvasW: PHONE[0], canvasH: PHONE[1], shown: TIERS_4K[0] }),
+        budgetBytes: memoryBudgetBytes({ mobile: true }),
+        limit: autoTierLimit({ mobile: true }),
+        maxTextureSize: 8192,
+      });
+      assert.notEqual(got.tier.tier, "4k", `estimate times ${factor} (${gpu.name})`);
+      if (factor <= 1) assert.equal(got.tier.tier, "2k", `estimate times ${factor} (${gpu.name})`);
+    }
+    // with the 2k tier on screen (the window grew, the phone was turned) the answer is the same
+    assert.equal(choose(gpu, { mobile: true }, PHONE, { shown: TIERS_4K[1] }).tier.tier, "2k", `2k on screen (${gpu.name})`);
+    assert.equal(choose(gpu, { mobile: true, deviceMemory: 8 }, PHONE, { shown: TIERS_4K[1] }).tier.tier, "4k", `2k on screen, 8 GB (${gpu.name})`);
+    // the Quality keys are not bound by the budget: who presses 4k gets 4k
+    for (const env of [{ mobile: true }, { mobile: true, deviceMemory: 2 }, { mobile: true, deviceMemory: 0.5 }, { deviceMemory: 1 }]) {
+      const byHand = choose(gpu, env, PHONE, { request: "4k" });
+      assert.deepEqual([byHand.tier.tier, byHand.reason], ["4k", "setting 4k"], `${JSON.stringify(env)} (${gpu.name})`);
+    }
+  }
+  c.numbers({ states: states.length, devices: EXPECT.length, statesWith1kAt1GB: small1 });
 });
 
 await t.test("glare plan: scipy taps at full resolution, pyramid for wide kernels, at most four kernels", (c) => {

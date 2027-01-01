@@ -9,10 +9,21 @@
 //   engine.showHdrStrip(on); engine.info; engine.destroy();
 
 import { DecodePool } from "./decode-pool.js";
-import { chooseTier, fetchJson, isTransientLoadError, memoryBudgetBytes, sleep, validateIndex, validateManifest } from "./manifest.js";
-import { makeDisplayState, planGlare, resolveDisplay } from "./display-params.js";
+import {
+  autoTierLimit,
+  chooseTier,
+  fetchJson,
+  isMobileDevice,
+  isTransientLoadError,
+  memoryBudgetBytes,
+  sleep,
+  tierEstimateBytes,
+  validateIndex,
+  validateManifest,
+} from "./manifest.js";
+import { makeDisplayState, resolveDisplay } from "./display-params.js";
 import { fitView } from "./viewport.js";
-import { BYTES_PER_PIXEL, presentFilter } from "./backend-common.js";
+import { presentFilter } from "./backend-common.js";
 import { createWebGPUBackend } from "./backend-webgpu.js";
 import { createWebGL2Backend } from "./backend-webgl2.js";
 import { hasDecompressionStream } from "./png16.js";
@@ -53,6 +64,8 @@ export class EngineError extends Error {
   }
 }
 
+export { CAREFUL_AUTO_PIXELS } from "./manifest.js";
+
 /**
  * Create the engine on a canvas. Resolves when a GPU backend is running and the plate's index and smallest
  * manifest are loaded; tiles keep loading in the background (onProgress / onTierReady). Rejects with an
@@ -68,12 +81,19 @@ export class EngineError extends Error {
  * @param {(t: object) => void} [opts.onTierReady]
  * @param {(e: EngineError) => void} [opts.onError]
  * @param {(s: object) => void} [opts.onStatus] device loss / restore, decoder mode changes, a tier that is
- *        started or given up, and an attempt to load the index or a manifest that is repeated
+ *        started or given up ({type: "tier", tier, state: "loading" | "failed" | "choice"}; "choice": the
+ *        automatic choice gave up a load with none in its place, or leaves out other tiers than before, see
+ *        info.tierLeftOut), and an attempt to load the index or a manifest that is repeated
  *        ({type: "plate", state: "retrying", what: "index"|"manifest", tier, attempt, reason}); the first of
  *        these can arrive before createEngine() has resolved
  * @param {object|Map} [opts.weights] initial weights (default: manifest.defaults)
  * @param {boolean} [opts.autoResize=true] keep the canvas backing store at device-pixel size
  * @param {number} [opts.memoryBudgetMB] GPU memory budget of the automatic tier choice
+ * @param {number} [opts.autoTierMaxPixels] the automatic tier choice takes no tier with more plate pixels than
+ *        this. Without it the rule for phones and tablets holds (autoTierLimit in manifest.js), and where that
+ *        rule is the stricter one it holds with it. 0 or Infinity: no limit at all (tests)
+ * @param {string} [opts.autoTierMaxWhy] on what that limit holds, for the tier reason ("... takes no plate
+ *        above 4.0 megapixels on <this text>")
  * @param {number} [opts.workers] decode workers (0: decode on the main thread)
  * @param {"auto"|"half"|"png"|"none"} [opts.retain="auto"] what to keep for device-loss recovery
  * @param {"auto"|"rgba32float"|"rgba16float"} [opts.accumFormat="auto"] accumulation target format (tests)
@@ -252,6 +272,11 @@ class Engine {
     this._baseTier = null; // smallest usable tier (shown first)
     this._baseManifest = null;
     this._budget = 0;
+    this._autoLimit = null; // the rule of the automatic tier choice for phones and tablets (autoTierLimit)
+    this._held = null; // name of the tier the canvas asks for, when the automatic choice took a smaller one
+    this._heldList = []; // every tier between the target and that one: [{tier, by: "limit" | "budget"}]
+    this._deviceLimit = null; // the rule of the device for the automatic choice (autoTierLimit)
+    this._ownLimit = { maxPixels: opts.autoTierMaxPixels, why: opts.autoTierMaxWhy }; // what the page asks for
 
     this._weights = new Map();
     this._weightsSet = false;
@@ -386,11 +411,17 @@ class Engine {
       this._error(new EngineError("option", `Tier setting ignored: ${this._unknownTier(this._tierSetting)}. Choosing automatically.`));
       this._tierSetting = "auto";
     }
-    this._budget = memoryBudgetBytes({
-      overrideMB: opts.memoryBudgetMB,
-      deviceMemory: typeof navigator !== "undefined" ? navigator.deviceMemory : undefined,
-      mobile: isMobile(),
-    });
+    const nav = typeof navigator !== "undefined" ? navigator : null;
+    let coarsePointer = false; // the main pointer is a finger: a phone or a tablet, whatever it calls itself
+    try {
+      coarsePointer = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches === true;
+    } catch {
+      coarsePointer = false;
+    }
+    const device = { deviceMemory: nav ? nav.deviceMemory : undefined, mobile: isMobileDevice(nav, { coarsePointer }) };
+    this._budget = memoryBudgetBytes({ overrideMB: opts.memoryBudgetMB, ...device });
+    this._deviceLimit = autoTierLimit(device);
+    this._autoLimit = this._limitNow();
 
     // The smallest tier that fits the GPU and whose manifest loads is the one shown first.
     const maxTex = backend.limits.maxTextureSize || 4096;
@@ -403,8 +434,13 @@ class Engine {
         { fatal: true },
       );
     }
+    // A tier that the automatic choice must not take on this device is not shown first either, when the
+    // smaller ones cannot be had: that would be the very load the limit is there to prevent, and the choice
+    // never steps down again. The setting may name it, and the smallest tier there is is always allowed.
+    const limit = this._autoLimit;
+    const first = usable.filter((t, i) => i === 0 || !limit || area(t) <= limit.maxPixels || t.tier === this._tierSetting);
     const problems = [];
-    for (const t of usable) {
+    for (const t of first) {
       try {
         this._baseManifest = await this._manifest(t);
         this._baseTier = t;
@@ -424,7 +460,11 @@ class Engine {
       }
     }
     if (!this._baseTier) {
-      throw new EngineError("plate", `No plate could be loaded. ${problems.join(" ")}`, { fatal: true });
+      const spared = usable.filter((t) => !first.includes(t)).map((t) => t.tier);
+      const note = spared.length
+        ? ` (${spared.join(", ")} was not tried: no plate above ${(limit.maxPixels / 1e6).toFixed(1)} megapixels is loaded unasked on ${limit.why}.)`
+        : "";
+      throw new EngineError("plate", `No plate could be loaded. ${problems.join(" ")}${note}`, { fatal: true });
     }
     this._armAgain();
     if (this._destroyed) throw new EngineError("internal", "engine destroyed during start-up");
@@ -662,42 +702,31 @@ class Engine {
   // ---------------------------------------------------------------------------------------------------------
   // memory estimate (README: "Memory estimate")
 
-  _glareBytes(width, height, manifest) {
-    let kernels = [];
-    try {
-      kernels = resolveDisplay(manifest.display, this._settings.overrides).glare;
-    } catch {
-      kernels = [];
-    }
-    const plan = planGlare(this._settings.glare ? kernels : [], width, height);
-    let n = 0;
-    for (const l of plan.levels) n += l.width * l.height * 8;
-    for (const k of plan.kernels) n += 2 * k.width * k.height * 8;
-    return n;
-  }
-
-  /** GPU bytes of one tier: tile textures, accumulation, scratch, display-linear and glare targets. */
-  _plateBytes(info) {
-    const accBpp = BYTES_PER_PIXEL[this._backend.accumFormat];
-    const base = this._baseManifest;
-    const k = area(info) / (base.width * base.height); // other tiers scale with their area
-    let texels = 0;
-    let scratch = 0;
-    for (const t of base.tiles) {
-      texels += t.size[0] * t.size[1];
-      if (t.scaled) scratch = Math.max(scratch, t.size[0] * t.size[1]);
-    }
-    const tiles = 8 * texels * k;
-    const targets = area(info) * (accBpp + BYTES_PER_PIXEL[this._backend.dlFormat]) + scratch * k * accBpp + 4 * 8;
-    return Math.round(tiles + targets + this._glareBytes(info.width, info.height, base));
-  }
-
-  /** GPU bytes needed while `info` is brought on screen: itself, the tier it replaces and the canvas. */
+  /**
+   * GPU bytes needed while `info` is brought on screen: itself, the tier it replaces and the canvas
+   * (tierEstimateBytes in manifest.js), for the render targets of this backend and the glare that is set.
+   */
   _estimateBytes(info) {
     const c = this._canvas;
-    const shown = this._onScreen ? this._onScreen.info : this._baseTier;
-    const canvasBytes = 2 * c.width * c.height * (this._backend.canvasConfig.hdr ? 8 : 4);
-    return this._plateBytes(info) + (shown && shown.tier !== info.tier ? this._plateBytes(shown) : 0) + canvasBytes;
+    const base = this._baseManifest;
+    let glare = [];
+    if (this._settings.glare) {
+      try {
+        glare = resolveDisplay(base.display, this._settings.overrides).glare;
+      } catch {
+        glare = [];
+      }
+    }
+    return tierEstimateBytes(info, {
+      base,
+      accumFormat: this._backend.accumFormat,
+      dlFormat: this._backend.dlFormat,
+      glare,
+      shown: this._onScreen ? this._onScreen.info : this._baseTier,
+      canvasW: c.width,
+      canvasH: c.height,
+      hdrCanvas: !!this._backend.canvasConfig.hdr,
+    });
   }
 
   _retention(manifest) {
@@ -719,6 +748,34 @@ class Engine {
     if (this._onScreen) out.push(this._onScreen);
     if (this._loading && this._loading !== this._onScreen) out.push(this._loading);
     return out;
+  }
+
+  /**
+   * The limit of the automatic choice as it stands: the rule of the device, and what the page asks for (the
+   * option autoTierMaxPixels, setAutoTierMax()). The stricter of the two holds; 0 or Infinity from the page
+   * switch both off.
+   */
+  _limitNow() {
+    const own = this._ownLimit.maxPixels;
+    if (own === 0 || own === Infinity) return null;
+    const device = this._deviceLimit;
+    if (typeof own === "number" && own > 0 && !(device && device.maxPixels <= own)) {
+      const why = typeof this._ownLimit.why === "string" && this._ownLimit.why ? this._ownLimit.why : "this page (option autoTierMaxPixels)";
+      return { maxPixels: own, why };
+    }
+    return device;
+  }
+
+  /**
+   * Change what the page asks of the automatic choice after the start: the same two values as the options
+   * autoTierMaxPixels and autoTierMaxWhy (undefined: nothing of its own, the rule of the device alone). The
+   * choice is made again at once; a tier that is on screen stays.
+   */
+  setAutoTierMax(maxPixels, why) {
+    this._ownLimit = { maxPixels, why };
+    if (this._destroyed || !this._baseTier) return;
+    this._autoLimit = this._limitNow();
+    this._retarget();
   }
 
   _scheduleRetarget() {
@@ -747,15 +804,18 @@ class Engine {
         safeFraction: [bm.safe_rect[2] / bm.width, bm.safe_rect[3] / bm.height],
         estimateBytes: (t) => this._estimateBytes(t),
         budgetBytes: this._budget,
+        limit: this._autoLimit,
         maxTextureSize: this._backend.limits.maxTextureSize || 4096,
       });
     } catch (err) {
-      pick = { tier: this._baseTier, reason: (err && err.message) || String(err) };
+      pick = { tier: this._baseTier, reason: (err && err.message) || String(err), held: null };
     }
     let { tier, reason } = pick;
     reason = this._settingNote + reason;
     this._wanted = tier;
     const on = this._onScreen;
+    const wasLoading = this._loadingName;
+    const wasHeld = this._heldKey();
     // A tier that could not be loaded is not asked for again before its next attempt is due: the picture
     // stays as it is. The reason goes on saying what was asked for ("setting 2k"), and _reason() adds why
     // that is not what is shown. setTier() and the retry timer make the tier due.
@@ -771,10 +831,32 @@ class Engine {
       reason = this._tierReason || reason;
       this._wanted = tier;
     }
+    // What the canvas asks for and the automatic choice left out, unless what is shown is as large anyway.
+    const held = auto && pick.held ? this._index.tiers.find((t) => t.tier === pick.held) : null;
+    this._held = held && area(held) > area(tier) ? held.tier : null;
+    this._heldList = [];
+    if (this._held) {
+      for (const left of pick.leftOut || []) {
+        const t = this._index.tiers.find((x) => x.tier === left.tier);
+        if (t && area(t) > area(tier)) this._heldList.push({ tier: left.tier, by: left.by });
+      }
+    }
     this._target = tier;
     this._targetReason = reason;
     if (!on) this._tierReason = reason;
     this._advance();
+    // A load that starts reports itself ("loading"). What nothing else reports: a load that this choice gave
+    // up with none in its place (the canvas no longer asks for the tier), and another answer to what is left
+    // out. The application keeps what it shows and stores about the tier in step with these.
+    const started = !!this._loadingName && this._loadingName !== wasLoading;
+    const droppedAlone = !!wasLoading && !this._loadingName;
+    if (on && !started && (droppedAlone || this._heldKey() !== wasHeld)) {
+      this._status({ type: "tier", tier: tier.tier, state: "choice" });
+    }
+  }
+
+  _heldKey() {
+    return this._heldList.map((x) => `${x.tier}:${x.by}`).join(",");
   }
 
   /** Why tiers are left out at the moment, for the reason that the diagnostics show. */
@@ -1700,6 +1782,12 @@ class Engine {
       tierReason: this._reason(),
       tierSetting: this._tierSetting,
       tierTarget: this._target ? this._target.tier : null,
+      // With the automatic choice: the tier the canvas asks for, when a smaller one was taken for the device's
+      // sake (its memory budget, or the rule for phones and tablets). The setting can still ask for it.
+      tierHeld: this._tierSetting === "auto" ? this._held : null,
+      // The same in full: every tier between the target and that one, small to large, and what keeps it out
+      // ("limit": the rule for phones and tablets or the page's own limit; "budget": the memory budget).
+      tierLeftOut: this._tierSetting === "auto" ? this._heldList.map((x) => ({ tier: x.tier, by: x.by })) : [],
       tierComplete: !!on && on.complete,
       tiers: this._index ? this._index.tiers.map((t) => ({ tier: t.tier, width: t.width, height: t.height, bytes: t.bytes })) : [],
       // Tiers that could not be loaded and are left out for now: why (a few words), and whether the engine
@@ -1731,6 +1819,7 @@ class Engine {
       retainedBytes: this._tiers().reduce((n, t) => n + t.retainedBytes(), 0),
       gpuBytesEstimate: b ? b.gpuBytes() : 0,
       memoryBudgetBytes: this._budget,
+      autoTierMaxPixels: this._autoLimit ? this._autoLimit.maxPixels : null,
       deviceMemory: typeof navigator !== "undefined" && typeof navigator.deviceMemory === "number" ? navigator.deviceMemory : null,
       checksumFailures: this._checksumFailures,
       tileFailures: this._failures,
@@ -1764,10 +1853,4 @@ class Engine {
     if (this._pool) this._pool.destroy();
     if (this._backend) this._backend.destroy();
   }
-}
-
-function isMobile() {
-  if (typeof navigator === "undefined") return false;
-  if (navigator.userAgentData && typeof navigator.userAgentData.mobile === "boolean") return navigator.userAgentData.mobile;
-  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
 }

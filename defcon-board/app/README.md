@@ -30,6 +30,34 @@ Then open http://127.0.0.1:8080/. Node 22, nothing to install.
 - `serve.mjs` sends `Cache-Control: no-store`, so a reload always shows the files on disk. Other options:
   `--host`, `--root <dir>`, and `--throttle-kbps N --latency-ms N` to try a slow line.
 - Switches in the address bar: `?backend=webgpu|webgl2`, `?tier=<name>` (for example `1k`), `?hdr=off|force`.
+- The plate has three sizes: `1k` (960 x 600), `2k` (1920 x 1200) and `4k` (3840 x 2400). With Quality on
+  Auto the page shows the 1k plate first and then loads the smallest one that has a plate pixel for every
+  device pixel: on a desktop that reports 4 GB of memory or more, or nothing (`navigator.deviceMemory`),
+  that is 4k for every canvas wider than about 1302 and higher than about 823 device pixels (a maximised
+  window on a monitor of 1920 x 1080, a small one on a high-density screen; a maximised window on a screen
+  of 1366 x 768 stays at 2k). A desktop that reports 2 GB gets 2k, one that reports less 1k or 2k. A
+  phone or a tablet gets at most 2k from Auto unless it reports 8 GB of memory (`navigator.deviceMemory`;
+  Safari reports nothing, so an iPhone or an iPad gets 2k): that is a rule of the engine, made because the
+  4k plate needs 340 to 820 MB of GPU memory by the engine's estimate and could not be tried on a real
+  phone, where a tab that is closed while it loads would be the worst outcome. A touch-only computer and
+  Android on a television count as tablets here. When Auto has left plates out, the line below the Quality
+  keys names them and says why ("Showing 2k, 1920 x 1200. Auto leaves out 4k on this device to save
+  memory; press 4k to load it."); the line follows the window. The Quality keys (Auto, 1k, 2k, 4k) and
+  `?tier=` choose any size by hand, whatever the device reports. The numbers are in `src/engine/README.md`
+  ("Memory estimate").
+- Load guard: while a plate above 4 megapixels is on its way, the page keeps a note in `localStorage`
+  (`defcon-board/v1/guard/<id>`, one for each page that is open) and holds a Web Lock of the same name,
+  which the browser takes back when the page ends, however it ends. The note goes when the plate has
+  arrived, when the load is given up (by a key, or by Auto when the window got smaller) and when the page
+  is left. A page that finds, at its start, a note with no lock behind it concludes that a page ended
+  while the plate loaded. It records that (`defcon-board/v1/guard`), starts on Auto (or on another size
+  if the settings store one), which then leaves such plates out on this device, and says "The 4k plate
+  did not finish loading last time, so Auto leaves it out now. Press 4k to try again." A press of that key
+  is the way back: when the plate has arrived whole, the record is gone and Auto takes the plate again.
+  What it cannot see: a page that ends after the plate has arrived, and anything in a browser without
+  storage; without Web Locks a second page takes the note of a page that is alive for a failure.
+  (`src/ui/loadguard.js`; the cases "load guard" of `ui.test.mjs` end a page's renderer while the plate
+  loads.)
 - `window.defconBoard` exposes the parts for tests and for the console (`engine`, `sim`, `audio`, `ui`,
   `loop`, `store`, `problems()`, `resultCode()`).
 
@@ -66,7 +94,7 @@ How the controls behave when something is in the way:
 
 ## Test
 
-    node app/tools/run_tests.mjs                   # all 13 files, one after the other
+    node app/tools/run_tests.mjs                   # all 14 files, one after the other
     node app/tools/run_tests.mjs engine e2e        # only files whose name contains one of the words
     node app/tools/run_tests.mjs --list            # also: --bail, --verbose, --timeout-s N, --json out.json
     node app/tests/e2e.test.mjs                    # a single file: TAP output with the measured numbers
@@ -86,33 +114,46 @@ What the tests need:
 - About 18 minutes on four CPU cores without a GPU (Chromium then renders both backends in software), one
   browser at a time.
 
-The browser tests ask for the tier named `1k` (else the smallest tier; `DEFCON_TEST_TIER` overrides) of
+The browser tests ask for the tier named `1k` (else the smallest tier; `DEFCON_TEST_TIER` names another
+installed tier, and a name that is not installed stops the run) of
 whatever plate is in `plates/`. Sizes, emitters, regions and defaults are read from its manifest, and the
 numpy references are computed from the same files and cached in `DEFCON_TEST_CACHE` (default: the system's
 temporary directory, `defcon-board-tests/`). The cache key contains the manifest and the reference sources,
-so a new plate gets new references by itself. One case does not name a tier: the last one of `ui.test.mjs`
-loads the page as shipped, and the page then picks the tier for its window (by the rule in
-`src/engine/README.md` that is the 2k tier of the installed plate), which took 30 to 90 s on the software
-adapter. `DEFCON_UI_SKIP_AUTO=1` leaves that case out.
+so a new plate gets new references by itself. The page tests name that tier in the address (`?tier=`),
+also the last case of `ui.test.mjs`, which otherwise loads the page as shipped (automatic backend;
+`DEFCON_UI_SKIP_AUTO=1` leaves that case out). Three cases of `ui.test.mjs` do not, because the choice
+among the installed tiers is what they are about: "a phone without 8 GB" and the first two "load guard"
+cases let the page choose on WebGL2, so with the 4k plate installed they load the 2k plate whole several
+times, and the first "load guard" case loads the 4k plate whole twice and starts it a third time
+(`DEFCON_UI_SKIP_4K=1` leaves that case out; all three are skipped by themselves when no tier above
+4 megapixels is installed). The 4k
+plate is also loaded by one case of `engine-bands.test.mjs` (rows of the sum against its texels, both
+backends). The automatic choice itself is tested as arithmetic (`engine-units.test.mjs`, with the numbers
+of the installed plate) and in the browser on the small three-tier test plate (`engine-load.test.mjs`,
+also with the phones and tablets that Chromium emulates).
 
 | File | Suite | What it checks |
 | --- | --- | --- |
 | `engine-codec.test.mjs` | T1 codec | every tile of the plate decodes, checksums match the manifest, half floats equal the Python decoder |
 | `sim.test.mjs` | T2 sim | digit mapping, countdown arithmetic, lamp model, level changes, hold / resume, determinism |
 | `engine-sum.test.mjs` | T3 sum | accumulation read back from the GPU against numpy, both backends, 32-bit and forced 16-bit target |
+| `engine-bands.test.mjs` | | a layer stored as bands (the fill light of the room in the 4k tier is two files) adds up like one tile: a small plate split by the plate writer, against numpy, against the same plate with whole tiles and against the exact sum of the texels, both backends; the last case loads every installed tier that has bands (the 4k tier) whole on both backends and compares rows of it with the sum of its texels |
 | `engine-display.test.mjs` | T4 display | display-linear image against `display.py`: sRGB and P3, peak 1 and 4, glare off and on |
 | `engine-present.test.mjs` | T5 present | the canvas against `to_srgb8` at 1:1, viewport fits, edge fill, P3 and HDR canvas, hit testing |
-| `ui.test.mjs`, `ui-units.test.mjs` | T6 ui | level by click, tap and key, shortcuts, settings across a reload, no storage, window sizes, no errors; the flash limit of every control, the waking tap, seconds on time after a new target and a return to the tab, Quality keys and sound with a failing network, a sandboxed frame |
+| `ui.test.mjs`, `ui-units.test.mjs` | T6 ui | level by click, tap and key, shortcuts, settings across a reload, no storage, window sizes, no errors; the flash limit of every control, the waking tap, seconds on time after a new target and a return to the tab, Quality keys and sound with a failing network, a sandboxed frame; a phone without 8 GB on Auto and the line that names the plate it left out, also after the screen is turned; the load guard (renderers ended while the largest plate loads, several pages at once, a load that Auto gives up, a reload and a page that is left and comes back, the way back) |
 | `audio.test.mjs`, `audio-browser.test.mjs` | T7 audio | every sound rendered offline and through the engine in Chromium: level, clipping, duration, timing; what `files()` reports while files load and fail |
-| `engine-load.test.mjs` | | tiers, progressive loading, slow, failing and stalled networks, damaged tiles, tiers that cannot be loaded and their retries |
+| `engine-load.test.mjs` | | tiers, progressive loading, slow, failing and stalled networks, damaged tiles, tiers that cannot be loaded and their retries, the limits of the automatic choice (also for the tier shown first) and what the engine reports when the choice changes |
 | `engine-recovery.test.mjs` | | lost GPU device and lost WebGL context |
-| `engine-units.test.mjs` | | pure engine modules, the index / manifest loader with its watchdog, `serve.mjs`, the TAP parser of the runner |
+| `engine-units.test.mjs` | | pure engine modules (among them the memory estimate and the tier choice with a 4k tier on desktops, phones and tablets), the index / manifest loader with its watchdog, `serve.mjs`, the TAP parser of the runner |
 | `e2e.test.mjs` | E2E page | the page as a user gets it, against the numpy picture (below) |
 
 Switches for development: `DEFCON_UI_ONLY`, `DEFCON_LOAD_ONLY` (for `engine-load.test.mjs`) and
 `DEFCON_E2E_ONLY` (comma-separated parts of case titles), `AUDIO_TEST_ONLY` (one part of a title),
 `DEFCON_UI_SKIP_AUTO=1`, `DEFCON_UI_SKIP_4K=1`, `DEFCON_UI_AUTO_BUDGET_S` and `DEFCON_E2E_BUDGET_S` (seconds
-to wait for a complete tier, default 240).
+to wait for a complete tier, default 240), `DEFCON_BANDS_SKIP_INSTALLED=1` (leaves out the case of
+`engine-bands.test.mjs` that loads the installed 4k tier: it needs about 2 GB of memory with the software
+renderer) and `DEFCON_BANDS_PLATES=<folder with an index.json>` (that case on the tiers of another folder,
+for example a bake before it is installed).
 
 ### The end-to-end check
 
@@ -192,6 +233,7 @@ on the baked plate:
       status.js             loading line, notices, errors    diagnostics.js, resultcode.js   section 9a
       settings.js, store.js settings and their storage       loop.js       frames only while something moves
       limiter.js            how fast a control may change the picture (ramps, flash limit)
+      loadguard.js          the note that a large plate is loading, and what the next page makes of it
       keys.js, layout.js, timefmt.js, dom.js, boot.js, ui.css
     plates/               the baked plates: index.json and one directory per tier (manifest.json, layers/)
     audio/                the sounds (48 kHz WAV) and their manifest, written by pipeline/audio/synth.py
@@ -201,7 +243,8 @@ on the baked plate:
     tests/*.test.mjs      the test files (table above)
     tests/lib/            harness.mjs (TAP), browser.mjs (Chromium and server), reference.mjs + reference.py
                           (numpy references), resample.mjs (what the canvas must show), fixture.* (a small
-                          multi-tier plate), png8.mjs, paths.mjs, python.mjs, engine-harness.html / .js
+                          multi-tier plate), bands.* (a small plate with layers split into bands),
+                          png8.mjs, paths.mjs, python.mjs, engine-harness.html / .js
     tests/out/            pictures saved by the end-to-end check
 
 `engine`, `sim` and `audio` do not import each other; `main.js` loads them dynamically, so a part that fails
@@ -209,15 +252,20 @@ to load is reported in words and the others keep working. Only `ui/` touches the
 
 ## How a new plate drops in
 
-The plates in `plates/` are the bake of the scene in `pipeline/scene/` (tiers `1k` and `2k`). A new bake
-replaces them without a change to the app:
+The plates in `plates/` are the bake of the scene in `pipeline/scene/` (tiers `1k`, `2k` and `4k`; the 4k
+tier is the one that is rendered, the other two are box-filtered from it). A new bake replaces them without
+a change to the app:
 
-    python -m pipeline.bake.bake assemble --tier 2k --work <dir> --plates app/plates
-    python -m pipeline.bake.bake assemble --tier 1k --from-tier 2k --work <dir> --plates app/plates
-    python -m pipeline.bake.bake index    --plates app/plates 1k 2k
+    python -m pipeline.bake.bake assemble --tier 4k --work <dir> --plates app/plates
+    python -m pipeline.bake.bake assemble --tier 2k --from-tier 4k --work <dir> --plates app/plates
+    python -m pipeline.bake.bake assemble --tier 1k --from-tier 4k --work <dir> --plates app/plates
+    python -m pipeline.bake.bake index    --plates app/plates 1k 2k 4k
 
 1. `plates/index.json` (`emitter-basis-index/1`) lists the tiers; each tier directory holds `manifest.json`
-   (`emitter-basis/1`) and its `layers/*.png`. Keep the tier named `1k`: the tests run on it.
+   (`emitter-basis/1`) and its `layers/*.png`. Keep the tier named `1k`: the tests run on it. A layer whose
+   PNG would be larger than 28 MiB is written as bands (several files one above the other, each a tile of
+   the manifest): in this bake the fill light of the room in the 4k tier. The engine adds them up like
+   any other tiles.
 2. Nothing in `src/` or `tests/` names a plate size, a pixel position or an emitter count. The engine reads
    sizes, tiles, `safe_rect`, `regions` and `display` from the manifest and chooses the tier for the window
    and the memory of the device. `main.js` builds the simulation from the manifest's emitter ids and
@@ -252,8 +300,27 @@ replaces them without a change to the app:
   1.01e-3 (sRGB) and 8.24e-4 (P3) and meet the limit. Only a WebGPU device without `float32-blendable` on an
   HDR display is affected, and the error stays below one step of an 8-bit display (3.9e-3). The two cases
   are reported as `todo` with these numbers; details and the possible fix are in `src/engine/README.md`.
-- Browser tests use the 1k tier (CPU budget), except the as-shipped case named above. Tier logic is tested
-  on a small three-tier test plate; pictures of the 2k tier were not compared with numpy.
+- Browser tests use the 1k tier (CPU budget), except the three page cases named above. Tier logic is
+  tested on a small three-tier test plate and bands on a small plate that the plate writer splits; one
+  case loads the installed 4k tier and compares rows of its sum with its texels. Pictures of the 2k and 4k
+  tiers were not compared with numpy in a browser.
+- While the 4k plate loads, the page and its decode workers need several hundred MB beside the GPU memory
+  (690 to 840 MB measured with a synthetic plate of that size in the software renderer). On a slow line
+  behind a server that sends files one after another, files of the 4k plate are asked for several times
+  before they arrive; the plate still arrived in a simulation. Both are described in
+  `src/engine/README.md` under "Known limits"; neither was measured with the baked 4k plate.
+- The automatic choice of the plate size on phones and tablets is a rule set at a desk (no plate above
+  4 megapixels unless the device reports 8 GB) and a budget from arithmetic (the engine's memory estimate),
+  not from devices: no phone or tablet was available, so neither the 2k plate nor the 4k plate was ever
+  loaded on one here. What browsers report there (`navigator.deviceMemory`, `userAgentData`, the user agent
+  text, the main pointer) was not checked on devices either.
+- The load guard was tried in Chromium by ending the renderer of a page (`chrome://crash`), not on a
+  phone that closes a tab for its memory. It needs `localStorage`: where a page has none (a sandboxed
+  frame, some embedded viewers) nothing is noted, and the page then starts the same way every time. It
+  sees a page that ends while the plate loads, not one that ends later; and of two pages that load a large
+  plate at the same time, the one that arrives or leaves first takes the note away for both. Without Web
+  Locks a second page that is opened while the first still loads takes the first one's note for a failure
+  (it then starts at 2k and says so).
 - Midtones change a little with the HDR peak, because the shoulder of the display transform depends on the
   peak at every level (specification, section 5): 0.18 is rendered as 0.17715 at peak 1 and 0.17982 at peak 4
   (+1.5 %), a pixel at 0.25 moves by about 3 %. The page equals the numpy reference; the gate (T5, HDR case)

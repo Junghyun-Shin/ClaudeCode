@@ -1,4 +1,8 @@
-// Plate index and manifest: loading, validation, tier choice and load order (RUNTIME_SPEC sections 3 and 4).
+// Plate index and manifest: loading, validation, tier choice with its memory estimate and budget, and load
+// order (RUNTIME_SPEC sections 3 and 4).
+
+import { BYTES_PER_PIXEL } from "./backend-common.js";
+import { planGlare } from "./display-params.js";
 
 export class PlateError extends Error {
   constructor(message, extra = {}) {
@@ -337,8 +341,14 @@ export function coverScale(tier, canvasW, canvasH, safeFraction) {
  * @param {[number, number]} p.safeFraction safe rect size relative to the plate size
  * @param {(tier: object) => number} p.estimateBytes GPU memory needed while `tier` is being brought on screen
  * @param {number} p.budgetBytes memory budget (auto only)
+ * @param {{maxPixels: number, why: string}|null} [p.limit] auto only: no tier with more plate pixels than
+ *        `maxPixels` is taken, whatever the estimate says (autoTierLimit); the smallest tier is exempt
  * @param {number} p.maxTextureSize GPU limit
- * @returns {{tier: object, reason: string}}
+ * @returns {{tier: object, reason: string, held: string|null, leftOut: Array<{tier: string, by: string}>}}
+ *          held: the name of the tier the canvas asks for, when the automatic choice took a smaller one
+ *          because of the limit or the budget; else null. leftOut: every tier between the one taken and that
+ *          one, small to large, with what kept it out: "limit" or "budget" (the limit is asked first, so a
+ *          tier it keeps out is not asked what it costs). Empty when nothing was left out.
  */
 export function chooseTier(tiers, p) {
   const fitsGpu = (t) => Math.max(t.width, t.height) <= p.maxTextureSize;
@@ -353,16 +363,18 @@ export function chooseTier(tiers, p) {
   if (p.request && p.request !== "auto") {
     const wanted = tiers.find((t) => t.tier === p.request);
     if (!wanted) {
-      return { tier: usable[0], reason: `setting "${p.request}" is not a tier of this plate; using ${usable[0].tier}` };
+      return { tier: usable[0], reason: `setting "${p.request}" is not a tier of this plate; using ${usable[0].tier}`, held: null, leftOut: [] };
     }
     if (!fitsGpu(wanted)) {
       const best = usable[usable.length - 1];
       return {
         tier: best,
         reason: `setting ${wanted.tier} exceeds the GPU texture limit ${p.maxTextureSize}; using ${best.tier}`,
+        held: null,
+        leftOut: [],
       };
     }
-    return { tier: wanted, reason: `setting ${wanted.tier}` };
+    return { tier: wanted, reason: `setting ${wanted.tier}`, held: null, leftOut: [] };
   }
   // Smallest tier whose plate pixels are at least the device pixels they cover.
   let pick = usable.length - 1;
@@ -377,8 +389,20 @@ export function chooseTier(tiers, p) {
     `auto: canvas ${p.canvasW} x ${p.canvasH}, ${s.toFixed(2)} device px per ${usable[pick].tier} plate px` +
     (s > 1.0001 ? " (largest tier)" : "");
   const wantedIndex = pick;
+  // First the rule of the device, which does not ask what the plate costs, then the budget, which does.
+  const maxPixels = p.limit && p.limit.maxPixels > 0 ? p.limit.maxPixels : Infinity;
+  while (pick > 0 && usable[pick].width * usable[pick].height > maxPixels) pick--;
+  const limitedIndex = pick;
   while (pick > 0 && p.estimateBytes(usable[pick]) > p.budgetBytes) pick--;
-  if (pick !== wantedIndex) {
+  if (limitedIndex !== wantedIndex) {
+    reason =
+      `auto: ${usable[wantedIndex].tier} would fit the canvas, but the automatic choice takes no plate above` +
+      ` ${(maxPixels / 1e6).toFixed(1)} megapixels on ${p.limit.why}`;
+    if (pick !== limitedIndex) {
+      reason += `, and ${usable[limitedIndex].tier} needs about ${mb(p.estimateBytes(usable[limitedIndex]))} of GPU memory (budget ${mb(p.budgetBytes)})`;
+    }
+    reason += `; using ${usable[pick].tier}`;
+  } else if (pick !== wantedIndex) {
     reason =
       `auto: ${usable[wantedIndex].tier} would fit the canvas but needs about ${mb(p.estimateBytes(usable[wantedIndex]))}` +
       ` of GPU memory (budget ${mb(p.budgetBytes)}); using ${usable[pick].tier}`;
@@ -386,22 +410,146 @@ export function chooseTier(tiers, p) {
   if (usable.length !== tiers.length && pick === usable.length - 1 && wantedIndex === pick) {
     reason += `; larger tiers exceed the GPU texture limit ${p.maxTextureSize}`;
   }
-  return { tier: usable[pick], reason };
+  const leftOut = [];
+  for (let i = pick + 1; i <= wantedIndex; i++) leftOut.push({ tier: usable[i].tier, by: i > limitedIndex ? "limit" : "budget" });
+  return { tier: usable[pick], reason, held: pick !== wantedIndex ? usable[wantedIndex].tier : null, leftOut };
 }
 
 /**
- * GPU memory budget in bytes for the automatic tier choice.
- * `navigator.deviceMemory` is coarse (0.25 .. 8 GB) and missing in Safari and Firefox.
+ * GPU bytes of one tier of a plate: tile textures (half floats, 8 bytes per texel), the accumulation and the
+ * display-linear target, the scratch target of stretched tiles and the glare pyramid. This is the planning
+ * formula of README.md ("Memory estimate").
+ *
+ * The tiles are those of `base`, the manifest of any tier of the same plate, scaled by area: the tiers of a
+ * plate are one picture at several sizes, and a tier has to be judged before anything of it is loaded.
+ *
+ * @param {{width: number, height: number}} tier the tier in question
+ * @param {{width: number, height: number, tiles: Array<{size: number[], scaled: boolean}>}} base
+ * @param {object} gpu
+ * @param {string} gpu.accumFormat format of the accumulation target (a key of BYTES_PER_PIXEL)
+ * @param {string} gpu.dlFormat format of the display-linear target
+ * @param {Array<[number, number]>} [gpu.glare] glare kernels [sigma at 1920 px, weight]; empty: glare is off
+ */
+export function plateBytes(tier, base, gpu) {
+  const accBpp = BYTES_PER_PIXEL[gpu.accumFormat];
+  const pixels = tier.width * tier.height;
+  const k = pixels / (base.width * base.height); // other tiers scale with their area
+  let texels = 0;
+  let scratch = 0;
+  for (const t of base.tiles) {
+    texels += t.size[0] * t.size[1];
+    if (t.scaled) scratch = Math.max(scratch, t.size[0] * t.size[1]);
+  }
+  const tiles = 8 * texels * k;
+  const targets = pixels * (accBpp + BYTES_PER_PIXEL[gpu.dlFormat]) + scratch * k * accBpp + 4 * 8;
+  const plan = planGlare(gpu.glare || [], tier.width, tier.height);
+  let glare = 0;
+  for (const l of plan.levels) glare += l.width * l.height * 8;
+  for (const kernel of plan.kernels) glare += 2 * kernel.width * kernel.height * 8;
+  return Math.round(tiles + targets + glare);
+}
+
+/**
+ * GPU bytes needed while `tier` is brought on screen: its own, those of the tier that is shown meanwhile
+ * (both exist until the new one is complete) and the canvas (two buffers of 4 bytes per pixel, 8 on an HDR
+ * canvas). The automatic choice compares this number with memoryBudgetBytes().
+ *
+ * @param {{tier: string, width: number, height: number}} tier
+ * @param {object} o base, accumFormat, dlFormat, glare: see plateBytes()
+ * @param {{tier: string, width: number, height: number}|null} [o.shown] the tier on screen
+ * @param {number} o.canvasW, o.canvasH canvas size in device pixels
+ * @param {boolean} [o.hdrCanvas] the canvas has a float format
+ */
+export function tierEstimateBytes(tier, o) {
+  const canvasBytes = 2 * o.canvasW * o.canvasH * (o.hdrCanvas ? 8 : 4);
+  const shown = o.shown && o.shown.tier !== tier.tier ? plateBytes(o.shown, o.base, o) : 0;
+  return plateBytes(tier, o.base, o) + shown + canvasBytes;
+}
+
+/**
+ * Whether the page runs on a phone or a tablet, as far as the browser says. The automatic tier choice is more
+ * careful there (autoTierLimit, memoryBudgetBytes): such a system closes a tab that takes too much memory, and
+ * its browser does not always say how much memory there is.
+ *
+ * Tablets count: Chrome on an Android tablet reports `mobile: false`, and an iPad asks for pages like a Mac
+ * ("Macintosh" in the user agent, platform "MacIntel") but has a touch screen, which no Mac has. So does any
+ * device whose main pointer is a finger (`hints.coarsePointer`, the media query `(pointer: coarse)`): a phone
+ * or a tablet that is set to ask for desktop pages does not name itself in the user agent. A desktop or a
+ * notebook with a mouse or a trackpad is never taken for one, with or without a touch screen.
+ *
+ * @param {object|null} [nav] `navigator`, or an object with its fields userAgentData ({mobile, platform}),
+ *        userAgent, platform and maxTouchPoints
+ * @param {{coarsePointer?: boolean}} [hints] what the page knows besides: the main pointer is a finger
+ */
+export function isMobileDevice(nav, hints = {}) {
+  if (!nav) return false;
+  const brands = nav.userAgentData;
+  if (brands && brands.mobile === true) return true;
+  const agent = String(nav.userAgent || "");
+  if (/Android|iPhone|iPad|iPod/i.test(agent) || (brands && brands.platform === "Android")) return true;
+  if (nav.platform === "MacIntel" && nav.maxTouchPoints > 1) return true;
+  if (hints && hints.coarsePointer === true) return true;
+  if (brands && typeof brands.mobile === "boolean") return false; // the browser has said it: not a mobile device
+  return /Mobile/i.test(agent);
+}
+
+/** Memory the device reports (`navigator.deviceMemory`, in GB), or null when the browser does not say. */
+function reportedMemory(env) {
+  return typeof env.deviceMemory === "number" && env.deviceMemory > 0 ? env.deviceMemory : null;
+}
+
+/**
+ * GPU memory budget in bytes for the automatic tier choice: the largest tierEstimateBytes() it accepts.
+ * `navigator.deviceMemory` is coarse (0.25 .. 8 GB) and missing in Safari and Firefox; a phone or a tablet
+ * (`env.mobile`, see isMobileDevice) that does not report it gets half of what a desktop gets.
+ *
+ * The budget says what a tier may cost. Whether a phone or a tablet takes the largest tier at all is not
+ * left to it: that is the rule of autoTierLimit().
+ *
+ * @param {object} [env]
+ * @param {number} [env.overrideMB] the `memoryBudgetMB` option: used as it is
+ * @param {number} [env.deviceMemory] `navigator.deviceMemory` in GB, when the browser has it
+ * @param {boolean} [env.mobile] the page runs on a phone or a tablet
  */
 export function memoryBudgetBytes(env = {}) {
   const MB = 1048576;
   if (env.overrideMB > 0) return env.overrideMB * MB;
-  const dm = env.deviceMemory;
-  if (typeof dm === "number" && dm > 0) {
+  const dm = reportedMemory(env);
+  if (dm !== null) {
     if (dm >= 8) return 2048 * MB;
     if (dm >= 4) return 768 * MB;
     if (dm >= 2) return 320 * MB;
     return 160 * MB;
   }
   return (env.mobile ? 512 : 1024) * MB;
+}
+
+/** Plate pixels of the largest tier that the automatic choice takes where autoTierLimit() applies. */
+export const CAREFUL_AUTO_PIXELS = 4e6;
+
+/**
+ * The rule of the automatic tier choice for phones and tablets: unless the device reports 8 GB of memory or
+ * more, no tier above 4 megapixels is taken. Of the baked plate that leaves the 2k tier (1920 x 1200, 2.3
+ * megapixels) and rules out the 4k tier (3840 x 2400, 9.2 megapixels), on every canvas and whatever the
+ * memory estimate says.
+ *
+ * Why a rule and not the budget: such a system closes a tab that takes too much memory, its browser often
+ * does not say how much there is (Safari on an iPhone or an iPad says nothing), and what a 4k tier takes
+ * while it loads is more than its GPU estimate (decoding a large layer takes memory of its own, see README.md,
+ * "Known limits"). A budget could only rule the tier out by lying between two estimates, and those move with
+ * every bake.
+ *
+ * An explicit tier setting is not bound by this: who presses 4k gets 4k. The `memoryBudgetMB` option does
+ * not lift it either; it sets the budget only.
+ *
+ * @param {object} [env]
+ * @param {number} [env.deviceMemory] `navigator.deviceMemory` in GB, when the browser has it
+ * @param {boolean} [env.mobile] the page runs on a phone or a tablet (isMobileDevice)
+ * @returns {{maxPixels: number, why: string}|null} null: no limit (desktops, notebooks, devices with 8 GB)
+ */
+export function autoTierLimit(env = {}) {
+  if (!env.mobile) return null;
+  const dm = reportedMemory(env);
+  if (dm !== null && dm >= 8) return null;
+  return { maxPixels: CAREFUL_AUTO_PIXELS, why: "a phone or a tablet that does not report 8 GB of memory" };
 }

@@ -19,8 +19,22 @@ emitter on.
     node app/tools/serve.mjs --port 8080
 
 Then open http://127.0.0.1:8080/. Node 22 or later, no packages to install. The page needs WebGPU or WebGL2
-with float render targets; it picks the plate size (1k, 2k) that fits the window. `app/` is a plain folder of
-static files: served from an https address it can also be put on a home screen (`app/README.md`).
+with float render targets. The plate comes in three sizes (1k, 2k and 4k: 960 x 600, 1920 x 1200 and
+3840 x 2400 pixels), and the page picks the one that fits the window: on a desktop that is the 4k plate for
+all but small windows (2k where the browser reports 2 GB of memory or less), and it loads behind the 1k
+picture, which is there first. A phone or a tablet gets
+at most 2k that way unless it reports 8 GB of memory: the 4k plate needs 340 to 820 MB of GPU memory by the
+engine's estimate and could not be tried on a real phone, where a tab that is closed for its memory would be
+the worst outcome. The sheet says so below its Quality keys, which choose any size by hand, and a page that
+ended while the 4k plate was loading starts without it the next time and says why.
+`app/` is a plain folder of static files: served from an https address it can also be put on a home screen
+(`app/README.md`).
+
+To host it with GitHub Pages: in the repository's settings, under Pages, choose the source "Deploy from a
+branch", this branch and the folder "/ (root)". GitHub then serves the repository as it is, and the page is at
+`https://<owner>.github.io/<repository>/defcon-board/app/`. The empty file `.nojekyll` at the root of the
+repository is there for that: without it GitHub would run the files through Jekyll first. (Set up by hand in
+the settings; it was not tried from the machine this was built on.)
 
 Controls: click a number panel or press 1 to 5 to change the level; the sheet (button at the edge, or S) holds
 the countdown target, hold / resume / reset, exposure, room lights, sound and the diagnostics.

@@ -90,12 +90,15 @@ export async function openBrowser(options = {}) {
      * @param {number} [o.dpr] device scale factor
      * @param {string|Function} [o.initScript] script evaluated before any page script (feature removal)
      * @param {string} [o.query] query string for the harness page
+     * @param {object} [o.context] more options of the browser context (hasTouch, isMobile, userAgent: a
+     *        phone or a tablet as Chromium emulates one)
      * @returns {Promise<Page & {problems: string[]}>} page.problems collects console errors and page errors
      */
     async openHarness(o = {}) {
       const context = await browser.newContext({
         viewport: o.viewport || { width: 1000, height: 640 },
         deviceScaleFactor: o.dpr || 1,
+        ...(o.context || {}),
       });
       const page = await context.newPage();
       page.problems = [];
@@ -176,6 +179,12 @@ export function waitIdle(page, timeoutMs = 120000) {
 export async function readAccumulation(page) {
   const r = await page.evaluate(() => window.harness.readAccumulation());
   return { width: r.width, height: r.height, data: fromBase64(r.data) };
+}
+
+/** Rows `rows` of the accumulation, one after the other (for a plate that is too large to read back whole). */
+export async function readAccumulationRows(page, rows) {
+  const r = await page.evaluate((list) => window.harness.readAccumulationRows(list), rows);
+  return { width: r.width, height: r.height, rows: r.rows, data: fromBase64(r.data) };
 }
 
 /** engine.info and the accumulation of the tier on screen at that moment (acc null when there is none). */

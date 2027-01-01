@@ -1,6 +1,7 @@
-// T1 codec (RUNTIME_SPEC section 10): decode every tile of the 1k plate with the engine's own PNG16 decoder;
-// checksums must match the manifest. Plus: cross-check against the Python reference decoder, the JavaScript
-// inflate fallback, every PNG row filter, the float -> half conversion and the error paths.
+// T1 codec (RUNTIME_SPEC section 10): decode every tile of the test tier of the installed plate (1k, or the
+// tier named by DEFCON_TEST_TIER: lib/paths.mjs) with the engine's own PNG16 decoder; checksums must match the
+// manifest. Plus: cross-check against the Python reference decoder, the JavaScript inflate fallback, every PNG
+// row filter, the float -> half conversion and the error paths.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -8,7 +9,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 
 import { suite } from "./lib/harness.mjs";
-import { CACHE_DIR, PLATE_DIR, ensureDir, readManifest } from "./lib/paths.mjs";
+import { APP_ROOT, CACHE_DIR, PLATE_DIR, TEST_TIER, ensureDir, readManifest } from "./lib/paths.mjs";
 import { getReference, prng } from "./lib/reference.mjs";
 import { startServer } from "../tools/serve.mjs";
 
@@ -23,10 +24,12 @@ const eps = manifest.codec.eps;
 const tiles = manifest.emitters.flatMap((e) => e.tiles.map((tile) => ({ ...tile, emitter: e.id })));
 const tileJob = (tile) => ({ width: tile.size[0], height: tile.size[1], vmax: tile.vmax, eps, sum: tile.sum });
 const read = (tile) => new Uint8Array(fs.readFileSync(path.join(PLATE_DIR, tile.file)));
+/** The folder of the test tier as the server of the app names it ("plates/1k"). */
+const PLATE_PATH = path.relative(APP_ROOT, PLATE_DIR).split(path.sep).join("/");
 
 const decoded = new Map(); // file -> half (kept for the fallback comparison)
 
-await t.test("decode every tile of the 1k plate, checksums match the manifest", async (c) => {
+await t.test(`decode every tile of the ${TEST_TIER} plate, checksums match the manifest`, async (c) => {
   assert.equal(hasDecompressionStream(), true, "DecompressionStream must exist in this Node");
   let texels = 0;
   let bytes = 0;
@@ -313,7 +316,7 @@ await t.test("download: retry on 503 and on a damaged transfer, no retry on 404,
     },
   });
   try {
-    const url = (mode) => `${server.url}plates/1k/${tile.file}?mode=${mode}`;
+    const url = (mode) => `${server.url}${PLATE_PATH}/${tile.file}?mode=${mode}`;
     const job = (mode) => ({ url: url(mode), ...tileJob(tile), keepPng: true });
     const progress = [];
     const ok = await runDecodeJob(job("plain"), { onProgress: (l, tot) => progress.push([l, tot]) });

@@ -48,9 +48,11 @@ Options (all optional):
 | `onProgress(p)` | | `{tier, target, onScreen, loaded, total, bytesLoaded, bytesTotal, fraction, tilesDone, tilesTotal, emittersReady, emittersTotal, waitingLit, failed}` |
 | `onTierReady(t)` | | `{tier, width, height, final, target, reason, failed, loadMs}`; called when a tier is on screen |
 | `onError(e)` | | `EngineError` with `code`, `message` (fit to show to the user), `fatal`, and `tier`, `file`, `id` where they apply. A tile error has `shown` (whether its tier is the one on screen). A `tier` or `oom` error about a tier that could not be loaded has `reason` (the cause in a few words, no addresses), `detail` (the cause in full), `transient`, `retryInMs` (when the engine tries again by itself, else `null`) and `showing` (the tier shown instead) |
-| `onStatus(s)` | | `{type: "lost"}`, `{type: "restored", losses}`, `{type: "decoder", ...}`, `{type: "tier", tier, state: "loading"}` when a tier that is not shown yet is started, `{type: "tier", tier, state: "failed", transient, retryInMs}` when it is given up, `{type: "plate", state: "retrying", what: "index" / "manifest", tier, attempt, reason}` when an attempt to load the index or a manifest failed and the next one follows (this one can arrive before `createEngine` has resolved) |
+| `onStatus(s)` | | `{type: "lost"}`, `{type: "restored", losses}`, `{type: "decoder", ...}`, `{type: "tier", tier, state: "loading"}` when a tier that is not shown yet is started, `{type: "tier", tier, state: "failed", transient, retryInMs}` when it is given up, `{type: "tier", tier, state: "choice"}` when the automatic choice changed and no load started with it (a load dropped because the canvas got smaller, other tiers left out, a limit lifted while nothing larger is asked for; `tier` is the one on screen), `{type: "plate", state: "retrying", what: "index" / "manifest", tier, attempt, reason}` when an attempt to load the index or a manifest failed and the next one follows (this one can arrive before `createEngine` has resolved) |
 | `autoResize` | `true` | keep the canvas backing store at device-pixel size |
 | `memoryBudgetMB` | from the device | GPU memory budget of the automatic tier choice |
+| `autoTierMaxPixels` | none | the automatic tier choice takes no tier with more plate pixels than this. It comes on top of the rule for phones and tablets ("Memory estimate"), and the stricter of the two holds; `0` or `Infinity` switch both off (tests). `setAutoTierMax()` changes it later. The page passes 4 megapixels after a large tier did not finish loading (`ui/loadguard.js`) |
+| `autoTierMaxWhy` | | on what that limit holds, in words, for `info.tierReason` |
 | `workers` | 1 to 4 (`hardwareConcurrency - 1`) | decode workers; `0` decodes on the main thread |
 | `retain` | `"auto"` | what is kept for loss recovery: `"half"`, `"png"`, `"none"` |
 | `accumFormat` | `"auto"` | force `"rgba16float"` (tests) |
@@ -68,6 +70,7 @@ Methods:
 | `setWeights(weights)` | object or `Map`: emitter id to number or `[r, g, b]`; ids that are missing are 0; ids the plate does not have are ignored and listed in `info.unknownWeightIds` |
 | `setDisplay(partial)` | `{exposureEV, glare, hdr, headroom, display: "auto"/"srgb"/"p3"}` plus overrides of `manifest.display` (`exposure, contrast, pivot, shoulder, inset, outset, outset_strength, glare` as a kernel list). Returns `true`; an invalid value changes nothing, is reported with code `display` and returns `false` |
 | `setTier(name)` | promise of `{tier, ok, reason}` (plus `superseded` when a later call replaced this one). Resolves when that tier is on screen, or when it turned out that it cannot be loaded (`ok: false`, the picture stays); never rejects. Every call is a new attempt: a tier that could not be loaded before is asked for again at once, `"auto"` forgives every tier except those that did not fit into GPU memory. An unknown name changes nothing and resolves with `ok: false` |
+| `setAutoTierMax(maxPixels, why)` | sets the page's own limit of the automatic choice (the option `autoTierMaxPixels`) while the engine runs, and chooses again: `undefined` leaves the rule of the device alone, `0` or `Infinity` switch both off. A tier on screen stays (the automatic choice does not step down) |
 | `requestRender()` | schedules one frame (`requestAnimationFrame`) |
 | `render()` | renders now when something changed; `true` when a frame was drawn |
 | `clientToPlate(x, y)`, `plateToClient(x, y)` | `{x, y}` in plate pixels / CSS client pixels |
@@ -82,8 +85,13 @@ Methods:
 p3, tier, tierReason, plate, manifest, limits, accumFormat, decodeMs, gpuBytesEstimate, checksumFailures`)
 and: `displayLinearFormat, media, canvas, tierSetting, tierTarget, tierComplete, tiers, view, display,
 glare, settings, loading, fetchMs, uploadMs, loadMs, decoder, decompressionStream, retention,
-retainedBytes, memoryBudgetBytes, deviceMemory, tileFailures, unusableTiers, unknownWeightIds, lost,
-losses`. `unusableTiers` lists the tiers that could not be loaded: `{tier, reason, transient, retrying}`.
+retainedBytes, memoryBudgetBytes, deviceMemory, autoTierMaxPixels, tierHeld, tierLeftOut, tileFailures,
+unusableTiers, unknownWeightIds, lost, losses`. `unusableTiers` lists the tiers that could not be loaded:
+`{tier, reason, transient, retrying}`. `autoTierMaxPixels` is the limit of the automatic choice that holds
+on this device (null: none), and `tierHeld` names the larger tier that the canvas asks for and that the
+limit or the budget kept back (null: none, or a tier is chosen by name). `tierLeftOut` lists every tier
+between the one that was taken and that one, smallest first, each with what kept it out: `{tier, by}` with
+`by: "limit"` or `"budget"` (empty when nothing was kept back or a tier is chosen by name).
 
 ## How the backend is chosen
 
@@ -133,13 +141,30 @@ recovery). Weights that did not change do not cause an accumulation; a display c
 ## Loading
 
 - The tier is the smallest one whose plate pixels are at least the device pixels they cover (after the
-  viewport fit), limited by the GPU texture size and by the memory budget. `info.tierReason` explains the
-  choice in words.
+  viewport fit), limited by the GPU texture size, by the rule for phones and tablets and by the memory
+  budget (see "Memory estimate": a phone or a tablet that does not report 8 GB gets no tier above
+  4 megapixels from the automatic choice). `info.tierReason` explains the choice in words,
+  `info.tierHeld` names the tier that was kept back and `info.tierLeftOut` every tier that was left out,
+  with its cause. A tier chosen by name (`tier` option, `setTier()`) is limited by the texture size only.
 - The smallest tier loads first and is shown as soon as its tiles arrive; the chosen tier loads behind it
-  and replaces it in one frame when it is complete. The replaced tier is freed in the same step.
+  and replaces it in one frame when it is complete. The replaced tier is freed in the same step. When the
+  manifest of the smallest tier cannot be loaded, the next one is tried, but no tier above the limit of
+  the automatic choice (the rule for phones and tablets, `autoTierMaxPixels`) unless the setting names it:
+  a picture that is there a little sooner is not worth the tab. With nothing else to show, `createEngine`
+  rejects with code `plate` ("No plate could be loaded. ... (4k was not tried: no plate above 4.0
+  megapixels is loaded unasked on ...)"). The memory budget does not count here: it chooses among the
+  tiers above the first one.
+- A load that the automatic choice gives up because the canvas got smaller is dropped without a tier in
+  its place. Nothing arrives and nothing fails then, so the engine reports it as `{type: "tier", state:
+  "choice"}`; the same status follows when `tierHeld` or `tierLeftOut` change while the target stays.
 - Load order: `room.*` and `label` (the lamps behind the label plates), `sign`, `level.*`, lit LED groups and
   lamps, then everything else. An emitter
   counts as zero until all its tiles are on the GPU; `onProgress` reports bytes and `waitingLit`.
+- Bands: a layer that the plate writer split into several tiles one above the other (a PNG of more than
+  28 MiB: the fill light of the room in the 4k tier, `room.fill`) needs no code of its own. Each band is a 1:1 tile with its own
+  rectangle and `vmax`; tiles with the same rectangle share a draw, so each band is drawn by itself or with
+  the bands of other emitters that were split at the same row. A layer appears when all its bands
+  are there, not half lit before (`engine-bands.test.mjs`).
 - Each tile: download with progress, PNG decode, checksum against the manifest, log16 to half floats
   through a 65536-entry table. Workers receive the URL and return transferable buffers. Without module
   workers, or when the worker script fails to load, decoding continues on the main thread.
@@ -193,7 +218,8 @@ reports a fatal `device-lost` error that asks for a reload.
 ## Memory estimate
 
 `info.gpuBytesEstimate` is the sum of what the backend allocated. The planning formula
-(`_plateBytes`, used by the tier choice) for a tier of `W x H` plate pixels:
+(`plateBytes` and `tierEstimateBytes` in `manifest.js`, used by the tier choice) for a tier of `W x H` plate
+pixels:
 
 ```
 tiles     = 8 * sum over tiles (tile width * tile height)             half-float RGBA
@@ -204,9 +230,64 @@ while a tier is being replaced: tier + tier on screen + canvas
 ```
 
 Tile sizes of a tier that is not loaded yet are scaled from the smallest tier by area. The installed 1k
-plate takes 95.9 MB on the GPU (91.2 MB with a 16-bit accumulation target) and 66.5 MB of retained half
-floats. The budget comes from `navigator.deviceMemory` (8 GB: 2048 MB, 4: 768, 2: 320, less: 160, unknown:
-1024, unknown on a phone: 512) or from `memoryBudgetMB`.
+plate takes 44.6 MB on the GPU with a canvas of 960 x 600 (40.2 MB with a 16-bit accumulation target) and
+11.8 MB of retained half floats; the formula gives the same. (MB here and in the engine's texts are
+2^20 bytes.)
+
+Two things bound the automatic choice. The first is a rule (`autoTierLimit`): a phone or a tablet that does
+not report 8 GB of memory (`navigator.deviceMemory`; Safari reports nothing) gets no tier above
+`CAREFUL_AUTO_PIXELS`, 4 megapixels, so it stops at the 2k tier. The rule does not ask what a tier costs.
+It is there because nobody has tried the 4k tier on a real phone, and a tab that the system closes while
+the plate loads cannot be caught by the page. `memoryBudgetMB` does not lift it; `autoTierMaxPixels` adds a
+limit of the page's own (the stricter one holds, `0` switches both off, and `setAutoTierMax()` changes it
+while the engine runs). A tier chosen by name is not bound by it. The limit also holds for the tier that
+is shown first (see "Loading").
+
+A phone or a tablet is what says so (`navigator.userAgentData.mobile`, or Android, iPhone, iPad or Mobile
+in the user agent; an Android tablet counts although Chrome calls it `mobile: false`, and so does Android
+on a television), an iPad that asks for pages like a Mac (platform `MacIntel` with a touch screen), and any
+device whose main pointer is a finger (`(pointer: coarse)`): a phone or a tablet that is set to ask for
+desktop pages does not name itself, and a computer with a touch screen and no mouse or trackpad is taken
+for a tablet too. A desktop or a notebook whose main pointer is a mouse or a trackpad is none of these,
+also when it has a touch screen besides. (What real devices report was not checked: the cases run on
+made-up `navigator` objects and on the devices that Chromium emulates.)
+
+The second is the budget (`memoryBudgetBytes`), from `navigator.deviceMemory` or from `memoryBudgetMB`:
+while the estimate of a tier exceeds it, the next smaller tier is taken.
+
+| Device memory reported | 8 GB or more | 4 GB | 2 GB | less | nothing |
+| --- | --- | --- | --- | --- | --- |
+| desktop or notebook | 2048 MB | 768 MB | 320 MB | 160 MB | 1024 MB |
+| phone or tablet (`isMobileDevice`) | 2048 MB | 768 MB | 320 MB | 160 MB | 512 MB |
+
+The estimate, evaluated for the bake (117 emitters, tile sizes scaled from the 1k manifest) on every pair
+of render target formats the backends can choose (accumulation / display-linear target 32 / 32, 16 / 32 and
+16 / 16 bit), with and without glare:
+
+| MB | 32 / 32, glare | 32 / 32 | 16 / 32, glare | 16 / 32 | 16 / 16, glare | 16 / 16 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1k tier alone | 40.2 | 29.4 | 35.8 | 25.0 | 31.4 | 20.6 |
+| 2k tier alone | 159.2 | 117.6 | 141.6 | 100.0 | 124.0 | 82.5 |
+| 4k tier alone | 529.9 | 470.5 | 459.6 | 400.2 | 389.3 | 329.9 |
+| 2k while 1k is shown, canvas 2532 x 1170 | 222.0 | 169.6 | 200.0 | 147.7 | 178.0 | 125.7 |
+| 4k while 1k is shown, canvas 2532 x 1170 | 592.7 | 522.5 | 518.0 | 447.8 | 443.3 | 373.1 |
+
+An HDR canvas of that size adds 22.6 MB. Over these formats, SDR and HDR canvases and the canvases tried (up
+to 3840 x 2160 device pixels), a 2k tier that replaces the 1k tier needs 111.3 to 325.9 MB, and a 4k tier
+358.7 to 696.7 MB when it replaces the 1k tier, 420.5 to 815.7 MB when it replaces the 2k tier and 338.1
+to 656.5 MB when it is on screen already.
+
+What rule and budget give together, for every canvas up to 3840 x 2160 that asks for the 4k tier (the cases
+of `engine-units.test.mjs`):
+
+| Device memory reported | 8 GB or more | 4 GB | 2 GB | less | nothing |
+| --- | --- | --- | --- | --- | --- |
+| desktop or notebook | 4k | 4k (1) | 2k (2) | 1k or 2k | 4k |
+| phone or tablet | 4k | 2k, by the rule | 2k (2) | 1k or 2k | 2k, by the rule |
+
+(1) Except with the 2k tier on screen on an HDR canvas of 3840 x 2160 with 32-bit targets and glare: 815.7 MB
+against 768, and the tier stays at 2k until the page is loaded again at that size. (2) Except on that same
+canvas with those targets while the 1k tier is shown: 325.9 MB against 320, so the 1k tier stays.
 
 ## Tests
 
@@ -225,11 +306,12 @@ names the Python with numpy, scipy and cv2.
 | --- | --- | --- |
 | `engine-codec.test.mjs` | T1: PNG decoder, checksum, log16 to half floats against the Python decoder | 8 |
 | `engine-sum.test.mjs` | T3: accumulation against numpy, both backends, 32-bit and forced 16-bit target | 27 |
+| `engine-bands.test.mjs` | a layer stored as bands (several 1:1 tiles one above the other, each with its own `vmax`) adds up like one tile: against numpy of the plate with bands and of the same plate with whole tiles, against the exact sum of the texels, both backends, 32-bit and forced 16-bit target; a layer is not shown before all its bands are there; and the largest installed tier (the 4k tier), with every other tier that has bands, is loaded whole on both backends, and rows of it, those at the band borders among them, are compared with the exact sum of its texels as the engine's decoder reads them (skipped when the largest tier is the one the other tests load and no tier has bands) | 35 |
 | `engine-display.test.mjs` | T4: display transform and glare against `display.py`, both backends | 41 |
 | `engine-present.test.mjs` | T5: canvas against `to_srgb8`, viewport fits, P3, HDR canvas and strip, hit-testing | 29 |
-| `engine-load.test.mjs` | tiers, progressive loading, load order, failures, slow and stalled network, tiers that cannot be loaded and their retries, fallbacks | 45 |
+| `engine-load.test.mjs` | tiers, progressive loading, load order, failures, slow and stalled network, tiers that cannot be loaded and their retries, fallbacks, the memory budget and the rule for phones and tablets on the devices that Chromium emulates, a limit of the page's own (`autoTierMaxPixels`, `setAutoTierMax()`), `info.tierHeld` and `info.tierLeftOut`, the status "choice", and the first tier under a limit when the manifests of the small tiers fail | 46 |
 | `engine-recovery.test.mjs` | device and context loss | 16 |
-| `engine-units.test.mjs` | pure modules, the index / manifest loader and its watchdog, `serve.mjs`, the TAP parser of `run_tests.mjs` (no browser) | 18 |
+| `engine-units.test.mjs` | pure modules (among them the memory estimate, the budget, the rule for phones and tablets and the tier choice with a 4k tier on desktops, phones and tablets), the index / manifest loader and its watchdog, `serve.mjs`, the TAP parser of `run_tests.mjs` (no browser) | 21 |
 
 Measured on the installed 1k plate (headless Chromium 158, SwiftShader for both backends, identical on
 both):
@@ -282,14 +364,46 @@ both):
   which conserves energy but leaves out their blur. A Gaussian at its pyramid level has a radius of at
   most 12 texels, which only matters for kernels wider than about 768 plate pixels.
 - No HDR and no extended range on WebGL2.
+- The tier that is shown first is the smallest one whose manifest can be loaded, and the automatic choice
+  never goes below the tier on screen: neither the rule for phones and tablets nor the budget is asked
+  about that first tier. If the manifests of the smaller tiers cannot be loaded (files missing on the
+  server) while that of the 4k tier can, a phone shows the 4k tier. Read in the code, not tried.
 - Out of GPU memory: a tier that does not fit while loading is given up (the picture stays on the tier on
   screen, larger tiers are no longer chosen automatically), and an out-of-memory error on the tier on
   screen makes the engine step down to a smaller one. Both paths exist in the code and are not covered by
   a test: the test environment offers no reliable way to exhaust GPU memory.
+- **Large tiles on a slow line.** A tile transfer that delivers no byte for 30 s is given up and asked for
+  again (`stallMs`; the time runs from the request, and only bytes of the body set it back). Nothing fires
+  because a file is large: a band of 18 MiB may take as long as it likes while its bytes arrive. But a
+  server that sends the answers to parallel requests one after another leaves the transfers that wait
+  their turn without a byte, and a band of 18 MiB takes longer than 30 s below about 5 Mbit/s. Simulated
+  with a synthetic tier of 3840 x 2400 (one file at a time, 50 s for a band, the engine's own timers): the
+  waiting transfers were given up and asked for again every 30 s, one tile used up its four attempts and
+  was reported once (`onError` with `shown: false`, which the page does not show), the retry round fetched
+  it, and the tier was complete after 230 s, 15 s more than the files take one after another. The
+  percentage went back once by 23 points: a failed tile counts as settled until it is asked for again.
+  By the code a tile has 16 attempts in all (four in each of four rounds, more than eight minutes without
+  a byte) before its tier is set aside and tried again later. Whether the hosts of the page send their
+  answers that way was not checked.
+- **Memory while a 4k tier loads.** The estimate above counts GPU memory only. A worker that decodes a
+  band of 3840 x 1200 holds about 100 MB at the end (the PNG of 18 MiB, a copy of its compressed stream,
+  27.6 MB of inflated rows, 36.9 MB of half floats), and up to four workers do so at once; the page takes
+  each band as a transferred array and keeps the half floats of the tier for a lost device where the
+  budget allows (about 190 MiB for 4k). Measured once in headless Chromium with the software renderer, on
+  a synthetic tier of that size with three full layers, three workers and bands of 25 MiB: the renderer
+  process (page and workers) peaked at 690 MB on WebGL2 and 840 MB on WebGPU, 212 MiB of it retained half
+  floats. Not measured on the baked tier or on a real GPU.
 - After five failed attempts to get a device back the engine stops trying (fatal `device-lost`). On WebGL2
   a later `webglcontextrestored` event starts another round; on WebGPU only a reload does.
-- The 2k tier of the installed plate was not run in the browser tests (CPU budget); tier logic is tested
-  on a three-tier test plate (`app/tests/lib/fixture.py`).
+- The browser tests run on the 1k tier of the installed plate (CPU budget; three page cases of
+  `ui.test.mjs` let the page choose and load larger tiers, see `app/README.md`); tier logic is tested on a
+  three-tier test plate (`app/tests/lib/fixture.py`), bands on a small plate that the plate writer splits
+  (`app/tests/lib/bands.py`). One case of `engine-bands.test.mjs` loads an installed tier with bands whole
+  (the 4k tier, 3840 x 2400) and compares 18 rows of it with the sum of the texels; it was tried on a
+  synthetic plate of that size whose bands the plate writer made at its real limit, since the baked 4k tier
+  was not there yet. The pictures of the 2k and 4k tiers are not compared with numpy in a browser. The
+  tier choice on phones and tablets is tested as arithmetic (`engine-units.test.mjs`) and with the devices
+  Chromium emulates (`engine-load.test.mjs`), not on devices.
 - Chromium keeps the colour space of the first `drawImage` copy of a GPU canvas for later copies after the
   canvas changed colour space. This affects only code that copies the canvas (the tests work around it);
   the compositor shows the right colours.

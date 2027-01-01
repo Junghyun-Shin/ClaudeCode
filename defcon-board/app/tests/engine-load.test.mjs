@@ -305,11 +305,67 @@ async function runBackend(backend) {
         c.note(`reasons: ${reasons.join(" | ")} | budget: ${tight.tierReason}`);
         assert.notEqual(tight.tier, L, "the budget was ignored");
         assert.match(tight.tierReason, /GPU memory/);
+        assert.equal(tight.tierHeld, L);
+        assert.ok(tight.tierLeftOut.length >= 1 && tight.tierLeftOut.every((x) => x.by === "budget"), JSON.stringify(tight.tierLeftOut));
+        assert.equal(tight.tierLeftOut[tight.tierLeftOut.length - 1].tier, L);
         assert.equal(tight.tierComplete, true);
         assert.deepEqual(errorsOf(await getEvents(page2)), []);
         assert.deepEqual(page2.problems, []);
       } finally {
         await browser.closePage(page2);
+      }
+      // a limit on the plate size (the rule for phones and tablets, here set by the option): the canvas asks
+      // for the large tier, the automatic choice stops below it and says so; the setting still gets it
+      const page4 = await open({ viewport: { width: 900, height: 700 } });
+      try {
+        const large = fixture.manifest(L);
+        const below = tierNames.filter((tier) => fixture.manifest(tier).width * fixture.manifest(tier).height < large.width * large.height).pop();
+        await make(page4, { backend, tier: "auto", autoTierMaxPixels: large.width * large.height - 1 }, steps[3]);
+        await waitTierShown(page4, below, 20000);
+        await page4.evaluate(() => window.harness.waitIdle());
+        await sleep(500);
+        await page4.evaluate(() => window.harness.waitIdle());
+        const limited = await getInfo(page4);
+        assert.deepEqual([limited.tier, limited.tierTarget, limited.tierHeld, limited.tierComplete], [below, below, L, true]);
+        assert.deepEqual(limited.tierLeftOut, [{ tier: L, by: "limit" }]);
+        assert.equal(limited.autoTierMaxPixels, large.width * large.height - 1);
+        assert.match(limited.tierReason, new RegExp(`^auto: ${L} would fit the canvas, but the automatic choice takes no plate above [0-9.]+ megapixels on this page \\(option autoTierMaxPixels\\); using ${below}$`));
+        const byHand = await setTier(page4, L);
+        const shown = await getInfo(page4);
+        assert.deepEqual([byHand.tier, byHand.ok, shown.tier, shown.tierHeld, shown.tierReason], [L, true, L, null, `setting ${L}`]);
+        // back to the automatic choice: what is on screen stays, and nothing is held back any more
+        await setTier(page4, "auto");
+        const back = await getInfo(page4);
+        assert.deepEqual([back.tier, back.tierSetting, back.tierHeld], [L, "auto", null]);
+        assert.deepEqual(errorsOf(await getEvents(page4)), []);
+        assert.deepEqual(page4.problems, []);
+      } finally {
+        await browser.closePage(page4);
+      }
+      // the page can say on what its limit holds: the tier reason then says that
+      const page6 = await open({ viewport: { width: 900, height: 700 } });
+      try {
+        const large = fixture.manifest(L);
+        const below = tierNames.filter((tier) => fixture.manifest(tier).width * fixture.manifest(tier).height < large.width * large.height).pop();
+        await make(page6, { backend, tier: "auto", autoTierMaxPixels: large.width * large.height - 1, autoTierMaxWhy: "a device that was tried before" }, steps[3]);
+        await waitTierShown(page6, below, 20000);
+        const told = await getInfo(page6);
+        assert.match(told.tierReason, new RegExp(`^auto: ${L} would fit the canvas, but the automatic choice takes no plate above [0-9.]+ megapixels on a device that was tried before; using ${below}$`));
+        assert.equal(told.tierHeld, L);
+      } finally {
+        await browser.closePage(page6);
+      }
+      // a limit of exactly the large tier's size, or none (0), leaves the choice alone
+      for (const autoTierMaxPixels of [fixture.manifest(L).width * fixture.manifest(L).height, 0]) {
+        const page5 = await open({ viewport: { width: 900, height: 700 } });
+        try {
+          await make(page5, { backend, tier: "auto", autoTierMaxPixels }, steps[3]);
+          await waitTierShown(page5, L, 20000);
+          const info = await getInfo(page5);
+          assert.deepEqual([info.tier, info.tierHeld, info.autoTierMaxPixels], [L, null, autoTierMaxPixels || null]);
+        } finally {
+          await browser.closePage(page5);
+        }
       }
       // a tier name the plate does not have (a stored setting from another plate): automatic choice, reported
       const page3 = await open({ viewport: { width: 900, height: 700 } });
@@ -332,6 +388,106 @@ async function runBackend(backend) {
         /* already closed */
       }
       throw err;
+    }
+  });
+
+  await t.test(`${backend}: the automatic choice says so when it changes without a load: a load given up, other tiers left out, a limit lifted`, async (c) => {
+    // The files of the large tier take their time: long enough to change the canvas while they are on their way.
+    let slow = true;
+    browser.setIntercept((ctx) => (slow && ctx.path.startsWith(urlPath(L, "")) && ctx.path.endsWith(".png") ? { delayMs: 5000 } : null));
+    const page = await open({ viewport: { width: 900, height: 700 } });
+    try {
+      const sizeFor = (tier, k) => {
+        const m = fixture.manifest(tier);
+        return [Math.floor(m.safe_rect[2] * k), Math.floor(m.safe_rect[3] * k)];
+      };
+      const area = (tier) => fixture.manifest(tier).width * fixture.manifest(tier).height;
+      const small = sizeFor(M, 0.9); // asks for the middle tier
+      const large = sizeFor(L, 1.8); // asks for the large one
+      const resize = async ([w, h]) => {
+        await page.evaluate(([cw, ch]) => window.harness.setCss(cw, ch), [w, h]);
+        await page.waitForFunction(([cw, ch]) => window.harness.canvas.width === cw && window.harness.canvas.height === ch, [w, h]);
+      };
+      const state = (fn, arg) => page.waitForFunction(fn, arg, { timeout: 10000, polling: 25 });
+      const notes = async () => (await getEvents(page)).filter((x) => x.type === "status" && x.status === "tier").map((x) => `${x.tier}:${x.state}`);
+      await make(page, { backend, tier: "auto" }, small);
+      await waitTierShown(page, M, 20000);
+      await page.evaluate(() => window.harness.waitIdle());
+      assert.deepEqual((await notes()).filter((x) => x.endsWith(":choice")), [], "nothing to say while the first tiers arrive");
+      await getEvents(page, true);
+
+      // the canvas grows: the large tier is on its way, and says so itself
+      await resize(large);
+      await state((name) => window.harness.info().tierTarget === name && window.harness.info().loading !== null, L);
+      assert.deepEqual(await notes(), [`${L}:loading`]);
+      // ... and shrinks again before the tier has arrived: the load is given up with none in its place.
+      // Nothing else would tell the application: no tier arrives, none fails.
+      await resize(small);
+      await state((name) => window.harness.info().tierTarget === name, M);
+      let info = await getInfo(page);
+      assert.deepEqual([info.tier, info.tierTarget, info.loading, info.tierHeld, info.tierLeftOut], [M, M, null, null, []]);
+      assert.deepEqual(await notes(), [`${L}:loading`, `${M}:choice`]);
+      slow = false;
+      await sleep(800);
+      assert.deepEqual((await getEvents(page)).filter((x) => x.type === "tier").map((x) => x.tier), [], "a tier arrived although its load was given up");
+      assert.deepEqual(await notes(), [`${L}:loading`, `${M}:choice`], "said once");
+
+      // a limit on the automatic choice, set by the page after the start: the canvas asks for the large tier
+      // again, the target stays, and what is left out is said (the line under the Quality keys lives on this)
+      await page.evaluate(([n, why]) => window.harness.engine.setAutoTierMax(n, why), [area(L) - 1, "a device that was tried before"]);
+      assert.deepEqual([(await getInfo(page)).autoTierMaxPixels, (await getInfo(page)).tierHeld], [area(L) - 1, null]);
+      await getEvents(page, true);
+      await resize(large);
+      await state((name) => window.harness.info().tierHeld === name, L);
+      info = await getInfo(page);
+      assert.deepEqual([info.tier, info.tierTarget, info.loading, info.tierHeld, info.tierLeftOut], [M, M, null, L, [{ tier: L, by: "limit" }]]);
+      assert.match(info.tierReason, new RegExp(`^auto: ${L} would fit the canvas, but the automatic choice takes no plate above [0-9.]+ megapixels on a device that was tried before; using ${M}$`));
+      assert.deepEqual(await notes(), [`${M}:choice`]);
+      // smaller again: nothing is left out any more, which is said as well
+      await resize(small);
+      await state(() => window.harness.info().tierHeld === null);
+      assert.deepEqual([(await getInfo(page)).tierLeftOut, await notes()], [[], [`${M}:choice`, `${M}:choice`]]);
+      // a canvas that changes and leaves the answer as it is says nothing
+      await resize(sizeFor(M, 0.8));
+      await sleep(700);
+      assert.deepEqual(await notes(), [`${M}:choice`, `${M}:choice`]);
+
+      // the limit is lifted while the canvas asks for the large tier: it is loaded, nobody pressed a key
+      await resize(large);
+      await state((name) => window.harness.info().tierHeld === name, L);
+      await getEvents(page, true);
+      await page.evaluate(() => window.harness.engine.setAutoTierMax(undefined));
+      await waitTierShown(page, L, 20000);
+      info = await getInfo(page);
+      assert.deepEqual([info.tier, info.tierHeld, info.tierLeftOut, info.autoTierMaxPixels], [L, null, [], null]);
+      assert.match(info.tierReason, /^auto: canvas/);
+      assert.deepEqual(await notes(), [`${L}:loading`], "a load that starts reports itself, and that is all");
+      expectAcc(await accError(page, L, "fx"), "the large tier after the limit was lifted");
+      // a limit that comes while a larger tier is on screen leaves the picture (the choice never steps down),
+      // and with a tier chosen by name nothing counts as left out
+      await getEvents(page, true);
+      await page.evaluate((n) => window.harness.engine.setAutoTierMax(n), area(L) - 1);
+      info = await getInfo(page);
+      assert.deepEqual([info.tier, info.tierTarget, info.tierHeld, info.tierLeftOut, info.autoTierMaxPixels], [L, L, null, [], area(L) - 1]);
+      const named = await setTier(page, M);
+      info = await getInfo(page);
+      assert.deepEqual([named.ok, info.tier, info.tierSetting, info.tierHeld, info.tierLeftOut], [true, M, M, null, []]);
+      // back to the automatic choice with the middle tier on screen: now the large one is left out
+      await setTier(page, "auto");
+      await state((name) => window.harness.info().tierHeld === name, L);
+      info = await getInfo(page);
+      assert.deepEqual([info.tier, info.tierTarget, info.tierLeftOut], [M, M, [{ tier: L, by: "limit" }]]);
+      assert.match(info.tierReason, /on this page \(option autoTierMaxPixels\); using/);
+      // 0 from the page: no limit of any kind
+      await page.evaluate(() => window.harness.engine.setAutoTierMax(0));
+      await waitTierShown(page, L, 20000);
+      assert.equal((await getInfo(page)).autoTierMaxPixels, null);
+      assert.deepEqual(errorsOf(await getEvents(page)), []);
+      assert.deepEqual(page.problems, []);
+      c.numbers({ small: small.join("x"), large: large.join("x") });
+    } finally {
+      browser.setIntercept(null);
+      await browser.closePage(page);
     }
   });
 
@@ -1049,6 +1205,213 @@ await t.test("no DecompressionStream: the built-in inflate is used", async (c) =
     assert.deepEqual(page.problems, []);
   } finally {
     await browser.closePage(page);
+  }
+});
+
+// ------------------------------------------------------------------------------------------------------------
+// the memory budget of the automatic tier choice: taken from what the browser says about the device
+
+await t.test("memory budget and the rule for phones and tablets: from the device memory, the user agent and the main pointer", async (c) => {
+  const [S] = tierNames;
+  // Devices as Chromium emulates them (touch, user agent and what it derives from them): not real ones.
+  const ANDROID = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36";
+  const ANDROID_TABLET = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
+  const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
+  const desktop = {};
+  const touchOnly = { hasTouch: true }; // says nothing of a phone, but its main pointer is a finger
+  const phone = { hasTouch: true, isMobile: true, userAgent: ANDROID };
+  const CAP = 4e6; // plate pixels: the rule for phones and tablets that do not report 8 GB
+  const rows = [
+    // [what, context, navigator.deviceMemory (null: not there), expected budget in MB, expected limit of the
+    //  automatic choice in plate pixels (null: none)]
+    ["desktop, 16 GB", desktop, 16, 2048, null],
+    ["desktop, 8 GB", desktop, 8, 2048, null],
+    ["desktop, 4 GB", desktop, 4, 768, null],
+    ["desktop, 2 GB", desktop, 2, 320, null],
+    ["desktop, 1 GB", desktop, 1, 160, null],
+    ["desktop, nothing reported", desktop, null, 1024, null],
+    ["phone, 8 GB", phone, 8, 2048, null],
+    ["phone, 4 GB", phone, 4, 768, CAP],
+    ["phone, 2 GB", phone, 2, 320, CAP],
+    ["phone, 1 GB", phone, 1, 160, CAP],
+    ["phone, nothing reported", { hasTouch: true, isMobile: true, userAgent: IPHONE }, null, 512, CAP],
+    ["tablet with a mouse (its user agent alone), 4 GB", { userAgent: ANDROID_TABLET }, 4, 768, CAP],
+    ["a finger as the main pointer and the user agent of a desktop, 4 GB", touchOnly, 4, 768, CAP],
+    ["the same, nothing reported", touchOnly, null, 512, CAP],
+    ["the same, 8 GB", touchOnly, 8, 2048, null],
+  ];
+  const seen = [];
+  for (const [what, context, gb, wantMB, wantPixels] of rows) {
+    const initScript =
+      gb === null
+        ? `delete Navigator.prototype.deviceMemory;`
+        : `Object.defineProperty(Navigator.prototype, "deviceMemory", { configurable: true, get: () => ${gb} });`;
+    const page = await open({ context, initScript });
+    try {
+      await make(page, { backend: "webgl2", tier: S });
+      await waitTierShown(page, S);
+      const info = await getInfo(page);
+      const env = await page.evaluate(() => ({
+        memory: navigator.deviceMemory,
+        coarse: matchMedia("(pointer: coarse)").matches,
+        mobile: navigator.userAgentData ? navigator.userAgentData.mobile : null,
+      }));
+      assert.equal(env.memory, gb === null ? undefined : gb, `${what}: navigator.deviceMemory in the page`);
+      assert.equal(info.deviceMemory, gb, `${what}: the engine reports the device memory`);
+      assert.equal(info.memoryBudgetBytes / 1048576, wantMB, `${what}: budget in MB (pointer coarse: ${env.coarse}, userAgentData.mobile: ${env.mobile})`);
+      assert.equal(info.autoTierMaxPixels, wantPixels, `${what}: limit of the automatic choice (pointer coarse: ${env.coarse}, userAgentData.mobile: ${env.mobile})`);
+      seen.push(`${what}: ${wantMB}${wantPixels ? " capped" : ""}`);
+      assert.deepEqual(page.problems, [], what);
+    } finally {
+      await browser.closePage(page);
+    }
+  }
+  // the budget option replaces the budget and leaves the rule alone; of the limit option and the rule the
+  // stricter one holds, and 0 or Infinity switch both off
+  // (on a phone that reports 4 GB: this machine's own answer may be 8)
+  const fourGB = `Object.defineProperty(Navigator.prototype, "deviceMemory", { configurable: true, get: () => 4 });`;
+  const page = await open({ context: phone, initScript: fourGB });
+  try {
+    await make(page, { backend: "webgl2", tier: S, memoryBudgetMB: 700 });
+    const info = await getInfo(page);
+    assert.deepEqual([info.memoryBudgetBytes / 1048576, info.autoTierMaxPixels], [700, CAP]);
+  } finally {
+    await browser.closePage(page);
+  }
+  for (const [autoTierMaxPixels, want] of [[0, null], [Infinity, null], [123456, 123456], [CAP - 1, CAP - 1], [CAP, CAP], [CAP + 1, CAP], [9e9, CAP]]) {
+    const page2 = await open({ context: phone, initScript: fourGB });
+    try {
+      // (Infinity does not survive the way into the page as JSON: it is put in there)
+      const made = await page2.evaluate(
+        async ([o, endless]) => {
+          if (endless) o.engine.autoTierMaxPixels = Infinity;
+          const info = await window.harness.create(o);
+          return info.error ? info.error.message : null;
+        },
+        [{ css: [320, 200], engine: { platesUrl: FIXTURE_PLATES_URL, hdr: false, weights: FX, backend: "webgl2", tier: S, autoTierMaxPixels: autoTierMaxPixels === Infinity ? 1 : autoTierMaxPixels } }, autoTierMaxPixels === Infinity],
+      );
+      assert.equal(made, null, `option ${autoTierMaxPixels}`);
+      assert.equal((await getInfo(page2)).autoTierMaxPixels, want, `option ${autoTierMaxPixels}`);
+    } finally {
+      await browser.closePage(page2);
+    }
+  }
+
+  // A phone that reports 4 GB, with a canvas that asks for the largest tier of the installed plate: the
+  // automatic choice takes the largest tier of at most 4 megapixels and names what it left out. (With the
+  // baked plate of three tiers that is 2k, and 4k is held back; a plate without a tier above 4 megapixels
+  // shows its largest and holds nothing back.)
+  const sizes = tierNames.map((tier) => ({ tier, pixels: fixture.manifest(tier).width * fixture.manifest(tier).height }));
+  const largest = sizes[sizes.length - 1];
+  const allowed = sizes.filter((x) => x.pixels <= CAP).pop() || sizes[0];
+  const lm = fixture.manifest(largest.tier);
+  const css = [Math.ceil(lm.safe_rect[2] * 0.95), Math.ceil(lm.safe_rect[3] * 0.95)];
+  const page3 = await open({ context: phone, viewport: { width: 900, height: 700 }, initScript: fourGB });
+  let onPhone = null;
+  try {
+    await make(page3, { backend: "webgl2", tier: "auto" }, css);
+    await waitTierShown(page3, allowed.tier, 60000);
+    await page3.evaluate(() => window.harness.waitIdle());
+    await sleep(500);
+    await page3.evaluate(() => window.harness.waitIdle());
+    onPhone = await getInfo(page3);
+    assert.deepEqual([onPhone.tier, onPhone.tierTarget, onPhone.tierSetting, onPhone.autoTierMaxPixels], [allowed.tier, allowed.tier, "auto", CAP]);
+    assert.equal(onPhone.tierHeld, allowed.tier === largest.tier ? null : largest.tier);
+    if (allowed.tier !== largest.tier) {
+      assert.match(onPhone.tierReason, /takes no plate above 4\.0 megapixels on a phone or a tablet that does not report 8 GB of memory/);
+    }
+    assert.deepEqual(errorsOf(await getEvents(page3)), []);
+    assert.deepEqual(page3.problems, []);
+  } finally {
+    await browser.closePage(page3);
+  }
+  c.numbers({
+    devices: rows.length,
+    desktopMB: "2048/2048/768/320/160/1024",
+    phoneMB: "2048/768/320/160/512",
+    fingerMB: "768/512/2048",
+    capMegapixels: CAP / 1e6,
+    phoneCanvas: `${onPhone.canvas.width}x${onPhone.canvas.height}`,
+    phoneShows: onPhone.tier,
+    phoneHeld: String(onPhone.tierHeld),
+  });
+  c.note(seen.join("; "));
+});
+
+await t.test("a tier above the limit of the automatic choice is not shown first either, unless the setting names it", async (c) => {
+  // The manifests of the two smaller tiers cannot be had (a server in trouble: 503), that of the large tier
+  // can. The engine shows the smallest tier whose manifest loads first; on a device with a limit on the
+  // automatic choice that must not be the tier the limit is there to keep out.
+  const [S, M, L] = [tierNames[0], tierNames[1], tierNames[tierNames.length - 1]];
+  const area = (tier) => fixture.manifest(tier).width * fixture.manifest(tier).height;
+  const asked = [];
+  browser.setIntercept((ctx) => {
+    if (!ctx.path.endsWith("/manifest.json")) return null;
+    asked.push(ctx.path);
+    return ctx.path === urlPath(L, "manifest.json") ? null : { status: 503, body: "busy\n" };
+  });
+  const canvas = [Math.floor(fixture.manifest(L).safe_rect[2] * 1.8), Math.floor(fixture.manifest(L).safe_rect[3] * 1.8)];
+  const start = async (engine) => {
+    asked.length = 0;
+    const page = await open({ viewport: { width: 900, height: 700 } });
+    try {
+      const info = await make(page, { backend: "webgl2", load: { retries: 1, tierRetryMs: [600000] }, ...engine }, canvas);
+      return { page, info };
+    } catch (err) {
+      await browser.closePage(page);
+      return { error: err };
+    }
+  };
+  const limit = { autoTierMaxPixels: area(L) - 1, autoTierMaxWhy: "a device of that kind" };
+  try {
+    // no limit: the large tier is what there is, and it is shown
+    let r = await start({ tier: "auto" });
+    assert.ok(r.page, r.error && r.error.message);
+    await waitTierShown(r.page, L, 20000);
+    assert.deepEqual([(await getInfo(r.page)).tier, (await getInfo(r.page)).autoTierMaxPixels], [L, null]);
+    await browser.closePage(r.page);
+    // with the limit and the automatic choice: no picture, and the message says what was not tried and why
+    r = await start({ tier: "auto", ...limit });
+    if (r.page) await browser.closePage(r.page);
+    assert.ok(r.error, "the engine started although only a tier above the limit could be loaded");
+    assert.match(r.error.message, /No plate could be loaded\./);
+    assert.match(r.error.message, new RegExp(`\\(${L} was not tried: no plate above [0-9.]+ megapixels is loaded unasked on a device of that kind\\.\\)$`));
+    assert.ok(!asked.includes(urlPath(L, "manifest.json")), "the manifest of the large tier was asked for");
+    assert.deepEqual([...new Set(asked)].sort(), [urlPath(S, "manifest.json"), urlPath(M, "manifest.json")].sort());
+    // the same with a smaller tier chosen by name: that names another tier, not the large one
+    r = await start({ tier: M, ...limit });
+    if (r.page) await browser.closePage(r.page);
+    assert.ok(r.error, "a setting that names another tier let the large one in");
+    assert.match(r.error.message, new RegExp(`\\(${L} was not tried: `));
+    // the setting names the large tier: that is asked for, and it is shown
+    r = await start({ tier: L, ...limit });
+    assert.ok(r.page, r.error && r.error.message);
+    await waitTierShown(r.page, L, 20000);
+    let info = await getInfo(r.page);
+    assert.deepEqual([info.tier, info.tierSetting, info.autoTierMaxPixels, info.tierHeld], [L, L, area(L) - 1, null]);
+    await browser.closePage(r.page);
+    // a limit that lets the large tier through changes nothing, and the smallest tier there is is exempt:
+    // with a limit below every tier the smallest one is still tried (here it fails, and so does the start)
+    r = await start({ tier: "auto", autoTierMaxPixels: area(L) });
+    assert.ok(r.page, r.error && r.error.message);
+    await waitTierShown(r.page, L, 20000);
+    await browser.closePage(r.page);
+    r = await start({ tier: "auto", autoTierMaxPixels: 1 });
+    if (r.page) await browser.closePage(r.page);
+    assert.ok(r.error);
+    assert.deepEqual([...new Set(asked)], [urlPath(S, "manifest.json")], "with a limit below every tier only the smallest one is tried");
+    assert.match(r.error.message, new RegExp(`\\(${M}, ${L} was not tried: `));
+    // the ordinary case, all manifests there: the limit costs nothing at the start
+    browser.setIntercept(null);
+    r = await start({ tier: "auto", ...limit });
+    assert.ok(r.page, r.error && r.error.message);
+    await waitTierShown(r.page, M, 20000);
+    info = await getInfo(r.page);
+    assert.deepEqual([info.tier, info.tierHeld, info.tierLeftOut], [M, L, [{ tier: L, by: "limit" }]]);
+    await browser.closePage(r.page);
+    c.numbers({ limitPixels: area(L) - 1 });
+  } finally {
+    browser.setIntercept(null);
   }
 });
 

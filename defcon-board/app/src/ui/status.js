@@ -59,12 +59,45 @@ export function tierFailureText(e, asked = null) {
   return text;
 }
 
+/** "2k", "2k and 4k", "1k, 2k and 4k". */
+const listOf = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+
 /**
- * The line under the Quality keys: what is on screen, what is on its way, and what could not be had.
- * @param {object|null} info engine.info: tier, plate, tierTarget, unusableTiers
- * @param {string} chosen the tier setting ("auto" or a name)
+ * The tiers that Auto leaves out although the screen would show them, small to large, each with what keeps
+ * it out: info.tierLeftOut, or from an engine that gives the name alone (info.tierHeld) that one tier.
  */
-export function tierNoteText(info, chosen) {
+function leftOutTiers(info, sizes, shown) {
+  let list = Array.isArray(info.tierLeftOut) ? info.tierLeftOut.filter((x) => x && typeof x.tier === "string" && x.tier) : [];
+  if (!list.length && typeof info.tierHeld === "string" && info.tierHeld) list = [{ tier: info.tierHeld, by: "limit" }];
+  return list.filter((x) => (sizes.get(x.tier) || 0) > shown).map((x) => ({ tier: x.tier, by: x.by === "budget" ? "budget" : "limit" }));
+}
+
+/**
+ * "Auto leaves out 4k on this device to save memory; press 4k to load it."
+ * A tier that the limit on the automatic choice keeps out is there to save memory too, unless a plate did
+ * not finish loading in an earlier page (`failed`, the load guard): then that is why. What the memory budget
+ * keeps out is never the guard's doing.
+ */
+function leftOutText(out, failed) {
+  const guard = failed ? out.filter((x) => x.by === "limit").map((x) => x.tier) : [];
+  const memory = out.filter((x) => !guard.includes(x.tier)).map((x) => x.tier);
+  const it = guard.length === 1 && guard[0] === failed ? "it" : failed;
+  let text = "Auto leaves out ";
+  if (!guard.length) text += `${listOf(memory)} on this device to save memory`;
+  else if (!memory.length) text += `${listOf(guard)} on this device because ${it} did not finish loading last time`;
+  else text += `${listOf(memory)} on this device to save memory, and ${listOf(guard)} because ${it} did not finish loading last time`;
+  if (out.length > 1) return `${text}; press one of them to load it.`;
+  return `${text}; press ${out[0].tier} to ${guard.length && failed === out[0].tier ? "try again" : "load it"}.`;
+}
+
+/**
+ * The line under the Quality keys: what is on screen, what is on its way, what could not be had, and what
+ * Auto leaves out on this device although the screen would show it.
+ * @param {object|null} info engine.info: tier, plate, tierTarget, tierLeftOut (or tierHeld), unusableTiers
+ * @param {string} chosen the tier setting ("auto" or a name)
+ * @param {string|null} [failedBefore] the tier that did not finish loading in an earlier page (load guard)
+ */
+export function tierNoteText(info, chosen, failedBefore = null) {
   if (!info || !info.tier) return "";
   const size = info.plate ? `, ${info.plate.width} \u00d7 ${info.plate.height}` : "";
   let note = `Showing ${info.tier}${size}.`;
@@ -75,7 +108,13 @@ export function tierNoteText(info, chosen) {
   const sizes = new Map((Array.isArray(info.tiers) ? info.tiers : []).map((t) => [t.tier, t.width * t.height]));
   const shown = sizes.get(info.tier) || 0;
   const missing = unusable.filter((u) => (chosen === "auto" ? (sizes.get(u.tier) || 0) > shown : u.tier === chosen));
-  if (!missing.length) return note;
+  if (!missing.length) {
+    // Auto took less than the screen asks for, for the device's sake: say which larger tiers exist and why
+    // they are left out.
+    const out = chosen === "auto" ? leftOutTiers(info, sizes, shown) : [];
+    if (out.length) note += ` ${leftOutText(out, typeof failedBefore === "string" && failedBefore ? failedBefore : "")}`;
+    return note;
+  }
   const m = missing[missing.length - 1];
   note += ` ${m.tier} could not be loaded${m.reason ? ` (${m.reason})` : ""}`;
   note += m.reason === "not enough GPU memory" ? "." : `; press ${tierKeyName(chosen)} to try again.`;

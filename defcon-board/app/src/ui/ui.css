@@ -622,7 +622,7 @@ body {
   grid-column: 2 / -1;
 }
 
-/* a row whose field needs all the width it can get (a date with seconds) */
+/* a row whose field needs all the width it can get (a date with seconds, the Quality keys of three tiers) */
 .row.wide {
   grid-template-columns: auto minmax(0, 1fr);
 }

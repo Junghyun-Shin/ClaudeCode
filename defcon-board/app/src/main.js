@@ -16,6 +16,7 @@
 
 import { createUI } from "./ui/index.js";
 import { createStore } from "./ui/store.js";
+import { aliveGuardIds, guardAtStart, guardFor, guardNoticeText, holdGuardLock, newGuardId } from "./ui/loadguard.js";
 import { createLoop } from "./ui/loop.js";
 import { soundProblemText, startHintText, tierFailureText } from "./ui/status.js";
 import { SWITCH_MIN_INTERVAL_MS, createPictureLimiter } from "./ui/limiter.js";
@@ -74,6 +75,17 @@ const settings = { ...defaults, ...chosen };
 // A tier in the address pins the tier of this page load: it is what "default" means here, and nothing is stored.
 if (query.tier) settings.tier = defaults.tier = query.tier;
 if (query.hdr === "off") settings.hdr = false;
+
+// The load guard (ui/loadguard.js, prepareLoadGuard below).
+const guardId = newGuardId(); // the name of this page's note and of its lock
+let guardNote = null; // the large tier that this page's note names: the one that is on its way
+let guardLock = null; // while this page has a note: { release, held } (the note is written once the lock is held)
+let guardWhole = false; // a large tier is whole on screen
+let heavyFailed = null; // the tier that did not finish loading in an earlier page, until a large tier arrives whole
+let heavyPixels = 0; // plate pixels above which a tier is large (the engine's number, known once it is loaded)
+let guardNews = null; // the tier to tell the user about at this start
+/** A note without a page behind it is looked at once more after this long, before it counts as a failure. */
+const GUARD_SECOND_LOOK_MS = 300;
 
 let engine = null;
 let sim = null;
@@ -330,6 +342,107 @@ function requestTier() {
   }
 }
 
+const pageLocks = () => {
+  try {
+    return globalThis.navigator && globalThis.navigator.locks ? globalThis.navigator.locks : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * What earlier pages have left behind (before the engine starts). A note that says that a large plate was
+ * loading, with no page behind it that is alive, means that its page ended meanwhile: that is recorded, the
+ * automatic choice then leaves such plates out (startEngine), and a setting that names the one that did not
+ * arrive, stored or in the address, is not followed by itself. That takes a press of its key.
+ */
+async function prepareLoadGuard() {
+  const locks = pageLocks();
+  const look = async () => {
+    const found = store.guardNotes();
+    // (nobody is asked about locks when there is no note to ask about: the ordinary start)
+    return guardAtStart(found, found.notes.length ? await aliveGuardIds(locks) : null);
+  };
+  let start = await look();
+  if (start.fresh && locks) {
+    // A page that finishes its plate takes its note away and gives its lock back, and this page may have
+    // read the one before and the other after that moment. So look once more before calling it a failure.
+    await new Promise((resolve) => setTimeout(resolve, GUARD_SECOND_LOOK_MS));
+    start = await look();
+  }
+  for (const id of start.dead) store.setGuardNote(id, null);
+  heavyFailed = start.failed;
+  if (heavyFailed === null) return;
+  if (start.fresh) store.setGuardFailed(heavyFailed);
+  const named = settings.tier === heavyFailed;
+  if (named) {
+    // (an address pins one page load and stores nothing: only a stored setting that names the tier goes)
+    if (chosen.tier === heavyFailed) {
+      delete chosen.tier;
+      store.clearSetting("tier", true);
+    }
+    defaults.tier = "auto";
+    settings.tier = chosen.tier !== undefined ? chosen.tier : "auto";
+  }
+  if (start.fresh || named) guardNews = heavyFailed;
+}
+
+/**
+ * The note of this page: the large plate that is on its way (null: none, the note goes). The page holds its
+ * lock for as long as it has a note, and the note is written once the lock is held.
+ */
+function setGuardNote(tier) {
+  if (tier === guardNote) return;
+  guardNote = tier;
+  if (tier === null) {
+    store.setGuardNote(guardId, null);
+    if (guardLock) guardLock.release();
+    guardLock = null;
+    return;
+  }
+  if (guardLock) {
+    if (guardLock.held) store.setGuardNote(guardId, tier); // another large plate than before
+    return;
+  }
+  const lock = { held: false, release: null };
+  guardLock = lock;
+  lock.release = holdGuardLock(pageLocks(), guardId, () => {
+    lock.held = true;
+    if (guardLock === lock && guardNote !== null) store.setGuardNote(guardId, guardNote);
+  });
+}
+
+/**
+ * Bring the load guard in line with what the engine is doing: the note is written before a large plate takes
+ * its memory and taken away when the plate is whole on screen or no longer on its way; and when a large plate
+ * is whole on screen, what was recorded about an earlier page is forgiven, for this page and for those to come.
+ */
+function syncLoadGuard() {
+  if (!engine || !(heavyPixels > 0)) return;
+  const now = guardFor(engineInfo(), heavyPixels);
+  const arrived = now.whole && !guardWhole;
+  guardWhole = now.whole;
+  setGuardNote(now.loading);
+  if (!arrived) return;
+  store.setGuardFailed(null);
+  if (heavyFailed !== null) forgetLoadFailure();
+}
+
+/** The failure of an earlier page no longer counts: the automatic choice is free again (the device's own rule stays). */
+function forgetLoadFailure() {
+  heavyFailed = null;
+  try {
+    engine.setAutoTierMax(undefined);
+  } catch (err) {
+    report(err, "load guard");
+  }
+}
+
+/** The page is left in the ordinary way: a plate that is on its way did not fail. */
+function leaveLoadGuard() {
+  setGuardNote(null);
+}
+
 /** Ask the engine for the tier of the setting. */
 function applyTier() {
   if (!engine) return;
@@ -347,8 +460,10 @@ function applyTier() {
   } catch (err) {
     pending = Promise.reject(err);
   }
+  syncLoadGuard(); // (the engine has its target now: a large plate is noted before it loads)
   const done = () => {
     if (tierAsked === mine) tierAsked = null;
+    syncLoadGuard();
     if (token !== tierToken) return;
     refreshLoading();
     ui.sync("engine");
@@ -995,6 +1110,7 @@ function onEngineStatus(s) {
     if (loop) loop.kick();
   } else if (s.type === "tier") {
     // another plate is on its way, or an attempt to load one is over: the loading text follows
+    syncLoadGuard();
     refreshLoading();
     ui.sync("engine");
   } else if (s.type === "plate" && s.state === "retrying" && !engine) {
@@ -1029,6 +1145,8 @@ const app = {
     return info && Array.isArray(info.tiers) ? info.tiers : info && info.tier ? [{ tier: info.tier }] : [];
   },
   engineInfo,
+  /** The tier that did not finish loading in an earlier page on this device (load guard), or null. */
+  tierFailedBefore: () => heavyFailed,
   hdrAvailable() {
     const info = engineInfo();
     return !!(info && info.hdrAvailable);
@@ -1064,6 +1182,8 @@ const app = {
 // start-up
 
 async function startEngine(module) {
+  heavyPixels = module.CAREFUL_AUTO_PIXELS;
+  await prepareLoadGuard();
   engine = await module.createEngine(canvas, {
     platesUrl: "plates/",
     tier: settings.tier,
@@ -1074,12 +1194,15 @@ async function startEngine(module) {
       if (ui) refreshLoading();
     },
     onTierReady() {
+      syncLoadGuard();
       adoptPlate();
       refreshLoading();
       ui.sync("engine");
     },
     onError: onEngineError,
     onStatus: onEngineStatus,
+    // after a large plate did not arrive on this device (load guard): the automatic choice leaves them out
+    ...(heavyFailed !== null ? { autoTierMaxPixels: heavyPixels, autoTierMaxWhy: "a device on which a larger plate did not finish loading before" } : {}),
   });
   // A tier name from storage (or from the address) that this plate does not have: back to automatic.
   // (The engine has done the same on its side and said so in its tier reason.)
@@ -1089,6 +1212,14 @@ async function startEngine(module) {
     settings.tier = defaults.tier = "auto";
     store.clearSetting("tier");
   }
+  // A record about a tier that this plate does not have is about another plate: it goes, unsaid.
+  if (heavyFailed !== null && names.length && !names.includes(heavyFailed)) {
+    guardNews = null;
+    store.setGuardFailed(null);
+    forgetLoadFailure();
+  }
+  syncLoadGuard();
+  if (guardNews !== null) ui.status.notice(guardNoticeText(guardNews), { key: "guard", ms: 12000 });
   runPicture();
   engine.setDisplay(displaySettings());
   if (picture.shown("strip") === true) presentStrip();
@@ -1120,8 +1251,14 @@ async function main() {
     if (document.visibilityState === "hidden") store.flush();
     else loop.kick(); // the simulation catches up from the clock
   });
-  window.addEventListener("pagehide", () => store.flush());
-  window.addEventListener("pageshow", () => loop.kick());
+  window.addEventListener("pagehide", () => {
+    leaveLoadGuard();
+    store.flush();
+  });
+  window.addEventListener("pageshow", () => {
+    syncLoadGuard(); // (a page that comes back from the browser's cache goes on loading)
+    loop.kick();
+  });
   for (const type of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(type, onFullscreenChange);
   for (const q of ["(dynamic-range: high)", "(color-gamut: p3)"]) {
     try {
