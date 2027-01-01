@@ -262,14 +262,15 @@ How well this is known:
   frame has them alike. [M]
 - The seam of the bottom row at X -16 in frame 1. The patch over it (wall L 44-54) reads 1.21, and neither the
   sheets nor the band of the seam are the cause. The patch is laid out on Z = 5, and on the wall, which is at Z
-  6.5 to 7.1 there, it covers X -18.4 to -10.4 and Y 43.1 to 52.8. Its upper 1.4 P lie on the lower rim of the
-  lower channel in the render (rim fronts at Y 41.5 and 43.4) and on the sheet in the frame, where the channel
-  lies 0.9 P higher left of X -4 (rim fronts at 40.6 and 42.3, against 41.5 and 43.3 at X 12 to 20: the bend of
-  the rectified frame 1 toward its lower left corner, see above). That strip reads 1.68 and adds 0.13 to the
-  patch; the upper 0.4 P of the plate across the seam add 0.02. Between them the sheet right of the seam reads
-  1.05 (0.99 away from the seam and 1.21 in a strip 1.2 wide beside it, where the frame is darker), the upright
-  rims 1.15 and 1.00, the strip of sheet 0.5 wide left of the seam 1.34, and the band of the seam 0.0052
-  against 0.0043, which is the frame's black floor and no target. [M]
+  6.5 to 7.1 there, it covers X -18.4 to -10.4 and Y 43.1 to 52.8. Its upper 1.4 P hold the lower rim of the
+  lower channel and what frame 1 sees under it in the render (rim fronts at Y 41.5 and 43.4) and sheet in the
+  frame, where the channel lies 0.9 to 1.15 P higher at the seam (rim fronts at 40.6 and 42.3 from X -18.5 to
+  -10.4 and at 40.9 and 42.6 from -9 to -4.5, against 41.5 and 43.3 from 12 to 20: the bend of the rectified
+  frame 1 toward its lower left corner, see above). That strip reads 1.68 and adds 0.13 to the patch; the upper
+  0.4 P of the plate across the seam add 0.02. Between them the sheet right of the seam reads 1.05 (0.99 away
+  from the seam and 1.21 in a strip 1.2 wide beside it, where the frame is darker), the upright rims 1.15 and
+  1.00, the strip of sheet 0.5 wide left of the seam 1.34, and the band of the seam 0.0052 against 0.0043,
+  which is the frame's black floor and no target. [M]
 - The tubes. Between the unit and the panels the lit side of a tube brightens downwards in frame 1 (peak sRGB
   41 and 44 at Y 12.5, 45 and 52 at 14.5, 52 and 58 from 18.5 on, left and right tube), 5 to 9 px wide at half
   height on a tube 11.8 px wide and 2.6 to 5.5 times the wall beside it; in frame 2 it is level (42 to 45 and
