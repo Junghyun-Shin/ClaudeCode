@@ -1,11 +1,20 @@
 // Persistence (docs/RUNTIME_SPEC.md section 9): the settings the user chose and the countdown state, in
-// localStorage under one versioned key. Storage may be missing, may throw on every access (sandboxed frames,
-// blocked cookies) or only on writing (quota, private windows): every access is wrapped, and the page works
-// the same without it, only without memory.
+// localStorage under one versioned key, and what the load guard keeps (loadguard.js) under keys of its own.
+// Storage may be missing, may throw on every access (sandboxed frames, blocked cookies) or only on writing
+// (quota, private windows): every access is wrapped, and the page works the same without it, only without
+// memory.
 
 import { normalizeCountdown, normalizeSettings, normalizeSetting } from "./settings.js";
+import { guardIdOk, normalizeGuard } from "./loadguard.js";
 
 export const STORAGE_KEY = "defcon-board/v1";
+/**
+ * The load guard has keys of its own: the settings entry is written whole by every page that is open, and a
+ * page that writes its settings must not bring back what another page has taken away. Under this key: the
+ * record that a large plate did not finish loading. Under this key, a slash and the id of a page: the note
+ * of that page, for as long as it loads a large plate.
+ */
+export const GUARD_KEY = `${STORAGE_KEY}/guard`;
 export const STORAGE_VERSION = 1;
 /** Changes that arrive in a stream (a fader being dragged) are written at most this often. */
 export const WRITE_DELAY_MS = 250;
@@ -22,6 +31,7 @@ const messageOf = (err) => (err && typeof err.message === "string" && err.messag
  */
 export function createStore(options = {}) {
   const key = typeof options.key === "string" ? options.key : STORAGE_KEY;
+  const guardKey = `${key}/guard`;
   const delayMs = options.delayMs >= 0 ? options.delayMs : WRITE_DELAY_MS;
   const setTimer = options.setTimer || ((fn, ms) => setTimeout(fn, ms));
   const clearTimer = options.clearTimer || ((id) => clearTimeout(id));
@@ -50,6 +60,38 @@ export function createStore(options = {}) {
   }
 
   const data = { countdown: null, settings: {} };
+
+  /**
+   * What is stored under one of the guard's keys, made safe: an entry, null when what is there is none, and
+   * undefined when storage itself would not say.
+   */
+  function readGuard(k) {
+    let text;
+    try {
+      text = storage.getItem(k);
+    } catch {
+      return undefined;
+    }
+    try {
+      return typeof text === "string" && text !== "" ? normalizeGuard(JSON.parse(text)) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Write one of the guard's entries, or take it away (anything that is not an entry). False when that failed. */
+  function writeGuard(k, value) {
+    if (!storage) return false;
+    const note = normalizeGuard(value);
+    try {
+      if (note) storage.setItem(k, JSON.stringify(note));
+      else if (typeof storage.removeItem === "function") storage.removeItem(k);
+      else storage.setItem(k, "");
+      return true;
+    } catch {
+      return false; // (the settings entry reports what is wrong with this storage)
+    }
+  }
 
   function read() {
     data.countdown = null;
@@ -167,6 +209,48 @@ export function createStore(options = {}) {
     clearSettings(now = true) {
       data.settings = {};
       save(now);
+    },
+    /**
+     * What the load guard finds in storage: the record of a failure ({ tier }, or null) and the notes of the
+     * pages that said they were loading a large plate ([{ id, tier }]). What lies under the guard's keys and
+     * is neither is taken away.
+     */
+    guardNotes() {
+      const out = { failed: null, notes: [] };
+      if (!storage) return out;
+      const failed = readGuard(guardKey);
+      if (failed && failed.state === "failed") out.failed = { tier: failed.tier };
+      const prefix = `${guardKey}/`;
+      const keys = [];
+      try {
+        const n = Math.min(Number(storage.length) || 0, 100000);
+        for (let i = 0; i < n; i++) {
+          const k = storage.key(i);
+          if (typeof k === "string" && k.startsWith(prefix)) keys.push(k);
+        }
+      } catch {
+        return out; // a storage that cannot be listed: no notes
+      }
+      for (const k of keys) {
+        const id = k.slice(prefix.length);
+        const note = readGuard(k);
+        if (note === undefined) continue; // not readable now: it may be the note of a page that is alive
+        if (guardIdOk(id) && note && note.state === "loading") out.notes.push({ id, tier: note.tier });
+        else writeGuard(k, null);
+      }
+      return out;
+    },
+    /**
+     * Record that the plate `tier` did not finish loading (null: take the record away). Written at once,
+     * like everything of the guard. Returns false when it could not be written.
+     */
+    setGuardFailed(tier) {
+      return writeGuard(guardKey, tier === null ? null : { tier, state: "failed" });
+    },
+    /** The note of the page `id`: it is loading the large plate `tier` (null: take the note away). */
+    setGuardNote(id, tier) {
+      if (!guardIdOk(id)) return false;
+      return writeGuard(`${guardKey}/${id}`, tier === null ? null : { tier, state: "loading" });
     },
     save,
     /** Write pending changes now (page hidden, page closing). */

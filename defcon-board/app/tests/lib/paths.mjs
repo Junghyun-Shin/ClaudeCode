@@ -19,12 +19,18 @@ export function readIndex() {
 
 /**
  * The tier the tests run on: "1k" when the plate has one (RUNTIME_SPEC section 10), otherwise the smallest
- * tier of whatever plate is installed. DEFCON_TEST_TIER overrides.
+ * tier of whatever plate is installed. DEFCON_TEST_TIER names another one; a name that is not installed is
+ * an error (a run that says 4k and tests 1k would be worse than no run).
  */
 function pickTestTier() {
   const tiers = readIndex().tiers.slice().sort((a, b) => a.width * a.height - b.width * b.height);
-  const wanted = process.env.DEFCON_TEST_TIER || "1k";
-  return tiers.find((t) => t.tier === wanted) || tiers[0];
+  const named = process.env.DEFCON_TEST_TIER;
+  if (named) {
+    const found = tiers.find((t) => t.tier === named);
+    if (!found) throw new Error(`DEFCON_TEST_TIER=${named}: the installed plate has no such tier (it has ${tiers.map((t) => t.tier).join(", ")})`);
+    return found;
+  }
+  return tiers.find((t) => t.tier === "1k") || tiers[0];
 }
 
 const TIER_ENTRY = pickTestTier();

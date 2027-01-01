@@ -264,7 +264,7 @@ export function createSheet(o) {
     }
     const chosen = names.includes(app.settings.tier) ? app.settings.tier : "auto";
     for (const k of tierKeys.children) setAttr(k, "aria-pressed", k.dataset.tier === chosen ? "true" : "false");
-    const note = tierNoteText(app.engineInfo(), chosen);
+    const note = tierNoteText(app.engineInfo(), chosen, typeof app.tierFailedBefore === "function" ? app.tierFailedBefore() : null);
     setText(tierNote, note);
     tierNote.hidden = !note;
   }
@@ -442,7 +442,8 @@ export function createSheet(o) {
           fader("sign", "Sign backlight"),
           settingToggle("glare", "Glare"),
           hdrRows,
-          h("div", { class: "row" }, h("span", { class: "row-label", id: "tier-label", text: "Quality" }), tierKeys),
+          // a wide row: Auto and three tiers stand in one line beside the label, down to a width of 320 px
+          h("div", { class: "row wide" }, h("span", { class: "row-label", id: "tier-label", text: "Quality" }), tierKeys),
           tierNote,
         ),
         section(

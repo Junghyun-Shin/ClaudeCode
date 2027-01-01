@@ -3,6 +3,7 @@
 //
 //   settings.js     ranges, validation of stored values
 //   store.js        persistence under defcon-board/v1, with storage that is missing, throws or is full
+//   loadguard.js    the note that a large plate is on its way, and what a page makes of one it finds
 //   timefmt.js      countdown <-> form fields
 //   keys.js         keyboard shortcuts, held keys
 //   limiter.js      rate limits of the controls that act on the picture directly (the flash limit)
@@ -27,7 +28,8 @@ import {
   normalizeSetting,
   normalizeSettings,
 } from "../src/ui/settings.js";
-import { STORAGE_KEY, STORAGE_VERSION, createStore } from "../src/ui/store.js";
+import { GUARD_KEY, STORAGE_KEY, STORAGE_VERSION, createStore } from "../src/ui/store.js";
+import { GUARD_LOCK, aliveGuardIds, guardAtStart, guardFor, guardIdOk, guardNoticeText, guardTierOk, holdGuardLock, newGuardId, normalizeGuard } from "../src/ui/loadguard.js";
 import {
   FIELDS,
   MAX_DISPLAY_SECONDS,
@@ -196,6 +198,16 @@ function memoryStorage(initial = {}, faults = {}) {
       if (faults.set) faults.set(k, v);
       map.set(k, String(v));
     },
+    removeItem(k) {
+      if (faults.remove) faults.remove(k);
+      map.delete(k);
+    },
+    key(i) {
+      return [...map.keys()][i] ?? null;
+    },
+    get length() {
+      return map.size;
+    },
     raw: map,
   };
 }
@@ -348,6 +360,482 @@ await t.test("store: a dragged fader writes once, leaving the page writes at onc
   s.save(true);
   assert.equal(storage.calls.set, 2);
   c.numbers({ changes: 102, writes: storage.calls.set });
+});
+
+
+// ------------------------------------------------------------------------------------------------------------
+// load guard
+
+const PAGE_A = "a".repeat(16);
+const PAGE_B = "b".repeat(16);
+
+await t.test("load guard: the record and the notes are kept only when they are what they should be, each under its own key, written at once", async () => {
+  // what is an entry
+  assert.deepEqual(normalizeGuard({ tier: "4k", state: "loading" }), { tier: "4k", state: "loading" });
+  assert.deepEqual(normalizeGuard({ tier: "4k", state: "failed", extra: 1 }), { tier: "4k", state: "failed" });
+  for (const bad of [null, undefined, 7, "4k", [], ["4k", "loading"], {}, { tier: "4k" }, { state: "loading" }, { tier: "", state: "loading" }, { tier: 4, state: "loading" }, { tier: "4k", state: "done" }, { tier: "4k", state: 1 }, { tier: "a".repeat(17), state: "failed" }, { tier: "4 k", state: "failed" }, { tier: "<b>", state: "failed" }]) {
+    assert.equal(normalizeGuard(bad), null, JSON.stringify(bad));
+  }
+  assert.deepEqual(normalizeGuard({ tier: "a".repeat(16), state: "failed" }), { tier: "a".repeat(16), state: "failed" });
+  assert.deepEqual(["4k", "a".repeat(16), "", "a".repeat(17), "4 k", 4, null].map(guardTierOk), [true, true, false, false, false, false, false]);
+  // the id of a page: 16 letters and digits, another one for every page
+  const ids = new Set();
+  for (let i = 0; i < 200; i++) ids.add(newGuardId());
+  assert.equal(ids.size, 200);
+  for (const id of ids) assert.ok(/^[a-z0-9]{16}$/.test(id) && guardIdOk(id), id);
+  for (const r of [() => 0, () => 0.999999999, () => 0.5]) assert.ok(guardIdOk(newGuardId(r)), newGuardId(r));
+  assert.deepEqual([PAGE_A, "abc", "A".repeat(16), "a/b".repeat(4), "a".repeat(25), "", null, 7].map(guardIdOk), [true, false, false, false, false, false, false, false]);
+
+  // in the store: keys of their own, absent when there is nothing, written at once
+  assert.equal(GUARD_KEY, "defcon-board/v1/guard");
+  const noteKey = (id) => `${GUARD_KEY}/${id}`;
+  const storage = memoryStorage();
+  const timers = fakeTimers();
+  const a = createStore({ storage, setTimer: timers.setTimer, clearTimer: timers.clearTimer });
+  a.read();
+  assert.deepEqual(a.guardNotes(), { failed: null, notes: [] });
+  a.setSetting("tier", "4k");
+  assert.deepEqual([...storage.raw.keys()], [STORAGE_KEY]);
+  const before = storage.calls.set;
+  assert.equal(a.setGuardNote(PAGE_A, "4k"), true);
+  assert.equal(storage.calls.set, before + 1, "the note is written at once, not with the next timer");
+  assert.equal(timers.size, 0);
+  assert.deepEqual([...storage.raw.keys()], [STORAGE_KEY, noteKey(PAGE_A)]);
+  assert.deepEqual(JSON.parse(storage.raw.get(noteKey(PAGE_A))), { tier: "4k", state: "loading" });
+  assert.deepEqual(JSON.parse(storage.raw.get(STORAGE_KEY)), { v: 1, settings: { tier: "4k" } }, "the settings entry does not carry the note");
+  // another page reads it and writes its own beside it; neither touches the other's
+  const b = createStore({ storage });
+  b.read();
+  assert.deepEqual(b.guardNotes(), { failed: null, notes: [{ id: PAGE_A, tier: "4k" }] });
+  b.clearSettings();
+  assert.equal(b.setGuardNote(PAGE_B, "4k"), true);
+  assert.deepEqual(a.guardNotes().notes, [{ id: PAGE_A, tier: "4k" }, { id: PAGE_B, tier: "4k" }]);
+  b.setGuardNote(PAGE_B, null);
+  assert.deepEqual(a.guardNotes().notes, [{ id: PAGE_A, tier: "4k" }], "the page that leaves takes its own note, not the other one");
+  a.setGuardNote(PAGE_A, null);
+  assert.deepEqual([...storage.raw.keys()], [STORAGE_KEY], "no note: no key");
+  // a page that writes its settings brings nothing back
+  b.setSetting("glare", false);
+  b.setCountdown({ targetEpochMs: 1234567, running: true, heldRemainingMs: null, level: 4 });
+  assert.deepEqual(b.guardNotes(), { failed: null, notes: [] });
+  assert.deepEqual([...storage.raw.keys()], [STORAGE_KEY]);
+  // the record of a failure: one for the site
+  assert.equal(b.setGuardFailed("4k"), true);
+  assert.deepEqual(JSON.parse(storage.raw.get(GUARD_KEY)), { tier: "4k", state: "failed" });
+  assert.deepEqual(createStore({ storage }).guardNotes(), { failed: { tier: "4k" }, notes: [] });
+  a.setGuardNote(PAGE_A, "4k");
+  assert.deepEqual(b.guardNotes(), { failed: { tier: "4k" }, notes: [{ id: PAGE_A, tier: "4k" }] });
+  assert.equal(a.setGuardFailed(null), true);
+  assert.equal(storage.raw.has(GUARD_KEY), false);
+  assert.deepEqual(b.guardNotes(), { failed: null, notes: [{ id: PAGE_A, tier: "4k" }] }, "taking the record away leaves the notes");
+  a.setGuardNote(PAGE_A, null);
+  // what is no name or no id is not written (and a name that is none takes the entry away)
+  assert.equal(a.setGuardNote("not an id", "4k"), false);
+  assert.equal(a.setGuardNote("", "4k"), false);
+  a.setGuardNote(PAGE_A, "4k");
+  assert.equal(a.setGuardNote(PAGE_A, "no name!"), true);
+  a.setGuardFailed("4k");
+  a.setGuardFailed("no name!");
+  assert.deepEqual([...storage.raw.keys()], [STORAGE_KEY]);
+
+  // a damaged record is no record, and costs nothing else; a note in the record's place is none either
+  for (const text of ["", "null", "{", "[]", '"4k"', '{"tier":"4k","state":"exploded"}', '{"tier":"4k"}', '{"tier":"4k","state":"loading"}']) {
+    const damaged = memoryStorage({ [STORAGE_KEY]: JSON.stringify({ v: 1, settings: { glare: false } }), [GUARD_KEY]: text });
+    const d = createStore({ storage: damaged });
+    assert.deepEqual(d.guardNotes(), { failed: null, notes: [] }, JSON.stringify(text));
+    assert.deepEqual(d.read(), { countdown: null, settings: { glare: false } });
+  }
+  // what lies under the notes' keys and is no note goes: damaged text, a record, an id that is none
+  const good = '{"tier":"4k","state":"loading"}';
+  const litter = memoryStorage({
+    [STORAGE_KEY]: JSON.stringify({ v: 1, settings: { glare: false } }),
+    [noteKey(PAGE_A)]: good,
+    [noteKey(PAGE_B)]: "{",
+    [noteKey("c".repeat(16))]: '{"tier":"4k","state":"failed"}',
+    [noteKey("d".repeat(16))]: '{"tier":"no name!","state":"loading"}',
+    [noteKey("short")]: good,
+    [noteKey(`${PAGE_A}/more`)]: good,
+    "defcon-board/v1/guardian": good,
+    "another-site/guard/aaaaaaaaaaaaaaaa": good,
+  });
+  const l = createStore({ storage: litter });
+  assert.deepEqual(l.guardNotes(), { failed: null, notes: [{ id: PAGE_A, tier: "4k" }] });
+  assert.deepEqual([...litter.raw.keys()].sort(), [STORAGE_KEY, noteKey(PAGE_A), "defcon-board/v1/guardian", "another-site/guard/aaaaaaaaaaaaaaaa"].sort(), "only what is under the guard's own keys is touched");
+  assert.deepEqual(l.read(), { countdown: null, settings: { glare: false } });
+  // keys of one's own follow the key of the store
+  const named = memoryStorage();
+  const n = createStore({ storage: named, key: "other/v9" });
+  n.setGuardFailed("4k");
+  n.setGuardNote(PAGE_A, "4k");
+  assert.deepEqual([...named.raw.keys()], ["other/v9/guard", `other/v9/guard/${PAGE_A}`]);
+  assert.deepEqual(createStore({ storage: named }).guardNotes(), { failed: null, notes: [] }, "another key: another site");
+  // without storage: nothing throws, and there is nothing
+  const none = createStore({ storage: null });
+  none.read();
+  assert.equal(none.setGuardNote(PAGE_A, "4k"), false);
+  assert.equal(none.setGuardFailed("4k"), false);
+  assert.deepEqual(none.guardNotes(), { failed: null, notes: [] });
+  // storage that refuses to be written: false, and nothing throws
+  const full = memoryStorage({}, { set: () => { throw new Error("full"); } });
+  const f = createStore({ storage: full });
+  assert.equal(f.setGuardNote(PAGE_A, "4k"), false);
+  assert.equal(f.setGuardFailed("4k"), false);
+  assert.equal(f.setGuardFailed(null), true, "taking away what is not there");
+  // storage that cannot be read just now: no record, no notes, and a note that is there is left alone (it
+  // may be that of a page that is alive)
+  let denied = true;
+  const moody = memoryStorage({ [GUARD_KEY]: '{"tier":"4k","state":"failed"}', [noteKey(PAGE_A)]: good }, { get: () => { if (denied) throw new Error("denied"); } });
+  const m = createStore({ storage: moody });
+  assert.deepEqual(m.guardNotes(), { failed: null, notes: [] });
+  assert.equal(moody.raw.has(noteKey(PAGE_A)), true);
+  denied = false;
+  assert.deepEqual(m.guardNotes(), { failed: { tier: "4k" }, notes: [{ id: PAGE_A, tier: "4k" }] });
+  // storage that cannot be listed: the record is still read, the notes are not
+  const unlisted = memoryStorage({ [GUARD_KEY]: '{"tier":"4k","state":"failed"}', [noteKey(PAGE_A)]: good });
+  unlisted.key = () => { throw new Error("no"); };
+  assert.deepEqual(createStore({ storage: unlisted }).guardNotes(), { failed: { tier: "4k" }, notes: [] });
+  const keyless = memoryStorage({ [GUARD_KEY]: '{"tier":"4k","state":"failed"}', [noteKey(PAGE_A)]: good });
+  delete keyless.key;
+  Object.defineProperty(keyless, "length", { value: undefined });
+  assert.deepEqual(createStore({ storage: keyless }).guardNotes(), { failed: { tier: "4k" }, notes: [] });
+  // storage without removeItem (a stand-in of an old embedder): an entry is emptied, which reads as none
+  const bare = memoryStorage({ [GUARD_KEY]: '{"tier":"4k","state":"failed"}', [noteKey(PAGE_A)]: good });
+  delete bare.removeItem;
+  const e = createStore({ storage: bare });
+  assert.deepEqual(e.guardNotes(), { failed: { tier: "4k" }, notes: [{ id: PAGE_A, tier: "4k" }] });
+  assert.equal(e.setGuardFailed(null), true);
+  assert.equal(e.setGuardNote(PAGE_A, null), true);
+  assert.deepEqual(e.guardNotes(), { failed: null, notes: [] });
+});
+
+await t.test("load guard: what a page makes of what it finds, and what its note follows while the engine works", async (c) => {
+  const tiers = [
+    { tier: "1k", width: 960, height: 600 },
+    { tier: "2k", width: 1920, height: 1200 },
+    { tier: "4k", width: 3840, height: 2400 },
+  ];
+  const HEAVY = 4e6;
+  const nothing = { failed: null, fresh: false, dead: [] };
+  const note = (id, tier = "4k") => ({ id, tier });
+  // ---- at the start
+  for (const none of [null, undefined, {}, { failed: null, notes: [] }, { failed: { tier: "no name!" }, notes: "x" }]) {
+    assert.deepEqual(guardAtStart(none, null), nothing, JSON.stringify(none));
+    assert.deepEqual(guardAtStart(none, new Set([PAGE_A])), nothing, JSON.stringify(none));
+  }
+  // a note with no page behind it: its page ended while the plate was on its way
+  assert.deepEqual(guardAtStart({ failed: null, notes: [note(PAGE_A)] }, new Set()), { failed: "4k", fresh: true, dead: [PAGE_A] });
+  // where nobody can say whether a page is behind it (no Web Locks): the careful reading
+  assert.deepEqual(guardAtStart({ failed: null, notes: [note(PAGE_A)] }, null), { failed: "4k", fresh: true, dead: [PAGE_A] });
+  // a note with its page behind it is that page's business
+  assert.deepEqual(guardAtStart({ failed: null, notes: [note(PAGE_A)] }, new Set([PAGE_A])), nothing);
+  // an earlier page ended that way: known, no longer news, also while another page tries again
+  assert.deepEqual(guardAtStart({ failed: { tier: "4k" }, notes: [] }, null), { failed: "4k", fresh: false, dead: [] });
+  assert.deepEqual(guardAtStart({ failed: { tier: "4k" }, notes: [note(PAGE_A)] }, new Set([PAGE_A])), { failed: "4k", fresh: false, dead: [] });
+  // two pages were loading, one of them is gone: that one failed, the other is left alone
+  assert.deepEqual(guardAtStart({ failed: null, notes: [note(PAGE_A), note(PAGE_B, "8k")] }, new Set([PAGE_A])), { failed: "8k", fresh: true, dead: [PAGE_B] });
+  assert.deepEqual(guardAtStart({ failed: { tier: "4k" }, notes: [note(PAGE_A, "8k"), note(PAGE_B)] }, new Set()), { failed: "8k", fresh: true, dead: [PAGE_A, PAGE_B] });
+  // what is no note is not one
+  assert.deepEqual(guardAtStart({ failed: null, notes: [null, 7, note("short"), note(PAGE_A, "no name!"), { id: PAGE_B }] }, new Set()), nothing);
+
+  // ---- while the engine works: info -> the page's note, and whether a large tier is whole on screen
+  const info = (tier, tierTarget, tierComplete, list = tiers) => ({ tiers: list, tier, tierTarget, tierComplete });
+  let steps = 0;
+  const at = (i, loading, whole, what) => {
+    steps++;
+    assert.deepEqual(guardFor(i, HEAVY), { loading, whole }, what);
+  };
+  // nothing large in sight: no note
+  at(info("1k", "1k", true), null, false, "1k shown");
+  at(info("1k", "2k", true), null, false, "2k on its way");
+  at(info("2k", "2k", false), null, false, "2k not whole yet");
+  at(info("2k", "2k", true), null, false, "2k shown");
+  // a large tier is the target and not whole on screen: the note names it, whatever is shown meanwhile
+  at(info(null, "4k", false), "4k", false, "4k is the first tier");
+  at(info("1k", "4k", true), "4k", false, "4k behind 1k");
+  at(info("2k", "4k", true), "4k", false, "4k behind 2k");
+  at(info("4k", "4k", false), "4k", false, "4k on screen, tiles still arriving");
+  // it arrived whole: no note, and the device holds it
+  at(info("4k", "4k", true), null, true, "4k whole");
+  // given up or taken back, by a key or by the automatic choice (the target is a smaller tier again): no note
+  at(info("2k", "2k", true), null, false, "4k given up");
+  at(info("1k", "1k", true), null, false, "4k given up behind 1k");
+  // 4k whole on screen and a smaller one asked for: nothing to note, and the device still holds 4k
+  at(info("4k", "2k", true), null, true, "2k on its way from 4k");
+  at(info("4k", "2k", false), null, false, "4k on screen but not whole, 2k asked for");
+  // a larger one behind a large one that is whole
+  const four = [...tiers, { tier: "8k", width: 7680, height: 4800 }];
+  at(info("4k", "8k", true, four), "8k", true, "8k behind 4k");
+  at(info("8k", "8k", true, four), null, true, "8k whole");
+  // the threshold: more pixels than the number, not as many
+  assert.deepEqual(guardFor(info("1k", "2k", true), 1920 * 1200 - 1), { loading: "2k", whole: false });
+  assert.deepEqual(guardFor(info("1k", "2k", true), 1920 * 1200), { loading: null, whole: false });
+  assert.deepEqual(guardFor(info("2k", "2k", true), 1920 * 1200 - 1), { loading: null, whole: true });
+  // what says nothing means nothing
+  for (const odd of [null, undefined, {}, { tiers }, { tiers, tierTarget: null }, { tiers, tierTarget: "8k" }, { tiers: "x", tierTarget: "4k" }, { tiers: [null, 7], tierTarget: "4k" }, { tiers, tier: 4, tierTarget: 4, tierComplete: true }]) {
+    assert.deepEqual(guardFor(odd, HEAVY), { loading: null, whole: false }, JSON.stringify(odd));
+  }
+  for (const heavy of [0, -1, NaN, undefined, null]) assert.deepEqual(guardFor(info("1k", "4k", true), heavy), { loading: null, whole: false }, `threshold ${heavy}`);
+  // a tier whose name could not be stored is not noted (nothing would come back from storage)
+  const oddTiers = [...tiers.slice(0, 2), { tier: "four k!", width: 3840, height: 2400 }];
+  assert.deepEqual(guardFor(info("1k", "four k!", true, oddTiers), HEAVY), { loading: null, whole: false });
+  // ---- the words
+  assert.equal(guardNoticeText("4k"), "The 4k plate did not finish loading last time, so Auto leaves it out now. Press 4k to try again.");
+
+  // ---- whole stories, with the store and the pages' locks as the page uses them (main.js)
+  const storage = memoryStorage();
+  const alive = new Set(); // the ids whose lock is held: what the lock manager says
+  const open = (id) => {
+    const store = createStore({ storage });
+    const start = guardAtStart(store.guardNotes(), new Set(alive));
+    for (const dead of start.dead) store.setGuardNote(dead, null);
+    if (start.fresh) store.setGuardFailed(start.failed);
+    const page = { id, store, failed: start.failed, fresh: start.fresh, whole: false };
+    page.engine = (i) => {
+      const now = guardFor(i, HEAVY);
+      if (now.loading) alive.add(id);
+      else alive.delete(id);
+      store.setGuardNote(id, now.loading);
+      if (now.whole && !page.whole) {
+        store.setGuardFailed(null);
+        page.failed = null;
+      }
+      page.whole = now.whole;
+    };
+    page.leave = () => page.engine(null); // pagehide: the note goes, the lock is given back
+    page.die = () => alive.delete(id); // the lock is given back by the browser, the note stays
+    return page;
+  };
+  const guardKeys = () => [...storage.raw.keys()].filter((k) => k.startsWith(GUARD_KEY)).map((k) => k.slice(GUARD_KEY.length));
+  // a phone whose tab is closed by the system while 4k loads: the user presses 4k ...
+  let p = open("p1".padEnd(16, "0"));
+  assert.deepEqual([p.failed, p.fresh], [null, false]);
+  p.engine(info("2k", "4k", true));
+  assert.deepEqual(guardKeys(), [`/${p.id}`]);
+  p.die(); // ... and the page is gone
+  p = open("p2".padEnd(16, "0"));
+  assert.deepEqual([p.failed, p.fresh], ["4k", true]);
+  assert.deepEqual(guardKeys(), [""], "the note of the dead page became the record");
+  p.engine(info("2k", "2k", true)); // Auto stays at 2k
+  p.leave();
+  // some day: still known, no longer news
+  p = open("p3".padEnd(16, "0"));
+  assert.deepEqual([p.failed, p.fresh], ["4k", false]);
+  // the user presses 4k once more and leaves the page while it loads: known as before, not news
+  p.engine(info("2k", "4k", true));
+  assert.deepEqual(guardKeys().sort(), ["", `/${p.id}`]);
+  p.leave();
+  assert.deepEqual(guardKeys(), [""]);
+  p = open("p4".padEnd(16, "0"));
+  assert.deepEqual([p.failed, p.fresh], ["4k", false]);
+  // ... and once more, on a better day: while it loads, and when it is there
+  p.engine(info("2k", "4k", true));
+  p.engine(info("4k", "4k", true));
+  assert.deepEqual([p.failed, guardKeys()], [null, []], "everything is forgiven and nothing is left in storage");
+  p.leave();
+  p = open("p5".padEnd(16, "0"));
+  assert.deepEqual([p.failed, p.fresh], [null, false]);
+  p.leave();
+
+  // two pages at once: each has its own note, and neither takes the other's for a failure or away
+  const one = open("one".padEnd(16, "0"));
+  one.engine(info("2k", "4k", true));
+  const two = open("two".padEnd(16, "0"));
+  assert.deepEqual([two.failed, two.fresh], [null, false], "a page that is alive and loading is no failure");
+  two.engine(info("2k", "4k", true));
+  assert.equal(guardKeys().length, 2);
+  two.leave();
+  assert.deepEqual(guardKeys(), [`/${one.id}`], "the page that leaves takes its own note only");
+  two.engine(info("2k", "4k", true)); // (it comes back from the browser's cache and goes on)
+  two.engine(info("4k", "4k", true)); // ... and its plate arrives
+  assert.deepEqual(guardKeys(), [`/${one.id}`]);
+  one.die(); // the first one ends while it loads
+  const three = open("three".padEnd(16, "0"));
+  assert.deepEqual([three.failed, three.fresh], ["4k", true], "the page that died is found, although another one arrived meanwhile");
+  assert.deepEqual(guardKeys(), [""]);
+  // while a page tries again after a failure, a second page still knows about the failure
+  three.engine(info("2k", "4k", true));
+  const four4 = open("four".padEnd(16, "0"));
+  assert.deepEqual([four4.failed, four4.fresh], ["4k", false]);
+  four4.leave();
+  assert.deepEqual(guardKeys().sort(), ["", `/${three.id}`], "and its leaving changes nothing");
+  three.engine(info("4k", "4k", true));
+  assert.deepEqual(guardKeys(), []);
+  c.numbers({ states: steps });
+});
+
+await t.test("load guard: a lock of its own tells a page that is alive from one that ended; asking takes no lock", async () => {
+  /** navigator.locks, as far as the guard uses it: request(name, callback) and query(). */
+  function fakeLocks() {
+    const held = []; // { name, mode }
+    const pending = [];
+    const pump = () => {
+      for (let i = 0; i < pending.length; i++) {
+        if (held.some((h) => h.name === pending[i].name)) continue;
+        pending.splice(i, 1)[0].run();
+        i--;
+      }
+    };
+    return {
+      held,
+      pending,
+      requests: [],
+      queries: 0,
+      request(name, a, b) {
+        const callback = typeof a === "function" ? a : b;
+        const options = typeof a === "function" ? {} : a;
+        this.requests.push({ name, ...options });
+        return new Promise((resolve, reject) => {
+          const h = { name, mode: options.mode || "exclusive" };
+          const run = () => {
+            held.push(h);
+            Promise.resolve()
+              .then(() => callback({ name, mode: h.mode }))
+              .then(resolve, reject)
+              .finally(() => {
+                held.splice(held.indexOf(h), 1);
+                pump();
+              });
+          };
+          if (held.some((x) => x.name === name)) pending.push({ ...h, run });
+          else run();
+        });
+      },
+      query() {
+        this.queries++;
+        const plain = (list) => list.map(({ name, mode }) => ({ name, mode, clientId: "client" }));
+        return Promise.resolve({ held: plain(held), pending: plain(pending) });
+      },
+    };
+  }
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const noTimer = () => 0;
+  const lockOf = (id) => `${GUARD_LOCK}/${id}`;
+  assert.equal(GUARD_LOCK, "defcon-board/loading-a-large-plate");
+
+  // nobody holds anything: no page is alive, and the question itself takes no lock
+  const locks = fakeLocks();
+  assert.deepEqual([...(await aliveGuardIds(locks, 250, noTimer))], []);
+  assert.deepEqual([locks.requests.length, locks.queries, locks.held.length], [0, 1, 0]);
+  // a page takes its lock; it is told when it holds it, once, and then it is alive for the others
+  let toldA = 0;
+  const releaseA = holdGuardLock(locks, PAGE_A, () => toldA++, 250, noTimer);
+  assert.equal(toldA, 0, "not before the lock is held");
+  await tick();
+  assert.equal(toldA, 1);
+  assert.deepEqual(locks.requests, [{ name: lockOf(PAGE_A) }]);
+  assert.deepEqual(locks.held.map((h) => h.name), [lockOf(PAGE_A)]);
+  assert.deepEqual([...(await aliveGuardIds(locks, 250, noTimer))], [PAGE_A]);
+  // a second page beside it: each its own lock
+  let toldB = 0;
+  const releaseB = holdGuardLock(locks, PAGE_B, () => toldB++, 250, noTimer);
+  await tick();
+  assert.equal(toldB, 1);
+  assert.deepEqual([...(await aliveGuardIds(locks, 250, noTimer))].sort(), [PAGE_A, PAGE_B]);
+  releaseA();
+  await tick();
+  assert.deepEqual([...(await aliveGuardIds(locks, 250, noTimer))], [PAGE_B], "the second page is still alive");
+  releaseB();
+  releaseB(); // (twice is once)
+  await tick();
+  assert.equal(locks.held.length, 0);
+  assert.deepEqual([...(await aliveGuardIds(locks, 250, noTimer))], []);
+  assert.deepEqual([toldA, toldB], [1, 1]);
+  // a lock that is asked for counts like one that is held; locks of other names do not count
+  const mixed = fakeLocks();
+  mixed.held.push({ name: "something-else", mode: "exclusive" }, { name: lockOf(PAGE_A), mode: "exclusive" }, { name: GUARD_LOCK, mode: "shared" });
+  mixed.pending.push({ name: lockOf(PAGE_B), mode: "exclusive" }, { name: `x/${lockOf(PAGE_A)}`, mode: "exclusive" });
+  assert.deepEqual([...(await aliveGuardIds(mixed, 250, noTimer))].sort(), [PAGE_A, PAGE_B]);
+  // released before it was granted: the page is not told, and nothing stays held
+  const busy = fakeLocks();
+  busy.held.push({ name: lockOf(PAGE_A), mode: "exclusive" });
+  let toldEarly = 0;
+  const early = holdGuardLock(busy, PAGE_A, () => toldEarly++, 250, noTimer);
+  await tick();
+  assert.deepEqual([toldEarly, busy.pending.length], [0, 1]);
+  early();
+  busy.held.length = 0;
+  busy.pending.splice(0)[0].run();
+  await tick();
+  assert.deepEqual([toldEarly, busy.held.length], [0, 0]);
+
+  // where it cannot be known, nobody counts as alive (a note then reads as a failure), and the page writes
+  // its note all the same: no Web Locks, ...
+  for (const none of [null, undefined, {}, { request: 7, query: 7 }]) {
+    assert.equal(await aliveGuardIds(none, 250, noTimer), null);
+    let told = 0;
+    const release = holdGuardLock(none, PAGE_A, () => told++, 250, noTimer);
+    assert.equal(told, 1, "told at once");
+    assert.doesNotThrow(() => release());
+  }
+  // ... a lock manager that throws or refuses (a frame without permission), ...
+  const throwing = {
+    request() {
+      throw new Error("SecurityError");
+    },
+    query() {
+      throw new Error("SecurityError");
+    },
+  };
+  assert.equal(await aliveGuardIds(throwing, 250, noTimer), null);
+  let toldThrow = 0;
+  assert.doesNotThrow(() => holdGuardLock(throwing, PAGE_A, () => toldThrow++, 250, noTimer)());
+  assert.equal(toldThrow, 1);
+  const refusing = { request: () => Promise.reject(new Error("denied")), query: () => Promise.reject(new Error("denied")) };
+  assert.equal(await aliveGuardIds(refusing, 250, noTimer), null);
+  let toldRefuse = 0;
+  const releaseRefused = holdGuardLock(refusing, PAGE_A, () => toldRefuse++, 250, noTimer);
+  await tick();
+  assert.equal(toldRefuse, 1);
+  releaseRefused();
+  // ... an answer that is none, ...
+  for (const answer of [null, undefined, 7, {}, { held: "x", pending: null }, { held: [null, 7, {}, { name: 7 }] }]) {
+    assert.deepEqual([...(await aliveGuardIds({ query: () => Promise.resolve(answer) }, 250, noTimer))], [], JSON.stringify(answer));
+  }
+  // ... or one that never answers: the patience runs out, for the question and for the lock
+  let fire = null;
+  let waited = null;
+  const silent = { request: () => new Promise(() => {}), query: () => new Promise(() => {}) };
+  const asked = aliveGuardIds(silent, 250, (fn, ms) => {
+    fire = fn;
+    waited = ms;
+  });
+  assert.equal(waited, 250);
+  fire();
+  assert.equal(await asked, null);
+  let toldSilent = 0;
+  holdGuardLock(silent, PAGE_A, () => toldSilent++, 300, (fn, ms) => {
+    fire = fn;
+    waited = ms;
+  });
+  assert.deepEqual([toldSilent, waited], [0, 300]);
+  fire();
+  fire();
+  assert.equal(toldSilent, 1, "told once when the patience runs out");
+  // a lock that is granted after the patience ran out does not tell a second time
+  const slow = fakeLocks();
+  slow.held.push({ name: lockOf(PAGE_A), mode: "exclusive" });
+  let toldSlow = 0;
+  const releaseSlow = holdGuardLock(slow, PAGE_A, () => toldSlow++, 250, (fn) => {
+    fire = fn;
+  });
+  fire();
+  slow.held.length = 0;
+  slow.pending.splice(0)[0].run();
+  await tick();
+  assert.deepEqual([toldSlow, slow.held.length], [1, 1], "held from then on");
+  releaseSlow();
+  await tick();
+  assert.equal(slow.held.length, 0);
+  // a page whose own business throws when it is told does not break the lock
+  const rude = fakeLocks();
+  const releaseRude = holdGuardLock(rude, PAGE_A, () => {
+    throw new Error("page");
+  }, 250, noTimer);
+  await tick();
+  assert.equal(rude.held.length, 1);
+  releaseRude();
+  await tick();
+  assert.equal(rude.held.length, 0);
 });
 
 // -----------------------------------------------------------------------------------------------------------
@@ -1584,6 +2072,78 @@ await t.test("texts: a plate that could not be loaded is said from its cause alo
   );
   // while another tier is on its way, that is what the line says
   assert.equal(tierNoteText({ ...broken, tierTarget: "4k" }, "auto"), "Showing 1k, 960 \u00d7 600. Loading 4k.");
+  // Auto took less than the screen asks for (the device's memory): the line says that the larger tier exists
+  const on2k = { tier: "2k", plate: { width: 1920, height: 1200 }, tierTarget: "2k", tiers, unusableTiers: [] };
+  const held = "Showing 2k, 1920 \u00d7 1200. Auto leaves out 4k on this device to save memory; press 4k to load it.";
+  assert.equal(tierNoteText({ ...on2k, tierHeld: "4k" }, "auto"), held);
+  assert.equal(tierNoteText({ ...info, tierHeld: "2k" }, "auto"), "Showing 1k, 960 \u00d7 600. Auto leaves out 2k on this device to save memory; press 2k to load it.");
+  // not with a named tier, not while something loads, not for a tier that is no larger than the one shown or
+  // that the plate does not have, and not for anything that is no name
+  assert.equal(tierNoteText({ ...on2k, tierHeld: "4k" }, "2k"), "Showing 2k, 1920 \u00d7 1200.");
+  // ... and when that is because a plate did not arrive before (load guard), it says that
+  assert.equal(tierNoteText({ ...on2k, tierHeld: "4k" }, "auto", "4k"), "Showing 2k, 1920 \u00d7 1200. Auto leaves out 4k on this device because it did not finish loading last time; press 4k to try again.");
+  assert.equal(tierNoteText({ ...on2k, tierHeld: "4k" }, "auto", "8k"), "Showing 2k, 1920 \u00d7 1200. Auto leaves out 4k on this device because 8k did not finish loading last time; press 4k to load it.");
+  assert.equal(tierNoteText({ ...on2k, tierHeld: "4k" }, "auto", null), held);
+  assert.equal(tierNoteText({ ...on2k, tierHeld: "4k" }, "auto", ""), held);
+  assert.equal(tierNoteText({ ...on2k, tierHeld: "4k" }, "2k", "4k"), "Showing 2k, 1920 \u00d7 1200.", "a tier chosen by name: nothing is left out");
+  assert.equal(tierNoteText({ ...on2k, tierHeld: null }, "auto", "4k"), "Showing 2k, 1920 \u00d7 1200.", "nothing held back: nothing to say");
+  assert.equal(tierNoteText({ ...on2k, tierHeld: "4k", tierTarget: "4k" }, "auto"), "Showing 2k, 1920 \u00d7 1200. Loading 4k.");
+  for (const none of ["2k", "1k", "8k", "", null, undefined, 4, {}]) {
+    assert.equal(tierNoteText({ ...on2k, tierHeld: none }, "auto"), "Showing 2k, 1920 \u00d7 1200.", `tierHeld ${JSON.stringify(none)}`);
+  }
+  // The engine says which tiers are left out and what keeps each out (tierLeftOut). The limit on the automatic
+  // choice is the load guard's doing when a plate did not arrive before; the memory budget never is.
+  const out = (...list) => list.map(([tier, by]) => ({ tier, by }));
+  const guardLine = "Showing 2k, 1920 \u00d7 1200. Auto leaves out 4k on this device because it did not finish loading last time; press 4k to try again.";
+  assert.equal(tierNoteText({ ...on2k, tierHeld: "4k", tierLeftOut: out(["4k", "limit"]) }, "auto"), held);
+  assert.equal(tierNoteText({ ...on2k, tierHeld: "4k", tierLeftOut: out(["4k", "limit"]) }, "auto", "4k"), guardLine);
+  assert.equal(tierNoteText({ ...on2k, tierHeld: "4k", tierLeftOut: out(["4k", "budget"]) }, "auto"), held);
+  assert.equal(tierNoteText({ ...on2k, tierHeld: "4k", tierLeftOut: out(["4k", "budget"]) }, "auto", "4k"), held, "what the budget keeps out is not put down to the guard");
+  assert.equal(
+    tierNoteText({ ...info, tierHeld: "2k", tierLeftOut: out(["2k", "budget"]) }, "auto", "4k"),
+    "Showing 1k, 960 \u00d7 600. Auto leaves out 2k on this device to save memory; press 2k to load it.",
+    "a small tier that does not fit the budget, on a device on which 4k failed once",
+  );
+  // more than one tier is left out: all of them are named, each with its own cause
+  assert.equal(
+    tierNoteText({ ...info, tierHeld: "4k", tierLeftOut: out(["2k", "budget"], ["4k", "limit"]) }, "auto"),
+    "Showing 1k, 960 \u00d7 600. Auto leaves out 2k and 4k on this device to save memory; press one of them to load it.",
+  );
+  assert.equal(
+    tierNoteText({ ...info, tierHeld: "4k", tierLeftOut: out(["2k", "budget"], ["4k", "budget"]) }, "auto", "4k"),
+    "Showing 1k, 960 \u00d7 600. Auto leaves out 2k and 4k on this device to save memory; press one of them to load it.",
+  );
+  assert.equal(
+    tierNoteText({ ...info, tierHeld: "4k", tierLeftOut: out(["2k", "budget"], ["4k", "limit"]) }, "auto", "4k"),
+    "Showing 1k, 960 \u00d7 600. Auto leaves out 2k on this device to save memory, and 4k because it did not finish loading last time; press one of them to load it.",
+  );
+  const four = [...tiers, { tier: "8k", width: 7680, height: 4800 }];
+  assert.equal(
+    tierNoteText({ ...info, tiers: four, tierHeld: "8k", tierLeftOut: out(["2k", "budget"], ["4k", "limit"], ["8k", "limit"]) }, "auto"),
+    "Showing 1k, 960 \u00d7 600. Auto leaves out 2k, 4k and 8k on this device to save memory; press one of them to load it.",
+  );
+  assert.equal(
+    tierNoteText({ ...info, tiers: four, tierHeld: "8k", tierLeftOut: out(["2k", "budget"], ["4k", "limit"], ["8k", "limit"]) }, "auto", "4k"),
+    "Showing 1k, 960 \u00d7 600. Auto leaves out 2k on this device to save memory, and 4k and 8k because 4k did not finish loading last time; press one of them to load it.",
+  );
+  assert.equal(
+    tierNoteText({ ...on2k, tiers: four, tierHeld: "8k", tierLeftOut: out(["4k", "limit"], ["8k", "limit"]) }, "auto", "4k"),
+    "Showing 2k, 1920 \u00d7 1200. Auto leaves out 4k and 8k on this device because 4k did not finish loading last time; press one of them to load it.",
+  );
+  // a tier that is no larger than the one shown is not left out; an entry that is none is not one; a cause
+  // that is unknown counts as the limit; and the list goes before the single name
+  assert.equal(tierNoteText({ ...on2k, tierHeld: "4k", tierLeftOut: out(["1k", "budget"], ["2k", "budget"], ["4k", "limit"]) }, "auto", "4k"), guardLine);
+  assert.equal(tierNoteText({ ...on2k, tierHeld: "4k", tierLeftOut: [null, 7, { tier: 4 }, { tier: "" }, { tier: "4k" }] }, "auto", "4k"), guardLine);
+  assert.equal(tierNoteText({ ...on2k, tierHeld: "4k", tierLeftOut: [null, { tier: "" }] }, "auto", "4k"), guardLine, "nothing usable in the list: the name alone");
+  assert.equal(tierNoteText({ ...on2k, tierHeld: "4k", tierLeftOut: "4k" }, "auto"), held);
+  assert.equal(tierNoteText({ ...on2k, tierHeld: null, tierLeftOut: [] }, "auto", "4k"), "Showing 2k, 1920 \u00d7 1200.");
+  assert.equal(tierNoteText({ ...on2k, tierHeld: "4k", tierLeftOut: out(["4k", "limit"]) }, "2k", "4k"), "Showing 2k, 1920 \u00d7 1200.", "a tier chosen by name: nothing is left out");
+  assert.equal(tierNoteText({ ...on2k, tierHeld: "4k", tierLeftOut: out(["4k", "limit"]), tierTarget: "4k" }, "auto", "4k"), "Showing 2k, 1920 \u00d7 1200. Loading 4k.");
+  // a tier that could not be loaded comes first: that is the news, and its text names the way out
+  assert.equal(
+    tierNoteText({ ...on2k, tierHeld: "4k", unusableTiers: [{ tier: "4k", reason: "network error", transient: true, retrying: true }] }, "auto"),
+    "Showing 2k, 1920 \u00d7 1200. 4k could not be loaded (network error); press Auto to try again.",
+  );
 });
 
 await t.test("texts: a sound that is on without its files says how many are missing, why, and what the next press does", async () => {

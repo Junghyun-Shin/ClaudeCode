@@ -16,7 +16,8 @@
 //   DEFCON_UI_ONLY=<text>[,<text>]   run only the cases whose title contains one of the texts
 //   DEFCON_UI_SKIP_AUTO=1            leave out the "as shipped" case (minutes where WebGPU runs in software)
 //   DEFCON_UI_AUTO_BUDGET_S=<n>      how long that case waits for the complete tier (default 240)
-//   DEFCON_UI_SKIP_4K=1              leave out the 3840 x 2160 window
+//   DEFCON_UI_SKIP_4K=1              leave out what needs a large machine: the 3840 x 2160 window, and the
+//                                    load guard case that loads a plate above 4 megapixels whole
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -30,7 +31,7 @@ import { imageStats, openBrowser } from "./lib/browser.mjs";
 import { decodePng8, pngToRgb8 } from "./lib/png8.mjs";
 import { getFixture } from "./lib/fixture.mjs";
 import { RESULT_LIMIT, decodeResultCode } from "../src/ui/resultcode.js";
-import { STORAGE_KEY } from "../src/ui/store.js";
+import { GUARD_KEY, STORAGE_KEY } from "../src/ui/store.js";
 import { safeAspectOf, sheetPlacement } from "../src/ui/layout.js";
 import { IDLE_MS } from "../src/ui/cluster.js";
 
@@ -79,6 +80,17 @@ function installPageHelpers() {
     } catch (err) {
       return { error: String((err && err.message) || err) };
     }
+  };
+
+  /** What the load guard has in storage: the record of a failure, and the notes of the pages ({ id, tier, state }). */
+  T.guard = (key) => {
+    const notes = [];
+    for (const k of Object.keys(window.localStorage)) {
+      if (!k.startsWith(`${key}/`)) continue;
+      const v = T.stored(k);
+      notes.push({ id: k.slice(key.length + 1), ...(v && typeof v === "object" ? v : { raw: v }) });
+    }
+    return { failed: T.stored(key), notes };
   };
 
   T.state = (key) => {
@@ -255,7 +267,9 @@ async function openPage(o = {}) {
   await page.addInitScript(installPageHelpers);
   for (const script of o.initScripts || []) await page.addInitScript(script);
   const query = o.query === undefined ? "backend=webgl2" : o.query;
-  p.url = `${b.url}${o.path || "index.html"}?tier=${encodeURIComponent(o.tier || TEST_TIER)}${query ? `&${query}` : ""}`;
+  // (tier: null leaves the tier out of the address: the page then goes by what is stored, else by Auto)
+  const tierPart = o.tier === null ? "" : `tier=${encodeURIComponent(o.tier || TEST_TIER)}`;
+  p.url = `${b.url}${o.path || "index.html"}?${[tierPart, query].filter(Boolean).join("&")}`;
   await page.goto(p.url);
   if (o.wait !== false) await waitEngine(p);
   return p;
@@ -2124,6 +2138,439 @@ await test("accessibility: names, sizes, focus order, reduced motion", async (c)
   await page.keyboard.press("Escape");
   await assertClean(p);
   c.numbers({ controls: controls.length, tabStops: stops.length, labelPx: page_.sheetFont });
+});
+
+await test("a phone without 8 GB: Auto stops below a tier above 4 megapixels, and the Quality row says that it exists", async (c) => {
+  // The rule of the automatic choice for phones and tablets (autoTierLimit in the engine), on the installed
+  // plate, as the page shows it. The emulated phone is Chromium's: touch, a mobile viewport and 4 GB reported.
+  const CAP = 4e6;
+  const big = INDEX.tiers.filter((x) => x.width * x.height > CAP).map((x) => x.tier);
+  const below = INDEX.tiers.filter((x) => x.width * x.height <= CAP).pop();
+  if (!big.length || !below) return c.skip("the installed plate has no tier above 4 megapixels next to a smaller one");
+  const held = big[0];
+  const p = await openPage({
+    viewport: { width: 844, height: 390 },
+    dpr: 3,
+    touch: true,
+    mobile: true,
+    tier: "auto",
+    initScripts: [`Object.defineProperty(Navigator.prototype, "deviceMemory", { configurable: true, get: () => 4 });`],
+  });
+  try {
+    const page = p.page;
+    await waitLoaded(p);
+    await page.waitForFunction((name) => window.defconBoard.engine.info.tier === name && window.defconBoard.engine.info.tierComplete, below.tier, { timeout: 240000, polling: 200 });
+    const info = await page.evaluate(() => {
+      const i = window.defconBoard.engine.info;
+      return { tier: i.tier, setting: i.tierSetting, target: i.tierTarget, held: i.tierHeld, limit: i.autoTierMaxPixels, reason: i.tierReason, canvas: [i.canvas.width, i.canvas.height], memory: i.deviceMemory, coarse: matchMedia("(pointer: coarse)").matches };
+    });
+    assert.deepEqual([info.memory, info.coarse, info.limit], [4, true, CAP], "the page is not taken for a phone that reports 4 GB");
+    assert.deepEqual([info.tier, info.setting, info.target, info.held], [below.tier, "auto", below.tier, held], `canvas ${info.canvas.join(" x ")}: ${info.reason}`);
+    assert.match(info.reason, new RegExp(`^auto: ${held} would fit the canvas, but the automatic choice takes no plate above 4\\.0 megapixels on a phone or a tablet that does not report 8 GB of memory; using ${below.tier}$`));
+    // the sheet: Auto is the pressed key, and the line under the keys names the tier that was left out
+    await page.evaluate(() => window.defconBoard.ui.openSheet());
+    await page.waitForFunction(() => window.defconBoard.ui.sheetOpen, null, { timeout: 3000 });
+    await page.waitForFunction(() => !document.getElementById("tier-note").hidden, null, { timeout: 3000 });
+    const sheet = await page.evaluate(() => {
+      const note = document.getElementById("tier-note");
+      const sh = document.getElementById("sheet").getBoundingClientRect();
+      const r = note.getBoundingClientRect();
+      const keys = [...document.querySelectorAll("#tier .key")].map((k) => ({ tier: k.dataset.tier, pressed: k.getAttribute("aria-pressed"), top: Math.round(k.getBoundingClientRect().top) }));
+      return { note: note.textContent, inside: r.left >= sh.left - 0.5 && r.right <= sh.right + 0.5 && r.width > 0, keys, held: window.defconBoard.engine.info.tierHeld, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth };
+    });
+    assert.deepEqual(sheet.keys.filter((k) => k.pressed === "true").map((k) => k.tier), ["auto"]);
+    assert.equal(new Set(sheet.keys.map((k) => k.top)).size, 1, "the Quality keys do not stand in one line");
+    // (with the sheet open the board is smaller: the line goes by what the canvas asks for then)
+    const line = `Showing ${below.tier}, ${below.width} \u00d7 ${below.height}.`;
+    assert.equal(sheet.note, sheet.held === held ? `${line} Auto leaves out ${held} on this device to save memory; press ${held} to load it.` : line);
+    assert.equal(sheet.held, held, "with the sheet open the canvas no longer asks for the larger tier: the case cannot show the line");
+    assert.ok(sheet.inside, "the line under the Quality keys leaves the sheet");
+    assert.ok(sheet.scrollW <= sheet.innerW, "the page scrolls sideways");
+    // the line follows the canvas without a key being touched: turned upright the screen asks for no more
+    // than is shown, and turned back it does again
+    const noteIs = (want) => page.waitForFunction((text) => document.getElementById("tier-note").textContent === text, want, { timeout: 8000, polling: 50 });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForFunction(() => window.defconBoard.engine.info.tierHeld === null, null, { timeout: 8000, polling: 50 });
+    await noteIs(line);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForFunction((name) => window.defconBoard.engine.info.tierHeld === name, held, { timeout: 8000, polling: 50 });
+    await noteIs(`${line} Auto leaves out ${held} on this device to save memory; press ${held} to load it.`);
+    await page.evaluate(() => document.getElementById("tier-note").scrollIntoView({ block: "center" }));
+    await shot(p, "phone-auto-held");
+    // the key of that tier asks the engine for it by name (the engine's setTier is replaced for this click:
+    // loading the largest tier is the engine's own test)
+    await page.evaluate((shown) => {
+      window.__uiTest.tierCalls = [];
+      window.defconBoard.engine.setTier = (name) => {
+        window.__uiTest.tierCalls.push(name);
+        return Promise.resolve({ tier: shown, ok: false, reason: "not loaded in this test" });
+      };
+    }, below.tier);
+    try {
+      await page.locator(`#tier .key[data-tier="${held}"]`).click();
+      await page.waitForFunction(() => window.__uiTest.tierCalls.length >= 1, null, { timeout: 3000, polling: 20 });
+      assert.deepEqual(await page.evaluate(() => window.__uiTest.tierCalls), [held]);
+      assert.equal(await page.locator('#tier .key[aria-pressed="true"]').getAttribute("data-tier"), held);
+    } finally {
+      await page.evaluate(() => {
+        delete window.defconBoard.engine.setTier; // the engine's own method again
+      });
+    }
+    c.numbers({ canvas: info.canvas.join("x"), shows: info.tier, held: info.held, limitMegapixels: info.limit / 1e6 });
+  } finally {
+    await closePage(p);
+  }
+});
+
+await test("load guard: after a page ended while a large plate loaded, Auto leaves it out, the page says so, and the next attempt is noted", async (c) => {
+  // What a page leaves in storage when the system closes its tab while the largest plate loads, and what the
+  // next page makes of it (ui/loadguard.js). On the installed plate, on a desktop that reports 8 GB: without
+  // the note, Auto would load the large plate here. (This case loads the large plate whole, twice.)
+  const CAP = 4e6;
+  const big = INDEX.tiers.filter((x) => x.width * x.height > CAP).map((x) => x.tier);
+  const below = INDEX.tiers.filter((x) => x.width * x.height <= CAP).pop();
+  if (!big.length || !below) return c.skip("the installed plate has no tier above 4 megapixels next to a smaller one");
+  if (SKIP_4K) return c.skip("DEFCON_UI_SKIP_4K: the case loads a plate above 4 megapixels whole");
+  const held = big[0];
+  // the note of a page that is no more: nobody holds the lock that goes with it
+  const seed = { [STORAGE_KEY]: { v: 1, settings: { tier: held } }, [`${GUARD_KEY}/${"d".repeat(16)}`]: { tier: held, state: "loading" } };
+  // (once per tab: a reload must find what the page itself has stored)
+  const seedScript = `if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); for (const [k, v] of Object.entries(${JSON.stringify(seed)})) localStorage.setItem(k, JSON.stringify(v)); }`;
+  const memory = `Object.defineProperty(Navigator.prototype, "deviceMemory", { configurable: true, get: () => 8 });`;
+  const p = await openPage({ viewport: { width: 1920, height: 1080 }, tier: null, initScripts: [memory, seedScript] });
+  const numbers = {};
+  try {
+    const page = p.page;
+    const line = `Showing ${below.tier}, ${below.width} \u00d7 ${below.height}.`;
+    const heldLine = `${line} Auto leaves out ${held} on this device because it did not finish loading last time; press ${held} to try again.`;
+    const news = `The ${held} plate did not finish loading last time, so Auto leaves it out now. Press ${held} to try again.`;
+    const failed = { tier: held, state: "failed" };
+    const engineOf = (target) =>
+      target.evaluate(() => {
+        const i = window.defconBoard.engine.info;
+        return { tier: i.tier, setting: i.tierSetting, target: i.tierTarget, held: i.tierHeld, limit: i.autoTierMaxPixels, reason: i.tierReason, complete: i.tierComplete, failedBefore: window.defconBoard.app.tierFailedBefore() };
+      });
+    const engineState = () => engineOf(page);
+    const shows = (name) => page.waitForFunction((n) => window.defconBoard.engine.info.tier === n && window.defconBoard.engine.info.tierComplete && window.defconBoard.engine.info.tierTarget === n, name, { timeout: 240000, polling: 200 });
+    const guard = (target = page) => target.evaluate((key) => window.__uiTest.guard(key), GUARD_KEY);
+    const noted = (n, target = page) => target.waitForFunction(([key, want]) => window.__uiTest.guard(key).notes.length === want, [GUARD_KEY, n], { timeout: 5000, polling: 10 });
+    const locks = (target = page) => target.evaluate(async () => (await navigator.locks.query()).held.map((l) => l.name));
+    const unlocked = () => page.waitForFunction(async () => (await navigator.locks.query()).held.length === 0, null, { timeout: 5000, polling: 50 });
+    const openSheet = async () => {
+      await page.evaluate(() => window.defconBoard.ui.openSheet());
+      await page.waitForFunction(() => window.defconBoard.ui.sheetOpen, null, { timeout: 3000 });
+    };
+    const key = (name) => page.locator(`#tier .key[data-tier="${name}"]`);
+    const ownNote = async () => {
+      const g = await guard();
+      assert.equal(g.notes.length, 1, JSON.stringify(g));
+      assert.deepEqual([g.notes[0].tier, g.notes[0].state], [held, "loading"]);
+      assert.match(g.notes[0].id, /^[a-z0-9]{16}$/);
+      assert.deepEqual(await locks(), [`defcon-board/loading-a-large-plate/${g.notes[0].id}`], "the page holds the lock that goes with its note");
+      return g;
+    };
+
+    // ---- the start after the page that ended: it is recorded, the stored setting is not followed, and the
+    // page says why
+    await page.waitForFunction((text) => !document.getElementById("notice").hidden && document.getElementById("notice").textContent === text, news, { timeout: 20000, polling: 50 });
+    let s = await state(p);
+    assert.equal(s.settings.tier, "auto");
+    assert.deepEqual(await guard(), { failed, notes: [] }, "the note of the page that ended became the record");
+    assert.equal("tier" in s.stored.settings, false, "the setting that named the plate is still stored");
+    await shows(below.tier);
+    let e = await engineState();
+    assert.deepEqual([e.tier, e.setting, e.held, e.limit, e.failedBefore], [below.tier, "auto", held, CAP, held], e.reason);
+    assert.match(e.reason, new RegExp(`^auto: ${held} would fit the canvas, but the automatic choice takes no plate above 4\\.0 megapixels on a device on which a larger plate did not finish loading before; using ${below.tier}$`));
+    await openSheet();
+    assert.equal(await page.locator('#tier .key[aria-pressed="true"]').getAttribute("data-tier"), "auto");
+    assert.equal(await page.locator("#tier-note").textContent(), heldLine);
+
+    // ---- the next attempt: noted in storage before the plate takes its memory; the record stays beside it
+    await key(held).click();
+    await noted(1);
+    assert.deepEqual((await ownNote()).failed, failed);
+    const whileLoading = await engineState();
+    assert.deepEqual([whileLoading.tier, whileLoading.target, whileLoading.setting], [below.tier, held, held]);
+    // a second page of the site, opened while the first one tries again: it knows about the failure, loads
+    // nothing large, and leaves the first page's note alone, also when it is left
+    const other = await p.context.newPage();
+    await other.addInitScript(installPageHelpers);
+    await other.addInitScript(memory);
+    await other.goto(p.url);
+    await waitEngine(p, other);
+    const oe = await engineOf(other);
+    assert.deepEqual([oe.setting, oe.limit, oe.failedBefore], ["auto", CAP, held], "a second page forgot the failure while the first tries again");
+    assert.notEqual(oe.target, held);
+    assert.equal((await guard()).notes.length, 1);
+    await other.goto("about:blank");
+    await other.close();
+    assert.deepEqual((await ownNote()).failed, failed);
+    // the page goes into the browser's cache and comes back: the note goes with it and comes back with it
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+    await noted(0);
+    await unlocked();
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+    await noted(1);
+    await ownNote();
+    // given up by a key: the note goes, the record stays
+    await page.waitForTimeout(400); // (the engine is asked for a tier at most once per 350 ms)
+    await key(below.tier).click();
+    await noted(0);
+    assert.deepEqual(await guard(), { failed, notes: [] });
+    await unlocked();
+    await shows(below.tier);
+
+    // ---- a reload with nothing large on its way: still known, no longer news, and the setting of the user holds
+    await page.reload();
+    await waitEngine(p);
+    await waitLoaded(p);
+    s = await state(p);
+    assert.deepEqual([s.settings.tier, s.stored.settings.tier, await guard()], [below.tier, below.tier, { failed, notes: [] }]);
+    assert.notEqual(s.notice, news);
+    e = await engineState();
+    assert.deepEqual([e.tier, e.setting, e.limit], [below.tier, below.tier, CAP]);
+
+    // ---- leaving the page while the large plate loads is no failure of the device: its note goes, the record
+    // stays as it was, and the page that comes next does not follow the stored setting by itself either
+    await openSheet();
+    await key(held).click();
+    await noted(1);
+    await page.reload();
+    await waitEngine(p);
+    await page.waitForFunction((text) => !document.getElementById("notice").hidden && document.getElementById("notice").textContent === text, news, { timeout: 20000, polling: 50 });
+    s = await state(p);
+    assert.deepEqual([s.settings.tier, await guard()], ["auto", { failed, notes: [] }]);
+    assert.equal("tier" in s.stored.settings, false);
+    await shows(below.tier);
+    assert.equal((await engineState()).held, held);
+
+    // ---- the plate arrives after a press of its key: the device holds it, nothing is left in storage, and
+    // the automatic choice is free again in this very page
+    await openSheet();
+    await key(held).click();
+    await noted(1);
+    const t0 = Date.now();
+    await shows(held);
+    numbers.largeLoadS = (Date.now() - t0) / 1000;
+    await noted(0);
+    assert.deepEqual(await guard(), { failed: null, notes: [] });
+    assert.deepEqual(await page.evaluate(() => Object.keys(window.localStorage)), [STORAGE_KEY]);
+    await unlocked();
+    s = await state(p);
+    assert.deepEqual([s.settings.tier, s.stored.settings.tier], [held, held]);
+    e = await engineState();
+    assert.deepEqual([e.limit, e.failedBefore], [null, null], "the limit of the load guard outlived the plate's arrival");
+    // ... so Auto takes the large plate by itself now: first a smaller one by its key, then Auto
+    await page.waitForTimeout(400);
+    await key(below.tier).click();
+    await shows(below.tier);
+    await page.waitForTimeout(400);
+    await key("auto").click();
+    await noted(1);
+    e = await engineState();
+    assert.deepEqual([e.tier, e.target, e.setting, e.limit, e.held], [below.tier, held, "auto", null, null], e.reason);
+    await ownNote();
+
+    // ---- the page is left while the plate loads, with no failure before: that is no failure either. The
+    // next page says nothing, is not limited, and loads the plate (this is what the note's removal on
+    // pagehide is for)
+    await page.reload();
+    await waitEngine(p);
+    await page.waitForFunction((n) => window.defconBoard.engine.info.tierTarget === n, held, { timeout: 60000, polling: 50 });
+    s = await state(p);
+    e = await engineState();
+    assert.deepEqual([s.settings.tier, e.setting, e.limit, e.failedBefore, (await guard()).failed], ["auto", "auto", null, null, null]);
+    assert.notEqual(s.notice, news);
+    await shows(held);
+    await noted(0);
+    assert.deepEqual(await guard(), { failed: null, notes: [] });
+    assert.notEqual((await state(p)).notice, news);
+    numbers.shows = below.tier;
+    numbers.leftOut = held;
+    await assertClean(p);
+    c.numbers(numbers);
+  } finally {
+    await closePage(p);
+  }
+});
+
+await test("load guard: a page that dies while the large plate loads leaves its note; pages that are alive keep theirs apart, and a load that Auto gives up is no load", async (c) => {
+  // The real thing: the renderer of a page is ended while the largest plate is on its way (as a phone does
+  // to a tab that takes too much memory). No event reaches the page; what is left is the note it wrote
+  // before. Several pages are open meanwhile: each has its own note and its own lock (ui/loadguard.js).
+  const CAP = 4e6;
+  const big = INDEX.tiers.filter((x) => x.width * x.height > CAP).map((x) => x.tier);
+  const below = INDEX.tiers.filter((x) => x.width * x.height <= CAP).pop();
+  if (!big.length || !below) return c.skip("the installed plate has no tier above 4 megapixels next to a smaller one");
+  const held = big[0];
+  const news = `The ${held} plate did not finish loading last time, so Auto leaves it out now. Press ${held} to try again.`;
+  const context = await b.browser.newContext({ viewport: { width: 1920, height: 1080 } });
+  const problems = [];
+  try {
+    // The tiles of the large tier do not arrive while this case runs: the plate stays on its way.
+    const heldRequests = [];
+    await context.route(`**/plates/${held}/layers/**`, (route) => {
+      heldRequests.push(route);
+    });
+    const url = `${b.url}index.html?backend=webgl2`;
+    const open = async (watch, wait = true) => {
+      const page = await context.newPage();
+      if (watch) {
+        page.on("console", (m) => m.type() === "error" && problems.push(`console.error: ${m.text()}`));
+        page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+      }
+      await page.addInitScript(installPageHelpers);
+      await page.addInitScript(`Object.defineProperty(Navigator.prototype, "deviceMemory", { configurable: true, get: () => 8 });`);
+      if (wait) {
+        await page.goto(url);
+        await waitEngine({ page }, page);
+      }
+      return page;
+    };
+    const guardOf = (page) => page.evaluate((key) => window.__uiTest.guard(key), GUARD_KEY);
+    const noted = (page, n) => page.waitForFunction(([key, want]) => window.__uiTest.guard(key).notes.length === want, [GUARD_KEY, n], { timeout: 60000, polling: 20 });
+    const lockCount = (page, n) => page.waitForFunction(async (want) => (await navigator.locks.query()).held.length === want, n, { timeout: 5000, polling: 50 });
+    const engineOf = (page) =>
+      page.evaluate(() => {
+        const i = window.defconBoard.engine.info;
+        return { tier: i.tier, target: i.tierTarget, held: i.tierHeld, limit: i.autoTierMaxPixels, setting: i.tierSetting, loading: i.loading ? i.loading.tier || true : null, failedBefore: window.defconBoard.app.tierFailedBefore() };
+      });
+    const noticeOf = (page) => page.evaluate(() => (document.getElementById("notice").hidden ? null : document.getElementById("notice").textContent));
+    const crash = async (page) => {
+      const gone = new Promise((resolve) => page.once("crash", resolve));
+      await page.goto("chrome://crash").catch(() => {});
+      await Promise.race([gone, new Promise((resolve) => setTimeout(resolve, 5000))]);
+    };
+    const wholeBelow = (page) => page.waitForFunction((n) => window.defconBoard.engine.info.tier === n && window.defconBoard.engine.info.tierComplete, below.tier, { timeout: 240000, polling: 200 });
+
+    // ---- the first page: Auto asks for the large tier on this screen, and notes that before the tiles come
+    const a = await open(false);
+    await noted(a, 1);
+    const noteA = (await guardOf(a)).notes[0];
+    assert.deepEqual([noteA.tier, noteA.state, (await guardOf(a)).failed], [held, "loading", null]);
+    let e = await engineOf(a);
+    assert.deepEqual([e.target, e.limit, e.setting], [held, null, "auto"]);
+    assert.notEqual(e.tier, held);
+    // (the tiles are asked for: the plate is really on its way)
+    for (let i = 0; i < 300 && heldRequests.length === 0; i++) await a.waitForTimeout(100);
+    assert.ok(heldRequests.length > 0, "no tile of the large tier was asked for");
+
+    // ---- a second page while the first is alive: the first one's note is not a failure. It loads the large
+    // plate as well and notes that for itself
+    const second = await open(false);
+    e = await engineOf(second);
+    assert.deepEqual([e.limit, e.failedBefore, e.setting], [null, null, "auto"], "the second page took the note of a page that is alive for a failure");
+    assert.notEqual(await noticeOf(second), news);
+    await noted(second, 2);
+    await lockCount(second, 2);
+    let g = await guardOf(a);
+    assert.equal(new Set(g.notes.map((n) => n.id)).size, 2);
+    assert.ok(g.notes.some((n) => n.id === noteA.id));
+    // ... and is left in the ordinary way while both load: it takes its own note with it, not the other one
+    await second.goto("about:blank");
+    await noted(a, 1);
+    assert.deepEqual((await guardOf(a)).notes.map((n) => n.id), [noteA.id]);
+    await lockCount(a, 1);
+    await second.close();
+
+    // ---- the window of the first page gets small before the plate has arrived, so small that the tier on
+    // screen is all it asks for: the automatic choice gives the load up by itself, with none in its place.
+    // Nothing is on its way then, so there is no note, no lock and no loading line
+    const shown = (await engineOf(a)).tier;
+    assert.equal(shown, INDEX.tiers[0].tier, "the first page shows the smallest tier while the large one is on its way");
+    await a.waitForFunction(() => window.defconBoard.engine.info.tierComplete, null, { timeout: 120000, polling: 100 });
+    await a.setViewportSize({ width: 600, height: 380 });
+    await a.waitForFunction((n) => window.defconBoard.engine.info.tierTarget === n, shown, { timeout: 10000, polling: 50 });
+    await noted(a, 0);
+    await lockCount(a, 0);
+    await a.waitForFunction(() => document.getElementById("loading").hidden && document.getElementById("progress").hidden, null, { timeout: 10000, polling: 50 });
+    e = await engineOf(a);
+    assert.deepEqual([e.tier, e.target, e.loading, e.held], [shown, shown, null, null]);
+    // ... and large again: the plate is on its way again, under the same note
+    await a.setViewportSize({ width: 1920, height: 1080 });
+    await noted(a, 1);
+    assert.deepEqual((await guardOf(a)).notes.map((n) => n.id), [noteA.id]);
+    await lockCount(a, 1);
+
+    // ---- a third page loads beside it; then both end without a word
+    const third = await open(false);
+    await noted(third, 2);
+    assert.equal((await engineOf(third)).failedBefore, null);
+    await crash(third);
+    await crash(a);
+
+    // ---- two pages start at the same moment after that (a browser that restores its windows): the notes
+    // are there, nobody stands behind them. Both pages know, neither loads the plate
+    const next = await open(true, false);
+    const twin = await open(true, false);
+    await Promise.all([next.goto(url), twin.goto(url)]);
+    // (the page says it for twelve seconds: watched from the start, on both pages)
+    const said = [false, false];
+    let firstSaid = 0;
+    for (const until = Date.now() + 30000; Date.now() < until && !(firstSaid && Date.now() - firstSaid > 1500); ) {
+      for (const [i, page] of [next, twin].entries()) {
+        if ((await noticeOf(page)) === news) {
+          said[i] = true;
+          firstSaid = firstSaid || Date.now();
+        }
+      }
+      await next.waitForTimeout(50);
+    }
+    assert.ok(said.some(Boolean), "neither page said what happened");
+    await waitEngine({ page: next }, next);
+    await waitEngine({ page: twin }, twin);
+    await next.waitForFunction((k) => window.__uiTest.guard(k).notes.length === 0 && !!window.__uiTest.guard(k).failed, GUARD_KEY, { timeout: 20000, polling: 50 });
+    assert.deepEqual(await guardOf(next), { failed: { tier: held, state: "failed" }, notes: [] });
+    await wholeBelow(next);
+    await wholeBelow(twin);
+    for (const page of [next, twin]) {
+      e = await engineOf(page);
+      assert.deepEqual([e.tier, e.target, e.held, e.limit, e.setting, e.failedBefore], [below.tier, below.tier, held, CAP, "auto", held]);
+    }
+    assert.deepEqual(await guardOf(twin), { failed: { tier: held, state: "failed" }, notes: [] });
+    assert.equal(await next.evaluate(async () => (await navigator.locks.query()).held.length), 0);
+    for (const page of [next, twin]) {
+      const rejections = await page.evaluate(() => window.__uiTest.rejections.splice(0));
+      assert.deepEqual(rejections.filter((text) => !BENIGN.test(text)), [], "rejections in the page");
+    }
+    assert.deepEqual(problems.filter((text) => !BENIGN.test(text)), [], "errors in the page");
+    c.numbers({ shows: below.tier, leftOut: held, heldRequests: heldRequests.length, said: said.filter(Boolean).length });
+  } finally {
+    await context.close();
+  }
+});
+
+await test("load guard: a record or a note about a tier that the plate does not have, or a damaged one, goes without a word", async (c) => {
+  // (runs on every plate: it needs no large tier)
+  const noteKey = `${GUARD_KEY}/${"d".repeat(16)}`;
+  const seeds = [
+    [GUARD_KEY, { tier: "9k", state: "failed" }, true],
+    [noteKey, { tier: "9k", state: "loading" }, true],
+    [noteKey, "{ not a note", true],
+    [`${GUARD_KEY}/not-an-id`, { tier: "9k", state: "loading" }, true],
+    [GUARD_KEY, "{ not a record", false],
+  ];
+  for (const [key, value, goes] of seeds) {
+    const text = typeof value === "string" ? value : JSON.stringify(value);
+    const seedScript = `if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(text)}); }`;
+    const p = await openPage({ initScripts: [seedScript] });
+    try {
+      await waitLoaded(p);
+      const s = await state(p);
+      const what = `${key}: ${text}`;
+      assert.ok(!/did not finish loading/.test(s.notice || ""), `${what}: ${s.notice}`);
+      assert.equal(s.settings.tier, TEST_TIER, what);
+      const left = await p.page.evaluate((k) => Object.keys(window.localStorage).filter((x) => x.startsWith(k)), GUARD_KEY);
+      assert.deepEqual(left, goes ? [] : [key], `${what}: what is left in storage`);
+      const info = await p.page.evaluate(() => ({ limit: window.defconBoard.engine.info.autoTierMaxPixels, failedBefore: window.defconBoard.app.tierFailedBefore() }));
+      assert.deepEqual(info, { limit: null, failedBefore: null }, `${what}: the automatic choice is limited`);
+      assert.equal(await p.page.evaluate(async () => (navigator.locks ? (await navigator.locks.query()).held.length : 0)), 0, what);
+      await assertClean(p);
+    } finally {
+      await closePage(p);
+    }
+  }
+  c.numbers({ seeds: seeds.length });
 });
 
 await test("layout: phone to 4K, upright and wide; the sheet never covers the board", async (c) => {
