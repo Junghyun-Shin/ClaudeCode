@@ -46,10 +46,18 @@ CELL_NAMES = ["days", "hours", "minutes", "seconds"]
 WIN_W, WIN_Y0, WIN_Y1 = 13.7, -1.03, 7.27
 LABEL_W, LABEL_Y0, LABEL_Y1 = 17.1, -6.03, -1.73
 LABEL_BOX_Z = 2.3        # back of the light box behind every label
-# Brightness of the four lamps relative to each other: in frame 1 the letters of the four bars read 0.208,
-# 0.222, 0.209 and 0.191 on average.
-LABEL_GAIN = (0.83, 1.0, 0.97, 0.96)
-LABEL_LAMP = (0.22, 1.9)                  # tubular lamp behind a label: radius, Z of its axis
+# Brightness of the four lamps relative to each other. Frame 1, mean over the ink of the letters of the four
+# labels (display-linear): 0.208, 0.215, 0.198 and 0.177; with these gains the model reads 1.01, 1.01, 1.01 and
+# 1.02 of that.
+LABEL_GAIN = (0.86, 0.98, 1.015, 0.93)
+# Tubular lamp behind a label: radius, Z of its axis, and how far the axis lies below the middle of the label.
+# Along an upright stroke the film's letters brighten from 0.67 of their brightest at the top to 1.00 at nine
+# tenths of the height and 0.91 at the foot (19 strokes; the same in both frames and on all four labels; top
+# third over bottom third 0.77). A lamp at mid height gives 0.79 at the top and 0.80 at the foot (0.97), one
+# that lies 1.2 lower 0.59 and 0.87 (0.70), this one 0.63 and 0.85 (0.76). By thirds of their height the letters
+# are then within 6 % of frame 1 on all four labels; with the lamp at mid height the top third read 1.08 to 1.18
+# of the film and the bottom third 0.88 to 0.95.
+LABEL_LAMP = (0.22, 1.9, 0.8)
 # Ends of the four lamps from the middle of their bars. The HOURS lamp ends short on the right: in frame 1 that
 # flank of the bar is at 0.82 of what a centred lamp gives (3.5 and 4.9 units right of the middle). The MINUTES
 # lamp reaches 1 further right: with a centred lamp that flank of its bar reads 0.70 and 0.74 of frame 1 (5.4
@@ -1425,7 +1433,7 @@ def build_unit(sc, M, tex, cfg):
         quad(sc, f"label_{CELL_NAMES[i]}", lx0, lx1, ly0, ly1, Z_SKIN - 0.01, M[f"label_{CELL_NAMES[i]}"],
              uvs=planar_uv(lx0, ly0, lx1, ly1))
         open_box(sc, f"label_box_{i}", lx0 - 0.2, lx1 + 0.2, ly0 - 0.2, ly1 + 0.2, zb - 0.02, LABEL_BOX_Z, M["label_box"])
-        lamps.append(cylinder_x((ly0 + ly1) / 2, LABEL_LAMP[1], cx + LABEL_LAMP_X[i][0], cx + LABEL_LAMP_X[i][1],
+        lamps.append(cylinder_x((ly0 + ly1) / 2 + LABEL_LAMP[2], LABEL_LAMP[1], cx + LABEL_LAMP_X[i][0], cx + LABEL_LAMP_X[i][1],
                                 LABEL_LAMP[0]))
         # window: smoked sheet, cavity
         quad(sc, f"glass_{i}", wx0 - 0.1, wx1 + 0.1, wy0 - 0.1, wy1 + 0.1, Z_GLASS, M["glass"])
