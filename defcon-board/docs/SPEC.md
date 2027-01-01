@@ -59,7 +59,7 @@ LED of the first digit. The LED emitting surfaces define Z = 0.
 |---|---|---|
 | Outer frame | X 16.6 .. 49.4, Y 13.15 .. 19.75; frame 0.45 thick, a dark brown paint with a satin sheen (linear Rec.709 0.030, 0.027, 0.014; no bare metal shows in the frames). Its four members, measured where they lie, read 0.044 (top), 0.025 (left), 0.045 (right) and 0.116 (bottom) in frame 1 and 0.034, 0.018, 0.029 and 0.020 in frame 2 (display-linear). The model has 0.054, 0.078, 0.054 and 0.061 in frame 1, four fifths of it the sheen of the key lamp (measured with the paint set to black), and 0.020, 0.016, 0.029 and 0.019 in frame 2, where that sheen does not reach the camera. In frame 2 the left, right and bottom members of the model are within 10 % of the film's and the top one reads 0.58 of it; what frame 1 shows of the left member (a third of the model's) and of the bottom one (twice the model's) no one paint gives, and the level of the paint is left as it was. In frame 1 all four members have less blue than the sheen of the lamp (B/G 0.62 .. 0.68 against 0.76; model 0.70 .. 0.72), which sets the hue of the paint; frame 2 has them nearer neutral (B/G 0.82 .. 0.88; model 0.66 .. 0.70) | M (one paint for the four members, its hue taken from frame 1: I) |
 | Face | painted red, lit from the front (see Light); cream white letters DEFCON, cap height 4.6, text X 19.2 .. 46.8; upright bold grotesque (FreeSans Bold as stand-in). The letters read sRGB (160, 149, 133) in frame 1 (model (159, 150, 135)) | M (font: I) |
-| Red field | the red has paled towards orange, least at the two ends and most in a zone around the letters E, F and C: in frame 1 G/R (display-linear, zones of 2 P) is 0.13 left of X 19.5, 0.18 .. 0.29 from there to X 29.5, 0.34 and 0.31 at X 29.5 .. 33.5, 0.27 and 0.21 up to X 37.5 and 0.15 .. 0.20 right of that; frame 2 shows the same layout (0.19 at the left end, 0.34 and 0.33 in the zone, 0.18 .. 0.23 right of X 37.5). Where it has paled the red is also lighter: X 29 .. 35 reads sRGB (154, 89, 66) in frame 1, the whole field (149, 72, 55). In the two margins outside the lettering it is darker than its paling accounts for: R is 0.87 (left) and 0.83 (right) of the mean of the field in frame 1, 0.90 and 0.87 in frame 2. The model darkens the left margin by a tenth and the right one by a sixth (0.92 and 0.87 in frame 1, 0.91 and 0.88 in frame 2): frame 2 agrees within 1 %, and what frame 1 has beyond it is its light. Over this the field varies in soft blotches of 1 .. 5 P: G/R by a sixth of itself (rms), R by 6 % in frame 1 and 4 % in frame 2, a paler blotch being a lighter one (correlation of R with G/R 0.6 in frame 1, 0.3 in frame 2); below 1 P the field varies by 3 % in R where the letters vary by 2 %, which is the grain of the film. The blotches are laid out after the maps of the two frames (one pattern of noise of 1.5 .. 11 P, chosen for its agreement with both), so they are the film's in layout and size, not blotch for blotch. Model in frame 1: field sRGB (148, 71, 54) against (149, 72, 55), ends (143, 54, 43) and (139, 59, 45) against (140, 51, 40) and (137, 56, 43), X 29 .. 35 (154, 91, 68) against (154, 89, 66); blotches G/R 0.145 and R 5 % (rms), correlation 0.5, below 1 P 1.6 %. Frame 1 alone has G/R rise from the upper to the lower quarter of the field (0.15, 0.20, 0.24, 0.27) with R lowest in the upper quarter (0.88 of the mean); frame 2 has the height even (0.23, 0.25, 0.24, 0.22), so this is not in the paint and is not modelled (0.19, 0.22, 0.22, 0.20) | M (that it is the surface of the coat and not its thickness: I; lit from behind the model's sign is evenly red) |
+| Red field | the red has paled towards orange, least at the two ends and most in a zone around the letters E, F and C: in frame 1 G/R (display-linear, zones of 2 P) is 0.13 left of X 19.5, 0.18 .. 0.29 from there to X 29.5, 0.34 and 0.31 at X 29.5 .. 33.5, 0.27 and 0.21 up to X 37.5 and 0.15 .. 0.20 right of that; frame 2 shows the same layout (0.19 at the left end, 0.34 and 0.33 in the zone, 0.18 .. 0.23 right of X 37.5). Where it has paled the red is also lighter: X 29 .. 35 reads sRGB (154, 89, 66) in frame 1, the whole field (149, 72, 55). In the two margins outside the lettering it is darker than its paling accounts for: R is 0.87 (left) and 0.83 (right) of the mean of the field in frame 1, 0.90 and 0.87 in frame 2. The model darkens the left margin by a tenth and the right one by a sixth; with the wash of the wall kept off the ends of the sign (see Light, the pool on the wall) it has 0.90 and 0.85 in frame 1 and 0.88 and 0.85 in frame 2, between the two frames. Over this the field varies in soft blotches of 1 .. 5 P: G/R by a sixth of itself (rms), R by 6 % in frame 1 and 4 % in frame 2, a paler blotch being a lighter one (correlation of R with G/R 0.6 in frame 1, 0.3 in frame 2); below 1 P the field varies by 3 % in R where the letters vary by 2 %, which is the grain of the film. The blotches are laid out after the maps of the two frames (one pattern of noise of 1.5 .. 11 P, chosen for its agreement with both), so they are the film's in layout and size, not blotch for blotch. Model in frame 1: field sRGB (148, 71, 54) against (149, 72, 55), ends (140, 53, 42) and (137, 58, 44) against (140, 51, 40) and (137, 56, 43), X 29 .. 35 (154, 91, 68) against (154, 89, 66); blotches G/R 0.145 and R 5 % (rms), correlation 0.5, below 1 P 1.6 %. Frame 1 alone has G/R rise from the upper to the lower quarter of the field (0.15, 0.20, 0.24, 0.27) with R lowest in the upper quarter (0.88 of the mean); frame 2 has the height even (0.23, 0.25, 0.24, 0.22), so this is not in the paint and is not modelled (0.19, 0.22, 0.22, 0.20) | M (that it is the surface of the coat and not its thickness: I; lit from behind the model's sign is evenly red) |
 | Dust on the face | both frames show the red washed out with neutral grey: sRGB (147, 72, 56) from 38 degrees below (frame 1), (121, 61, 56) from 39 degrees to the right (frame 2; G/R 0.24, B/R 0.21 display-linear). The same pallor from two directions cannot be the gloss of the coat, which only the camera of frame 1 sees lit by the key lamp: it is modelled as a thin matt layer of dust (optical thickness 0.07, grey 0.5) that pales the face from every side, a little more at a slant. The model reads (148, 71, 54) in frame 1 and (146, 67, 50) in frame 2 (G/R 0.20, B/R 0.11; frame 2 is lit differently, its level and tint are no target) | M (colours), I (dust) |
 | Frame below | open frame X 16.6 .. 49.4, Y 20.12 .. 24.3 in the plane and paint of the panel frames (Z 0.2 .. 0.6), members 0.35 (the lower one 0.40), post at X 32.65 .. 33.15; the two bays are dark: the wall shows through. It stands on the frames of the panels: frame 1 shows its lower member and their upper ones as one band 0.82 high with a faint line along it (a tenth darker), frame 2 the same. Between its upper member and the frame of the sign both frames show a dark band with nothing in it, 0.55 high from 37 degrees below and 0.45 where the camera is level (frame 2): a gap, 0.37 in the model | M (depth 0.4 and Z: I) |
 
@@ -323,8 +323,10 @@ lip of the unit, 1.90 / 1.45 on the dark window glass and 1.32 / 1.20 on the lab
 2000 x 1054, 64 samples). In frame 2 the pool of light on the wall sits higher and further right, and the
 face of the unit darkens downwards where in frame 1 it brightens. Frame 1 is the lighting reference; frame 2
 is used for geometry, for the LED dot profile, for the halo on the glass and to tell light from paint: a
-pattern that both frames show is in the paint, one that only frame 1 shows is in its light. [M; the choice
-of frame 1 is mine]
+pattern that both frames show is in the paint, one that only frame 1 shows is in its light. The frames of
+the number panels stand out of this list: the black faces beside them, in the same plane and the same light,
+read 1.4 in frame 2, so against their neighbours the frames are twice too bright there, which is the share of
+sheen in what frame 1 shows of them (see Number panels). [M; the choice of frame 1 is mine]
 
 Rig (`pipeline/scene/build.py`, `RIG`):
 
@@ -334,12 +336,17 @@ Rig (`pipeline/scene/build.py`, `RIG`):
 | `wall_wash` (emitter `room.key`) | a second lamp at the same place (0.288 of the key) that lights the wall and what hangs in front of it, below a soft slanted border | frame 1, see below [M] |
 | `fill_room` (emitter `room.fill`) | the room as a dome: dark above the eye line, cool and brighter below | level and colour of the unlit wall, what the glass and the glossy faces mirror [M level, I distribution] |
 
-Direction of the lamps. Three things in frame 1 give it independently, within about two degrees: the shadow
-of the unit on the wall (the lit wall begins 2.4 P below the unit: elevation 26 to 28 degrees), the shadow of
-the number panels (the wall is dark down to the lower channel) and the shadows of the two tubes (a dark band
-to the right of each tube: azimuth 8 to 9 degrees from the left). A compact lamp between about 31 and 44
-degrees of elevation would show as a mirror image in the glossy number panels in frame 1, which it does
-not. [M]
+Direction of the lamps. Frame 1 gives it by the shadow of the number panels (the wall is dark down to the
+lower channel: elevation 26 to 28 degrees) and the shadows of the two tubes (a dark band to the right of each
+tube: azimuth 8 to 9 degrees from the left). A compact lamp between about 31 and 44 degrees of elevation
+would show as a mirror image in the glossy number panels in frame 1, which it does not. The shadow of the
+unit on the wall is shorter in the frame than this direction makes it. Where the lit wall begins below the
+unit (half of its level, and the full level in brackets), 1 January 2027, frame 1 against the rendered
+frame: left of the sign 1.8 to 1.9 P below the unit (2.2 to 2.4) against 2.4 (2.8 to 3.0), right of the
+sign 1.5 against 2.4, right of the right tube 1.25 against 2.4. A lamp 14 to 21 degrees up would give the
+frame's edge, and it slants where the model's is level. The rig keeps one direction; the strip of wall
+under the unit that is lit in the frame and dark in the model, 0.5 to 0.65 P high on the left and 0.9 to
+1.2 P on the right, is a known difference. [M]
 
 The key on the board (`KEY_MASK`). Every part has an opening on its front, and each opening carries the
 level frame 1 asks for there, as a factor on the lamp. It is read from one render with even openings, split
@@ -349,7 +356,7 @@ by lamp: the factor is what the key has to be multiplied with so that the develo
 |---|---|---|
 | unit, along Y (`KEY_RUN`) | 0.65 down to Y -1, rising evenly to 1.28 at Y 8, 1.0 at the lower edge | the face beside the windows, one paint: in frame 1 it brightens downwards from 0.0137 (Y -1.5) to 0.0240 (Y 8.5) and turns from the blue of the room (B/G 1.22) to neutral (1.04); in frame 2 the same face darkens downwards (0.0198 to 0.0094). Solved on eleven heights: 0.63 at Y -1, 0.95 at 4, 1.25 at 8, 1.11 at 9. Above the windows no surface has a paint known well enough to continue the slope; the run is level there [M] |
 | unit, along X (`KEY_ENDS`, `KEY_CORNER`) | 0.53 left of X -3.6, 0.62 at X -2, full from X 10 to 59.5, 0.74 to 0.66 at the right end; a soft patch takes up to 18 % more off towards the upper left corner of the window band | the face under the windows: in frame 1 it reads at the left end 0.74 of the strip next to it and 0.67 of the face further in, at the right end 0.80 falling to 0.70; frame 2 has neither step (1.03 of the strip next to it at the left end; 1.02 to 0.92 at the right). Left of the DAYS window the face and the end strip beside it, two paints, both read too bright under a key that is level from X -2 on (face 1.30 at the upper edge of the window, 1.16 half way down, 1.08 at the lip; strip 1.33, 1.06, 1.08); with the fall to X -3.6 and the patch the face reads 1.14, 1.09, 1.06, 1.04, 0.99 [M] |
-| sign (`KEY_RUN`) | 0.80 at its upper edge, 0.88 from Y 16.5 on | the letters: 6 % brighter below Y 16 than at 14.5, then level; render / frame along Y 0.94 to 0.98. The red field has a stronger run of its own (R 0.226 at Y 14.5, 0.282 at 16.3, 0.262 at 18.7) which the letters do not share, so it is not in the light [M; that it is the paint is I] |
+| sign (`KEY_RUN`) | 0.80 at its upper edge, 0.88 from Y 16.5 on | the letters: 6 % brighter below Y 16 than at 14.5, then level; render / frame along Y 0.94 to 0.98. The red field has a stronger run of its own (R 0.226 at Y 14.5, 0.282 at 16.3, 0.262 at 18.7) which the letters do not share, so it is not in the light; frame 2 has the field even along Y, so it is not in the paint either (see DEFCON sign, Red field), and it is not modelled [M] |
 | frame under the sign (`KEY_STAND`) | 1.42 on all members | top member 1.35, post 1.6, right upright 1.7, lower member 1.7 to 1.95, with the paint of the panel frames [M] |
 | number panels (`KEY_PANELS`) | 1.1 on all five | unlit numerals 1.25 (5), 0.97 (4), 1.22 (1), black faces 0.96, 1.15, 1.16. No run along the row. Panel 2 asks for 1.6 on both and is left out [M] |
 | tubes (`KEY_TUBES`, `KEY_TUBE_GAIN`) | 0.35 at Y 12, 0.62 at 15, 1.07 from 19 on; left tube 0.88, right tube 1.10 of that | the tubes, see Wall and mounting. The right tube stood at 1.03 until the patches of the wash beside the sign took some wash off it (its front then read 0.87 at Y 13 to 17 and 0.91 at Y 17 to 23, with 1.10 it reads 0.92 and 0.96) [M] |
@@ -375,9 +382,12 @@ to X 93; the second row is darker right of X 84 in the frame (0.64 to 0.92 of th
 modelled. Rays of the wash that pass the two bays of the frame under the sign would light the wall behind
 them, which the front view sees as a lit band and frame 1 does not see at all; frame 2 shows the wall behind
 the bays dark and even (0.0032 to 0.0035 with no lit strip above the lower member), so the wash is shaded
-there. These are properties of the lamp that the frames show but do not explain (barn doors, a second
-lamp); they are modelled as a mask on the lamp. In the pool the wash gives about half of the light on a sheet, the dome the
-other half. [M shape, I cause]
+there. The patches beside the sign would also reach the two ends of its face (a fifth more wash on the left
+end of the red field, a sixth on the right), where frame 1 asks for none: with them the ends read 1.07 and
+1.09. A partial shade over the sign (`WASH_SIGN`: 0.28 of the wash left out at its left edge and 0.24 at its
+right edge, none from X 22.5 to 46) brings them to 1.02 and 1.04. These are properties of the lamp that the
+frames show but do not explain (barn doors, a second lamp); they are modelled as a mask on the lamp. In the
+pool the wash gives about half of the light on a sheet, the dome the other half. [M shape, I cause]
 
 The dome (`DOME_REL`, `DOME_UP`, `DOME_EL`). Below the eye line the room gives a radiance of 0.00228 per unit
 of `room.fill`, above it 0.15 of that; the change lies between 4 degrees above and 25 degrees below the
@@ -419,66 +429,61 @@ bent rim patch) starts at 0.106 and ends at 0.098 with key x 1.08, dome x 0.96, 
 R x 0.954 and B x 1.016, wash colour R x 1.058 and B x 0.976. Dome and wash were taken over. The key was not
 raised as a whole: the surplus is asked for by the rails, the access panels, the unlit numerals and panel 2,
 whose paints are in question (below); the run on the unit was raised by 5 %, where the face read 0.96 to
-1.00 before (0.99 to 1.03 now, the lip 1.09). [M]
+1.00 before (0.99 to 1.03 after that). [M]
 
-Patch table of frame 1, 27 December 2026 (2000 x 1054, 96 samples, default strengths):
+Patch table of frame 1, 1 January 2027 (2000 x 1054, 96 samples, default strengths; 51 patches, each the
+mean or a percentile of one box in board coordinates, read at the same place in the frame and in the render):
 
 | Patch | Ratio | Patch | Ratio |
 |---|---|---|---|
-| label text DAYS / SECONDS | 1.08 / 0.93 | sign red left / right | 1.14 / 1.07 |
-| label plates SECONDS / DAYS | 0.59 / 0.53 | sign letters | 0.95 |
-| cell paint HOURS low / SECONDS low / MIN side | 0.87 / 1.03 / 0.99 | numeral 3 (lit) | 1.02 |
-| rails 2 / 3 | 0.86 / 0.85 | numerals 5 / 1 (unlit) | 0.84 / 0.91 |
-| window glass, dark, DAYS / SECONDS | 0.56 / 0.57 | panel black 5 / 2 | 1.09 / 0.77 |
-| LED cores SECONDS / DAYS | 0.96 / 0.95 | panel frames 5-4 / 4-3 / top of 4 | 3.88 / 1.25 / 0.86 |
-| unit top strip / band above the labels | 0.73 / 0.79 | sign frame top / frame under the sign, top member | 1.53 / 1.02 |
-| unit lip | 1.09 | bay of the frame under the sign | 0.55 |
-| trim left / right | 0.69 / 0.82 | tubes in the pool left / right; above the unit | 1.05 / 0.97; 1.17 |
-| wall outside the pool: right near / above unit / left / L -8-4 | 1.03 / 0.97 / 0.99 / 1.07 | wall in the pool: low left / L 8-14 / L 20-34 / L 44-54 / R 20-26 | 0.86 / 0.91 / 1.02 / 1.08 / 1.00 |
-| rims: mid L / mid R / low L / top R | 1.10 / 0.77 / 0.42 / 1.07 | clamp plates: mid 65.8 / mid -19.1 / top 81.4 | 1.06 / 0.93 / 1.09 |
+| label text DAYS / SECONDS | 0.93 / 1.01 | sign red left / right | 1.02 / 1.04 |
+| label plates SECONDS / DAYS | 0.58 / 0.52 | sign letters | 0.99 |
+| cell paint HOURS low / SECONDS low / MIN side | 0.99 / 1.02 / 0.99 | numeral 3 (lit) | 1.00 |
+| rails 2 / 3 | 1.03 / 0.97 | numerals 5 / 1 (unlit) | 0.85 / 0.92 |
+| window glass, dark, DAYS / SECONDS | 0.57 / 0.57 | panel black 5 / 2 | 1.10 / 0.77 |
+| LED cores SECONDS / DAYS | 0.98 / 0.98 | panel frames 5-4 / 4-3 / top of 4 | 4.27 / 1.33 / 0.88 |
+| unit top strip / band above the labels | 1.27 / 0.84 | sign frame top / frame under the sign, top member | 1.52 / 1.02 |
+| unit lip | 1.01 | bay of the frame under the sign | 0.50 |
+| trim left / right | 1.04 / 1.31 | tubes in the pool left / right; above the unit | 0.97 / 0.97; 1.16 |
+| wall outside the pool: right near / above unit / left / L -8-4 | 1.03 / 0.98 / 1.00 / 1.07 | wall in the pool: low left / L 8-14 / L 20-34 / L 44-54 / R 20-26 | 0.86 / 0.91 / 1.03 / 1.21 / 1.00 |
+| rims: mid L / mid R / low L / top R | 1.17 / 0.83 / 0.44 / 1.08 | clamp plates: mid 65.8 / mid -19.1 / top 81.4 | 0.99 / 0.94 / 1.05 |
 
-Outside 0.90 to 1.10, and why it is left so (a paint is not bent into place with the light). A factor
-"x" is what the paint would need, in scene-linear terms, to bring its patch to 1.00:
+31 of the 51 lie within 0.90 to 1.10. The other 20, and why each is left so (a paint is not bent into place
+with the light, and a patch is not moved to where it reads well):
 
-- No ratio to aim at, the frame is at its black floor there (below about 0.008): label plates, dark window
-  glass, band above the labels, bay of the frame, tube above the unit. With the veil of the frame (0.0014,
-  see Blacks) added to the render the first four read 0.97 / 1.00, 0.76 / 0.76, 1.00 and 0.79. The tube
-  above the unit reads 1.17 without the veil (frame 0.0040; 0.96 on the half-size picture). [M]
-- Unit top strip (0.73, 0.86 with the veil; 0.61 on the half-size picture): its paint (x 1.3, or x 1.15 if
-  the veil is counted); a key that made it right would be 1.45 times the key of the face below it. Along X
-  the strip changes in the frame (0.0034 at X 64.5 to 67.5, 0.0128 on average), which is not followed.
-  Since then the strip has its paint line and the tone of its metal from both frames, cell by cell, and
-  gives 0.90 of the frame's light across its band; its patch reads 1.30 because the frame has the strip
-  0.16 lower than the model's (see Countdown unit, Top strip). [M, I paint]
-- Rails (0.86 / 0.85): against the face beside them the rails need the key at 0.83 to 1.05 above Y 0, where
-  the face takes 0.63 to 0.7: their painted tone ramp is too steep and x 1.15 too dark. Since then the
-  tone ramp is set under this light: 1.04 / 0.98 (see Countdown unit, Module cells). [M, I paint]
-- Cell paint HOURS low (0.87): the access panels under the HOURS and MINUTES windows need the key at 1.38 and
-  1.49 where the face beside them takes 1.15 to 1.25: their paint is x 1.1 too dark. Since then their
-  paint is lighter: 1.00 (see Countdown unit, HOURS / MINUTES lower panel). [M, I paint]
-- Trims (left 0.69, right 0.82): the end strips are lit by the key of the ends of the face, and the face
-  next to them reads 1.04 to 1.10 with it. The paints of the strips were set under an even key and are too
-  dark for this one (left x 1.35, right x 1.2); their segments also differ from the frame along Y (render /
-  frame 0.49 to 0.85 on the left strip, 0.57 to 1.17 on the right one in steps of 2 P). Since then both
-  are toned under this light, height by height: 0.87 to 1.12 on the left strip (0.81 in the unit of height
-  that holds its screw) and 0.94 to 1.11 on the right one by units of height, each strip read where it lies
-  in its picture; the patches read 1.06 and 1.36, the second because the frame has the right strip 0.2 left
-  of the model's (see Countdown unit, End strips). [M, I paint]
-- Sign red (1.14 / 1.07): the red channel agrees (render / frame along Y 0.91 to 1.09 on the left half, 0.98
-  on average, and 0.97 to 1.13 on the right half, 1.02 on average); green and blue are too high (sRGB 135,
-  65, 52 against 139, 51, 40 of the frame on the left patch, 135, 61, 48 against 136, 55, 43 on the right
-  one): the red coat is too pale. Sign frame top (1.53; 1.30 on the half-size picture): its paint is too
-  light and too neutral (x 0.7; sRGB 64, 61, 54 against 58, 47, 38); in the frame the top and left members
-  read 0.030, the right one 0.044 and the bottom one 0.110. [M, I paint]
-- Unlit numerals (0.84 / 0.91) against the black faces (1.09; panel 2 0.77): the numerals are 1.1 to 1.2
-  too dark against the faces, most of it in red (sRGB 51, 71, 80 against 62, 76, 84 on the 5, where the face
-  reads 25, 28, 25 against 22, 27, 26), and panel 2 is lighter than the others in the frame (its face
-  x 1.2). Panel frames: the tops read 0.86 (x 1.15), the upright between 4 and 3 1.25 (x 0.83); the one
-  between 5 and 4 (3.88) lies in the shadow of the flag in the frame. [M, I paint]
-- Wall low left (0.86): the flag pole stands in this patch in the frame (cells with the pole read 0.018 to
-  0.034, the sheets 0.011). Rims mid R (0.77): the sheets beside it are matched (1.00); the sheen of a rim
-  is uneven by design, so a rim patch can sit on a dull or on a clean stretch. Rims low L (0.42): that is
-  where the rectified frame is bent, so the patch does not sit on the rim. [M]
+- No ratio to aim at, the frame is at its black floor there (below about 0.008; see Blacks): the two label
+  plates, the dark glass of the two windows, the band above the labels, the bay of the frame under the sign,
+  the tube above the unit. [M]
+- Something is there in the frame that the model does not have. The upright between panels 5 and 4 (4.27)
+  lies in the shadow of the flag, and the pole of the flag stands in the patch `wall low left` (0.86; cells
+  with the pole read 0.018 to 0.034, the sheets 0.011). The patch on the unlit 5 (0.85) takes the brightest
+  tenth of its face, which in the frame is the mirror lines on the numeral (see Number panels); the bodies of
+  the numerals are matched there. [M]
+- The box does not lie on the part in the frame. Thin parts lie 0.1 to 0.4 P away from where the camera of
+  frame 1 puts the model's (see Reference cameras), and at the lower left of the picture up to 1.15 P, so a
+  box on the model's part holds the part's edge and what lies beside it in the frame. Read where each lies in
+  its own picture: the right end strip 0.94 to 1.11 by units of height (patch 1.31; the frame has the strip
+  0.2 further left), the top strip 0.90 in the light summed across its band (patch 1.27; 0.16 lower), the
+  two uprights between panels 4 and 3 0.99 and 1.00 (patch 1.33; 0.2 to 0.3 further left), the sheet right
+  of the seam of the bottom row 1.05 (patch `wall L 44-54` 1.21, whose upper 1.4 P hold the lower rim of the
+  lower channel in the render and sheet in the frame; the same bend of the rectified frame takes `rims low L`,
+  0.44, off its rim). Details under Countdown unit, Number panels and Wall and mounting. [M]
+- Frame of the sign (top member 1.52). Its box lies partly beside the frame's strip as well, but the four
+  members do not agree with the model where they lie either: 1.21 (top), 3.1 (left), 1.22 (right) and 0.53
+  (bottom) in frame 1, 0.58, 0.90, 1.02 and 0.97 in frame 2, where the sheen of the key lamp does not reach
+  the camera. So the depth of the paint is right and the sheen of these thin members in frame 1 is not; no
+  one paint gives the four. [M, I cause]
+- Rims of the middle channel (1.17 left of the board, 0.83 right of it). The patches take the brighter of
+  the two rims. In both frames the two rims of this channel differ in level over 6 to 12 P (right of the
+  board the lower one is 1.6 to 1.7 times the upper one from X 67.5 to 79.5, left of it the upper one 1.25
+  times the lower one); the model gives every rim a sheen of its own only in patches about 1 P long, so its
+  two rims read alike (0.056 and 0.059 left, 0.050 and 0.054 right). The sheets beside them are matched
+  (1.00 and 1.03). A level per rim would be a tone per side of the board and was not built. [M]
+- Top member of panel 4 (0.88). The frame brightens along the member from 0.070 at X 14 to 16.3 to 0.132 at
+  X 18 to 25, where the model is level (0.097 and 0.094): light along the row, most likely the shadow of the
+  flag fading out, not paint. [M, I cause]
+- Panel 2 (black face 0.77). In the frame this panel is lighter than the other four, face and numeral; it
+  asks for 1.6 times the key on both and is left out of the light. [M]
 
 The tonal spread of a sheet between the slots (5 % point / median) is 0.75 to 0.87 in frame 1 and 0.73 to 0.86
 in the render; how dark the slots read against the sheet agrees once the render is blurred like the frame (0.6
@@ -521,13 +526,13 @@ attribute the rest to the camera (diffusion or lens flare), not to the glass. [M
 A wide glare lobe in the display transform would also fit the dots, but it lifts the black label plates to
 4.6 to 7 times their reference level, so it was rejected.
 
-Other materials: label sheets matt black (roughness 0.85) with translucent cream letters; face and strip paint
-dark slate with mottling and no chips (the frames show continuous wear, no white flecks); rails, right end
-strip and the lip under DAYS and SECONDS bare metal with mottled grime; panel faces matte black with the
-numerals set in flush as pieces of a white translucent sheet (see Number panels); sides of the sign box and of
-the panel boxes a neutral dark satin paint (their undersides read sRGB about (12, 20, 28) in frame 1, in the
-cool light of the room); the lit numeral is warm white (lamps behind, colour 1.116, 0.990, 0.604 in Rec.2020
-linear; the lit 3 reads sRGB 174, 178, 156 against 174, 176, 154 in frame 1). [M colours, I detail]
+Other materials: label sheets matt black (roughness 0.85) with translucent cream letters; face and strip paint dark
+slate with mottling and no chips (the frames show continuous wear, no white flecks); rails, top strip, end strips and
+the lip under DAYS and SECONDS bare metal with mottled grime where their paint is worn off; panel faces matte black
+with the numerals set in flush as pieces of a white translucent sheet (see Number panels); sides of the sign box and
+of the panel boxes a neutral dark satin paint (their undersides read sRGB about (12, 20, 28) in frame 1, in the cool
+light of the room); the lit numeral is warm white (lamps behind, colour 1.116, 0.990, 0.604 in Rec.2020 linear; the
+lit 3 reads sRGB 174, 178, 156 against 174, 176, 154 in frame 1). [M colours, I detail]
 
 Number panels. Twelve small lamps in a white box 2 P behind each face, in three columns and four rows that reach
 from behind the upper bar of the numeral to behind its lower bar. Only the lit 3 is seen in the frames: on the
@@ -539,15 +544,15 @@ numeral relative to the 3 is 1.00 (5), 1.02 (4), 1.01 (2), 1.01 (1) and each is 
 with nine lamps 1.03, 1.07, 1.00, 1.02 and 6 to 11 %. [I]
 
 Sign. In both frames the red face has the colour and level of a painted face under the key light (sign red
-1.07 and 1.09, letters 0.99, with no light of its own). The plate still carries a `sign` emitter (tubes behind
+1.02 and 1.04, letters 0.99, with no light of its own). The plate still carries a `sign` emitter (tubes behind
 the face) as an option; its default weight is 0. [M; that it is not backlit is my reading]
 
-Default emitter strengths (`DEFAULT_VALUES`): room.key 155.4, room.fill 144.1, led 4.0, level 8.3 (the lit 3
-at 1.00), sign 6.0 (default weight 0), label 2.07 (set on the profile of the label text in frame 1: render /
-frame over the bar 1.19 DAYS, 1.05 HOURS, 0.96 MINUTES, 0.92 SECONDS, which one strength cannot level),
-indicator lamps 1.5. Indicator lamps are off in both frames; their lit look is a design choice. Colours in
-the plate's colour space: key (1.043, 0.969, 0.795), wash (0.929, 1.0, 0.737), dome (0.689, 0.92, 1.285).
-[M; I for the indicator lamps]
+Default emitter strengths (`DEFAULT_VALUES`): room.key 155.4, room.fill 144.1, led 4.0, level 8.3 (the lit 3 at 1.00),
+sign 6.0 (default weight 0), label 2.07 (one strength for the four lamps, which are set against each other by
+`LABEL_GAIN`: the letters of the four bars read 1.02 to 1.05, 0.99 to 1.00, 0.99 to 1.01 and 1.00 to 1.01 of frame 1,
+see Countdown unit, Label light), indicator lamps 1.5. Indicator lamps are off in both frames; their lit look is a
+design choice. Colours in the plate's colour space: key (1.043, 0.969, 0.795), wash (0.929, 1.0, 0.737), dome (0.689,
+0.92, 1.285). [M; I for the indicator lamps]
 
 ## Reference cameras (pixels, image 2000 x 1054, principal point at the centre)
 
