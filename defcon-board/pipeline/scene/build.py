@@ -1967,10 +1967,14 @@ def build_scene(**kw):
     # in the colour of the glass: peak 0.035 at R/G 1.58 (red), 0.058 at G/R 1.28 (green), 0.093 at B/G 1.40
     # (blue) and 0.062 at R/G 1.40 (SECONDS). The body of the glass colours the glint too, so the tints of the
     # red lamps are nearly grey; their depth sets the four glints against each other.
-    lens = {"days.red": (c709(0.025, 0.004, 0.003), (0.37, 0.34, 0.35, 1.0), (1.0, 0.03, 0.0, 1.0)),
-            "days.green": (c709(0.005, 0.0175, 0.005), (0.43, 0.51, 0.38, 1.0), (0.10, 1.0, 0.12, 1.0)),
-            "days.blue": (c709(0.005, 0.006, 0.025), (0.58, 0.61, 1.0, 1.0), (0.03, 0.12, 1.0, 1.0)),
-            "seconds.red": (c709(0.025, 0.010, 0.005), (0.49, 0.42, 0.52, 1.0), (1.0, 0.03, 0.0, 1.0))}
+    # No frame shows a lamp lit. Lit colours: one and the same filament lamp behind each dome, through a signal
+    # glass of the dome's colour (pipeline/metrology/jewel.py, linear Rec.2020 on the scale of the red lamp). So
+    # the green is a yellowish green and brighter than the red, the blue deep and a quarter as bright, and the
+    # lamp of SECONDS, whose glass is browner, an orange red.
+    lens = {"days.red": (c709(0.025, 0.004, 0.003), (0.37, 0.34, 0.35, 1.0), (1.0, 0.028, 0.0, 1.0)),
+            "days.green": (c709(0.005, 0.0175, 0.005), (0.43, 0.51, 0.38, 1.0), (0.215, 0.528, 0.048, 1.0)),
+            "days.blue": (c709(0.005, 0.006, 0.025), (0.58, 0.61, 1.0, 1.0), (0.018, 0.079, 0.218, 1.0)),
+            "seconds.red": (c709(0.025, 0.010, 0.005), (0.49, 0.42, 0.52, 1.0), (1.514, 0.143, 0.0, 1.0))}
     for lid, (base, glint, onc) in lens.items():
         M[f"lens_{lid}"] = mat_lens(f"lens_{lid}", base, glint, vals[f"lamp.{lid}"], onc, L.LAMPS[lid])
     for k in range(L.N_DIGITS):
