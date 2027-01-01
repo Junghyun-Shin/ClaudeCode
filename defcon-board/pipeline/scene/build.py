@@ -70,17 +70,84 @@ TOP_STRIP_PAINT = [(21.0, -8.25), (22.2, -7.61), (31.6, -7.61), (32.4, -8.25), (
 # at X 44 to 48, 0.022 to 0.025 from X 48 to 62, 0.012 at X 64 to 66), and across the strip, which is a fifth
 # darker at its upper edge than at the lower one in frame 1 (a quarter in the picture, of which the key, which
 # falls towards the top edge, gives a third). Under the key of KEY_RUN the strip is as light a metal as the
-# strips between the modules.
-TOP_STRIP_TONE = [(0.0, 0.43), (4.0, 0.61), (7.0, 0.88), (17.5, 0.98), (19.5, 0.61), (21.5, 0.47), (22.5, 0.65),
-                  (31.5, 0.63), (33.0, 0.80), (35.0, 0.98), (41.0, 1.00), (43.5, 0.73), (47.0, 0.65), (49.0, 0.92),
-                  (52.0, 0.95), (54.0, 1.14), (62.8, 1.02), (64.6, 0.66)]
+# strips between the modules. One knot for each cell of 2: the mean of the frame's band (its centre +-0.15)
+# over what the render gave in that cell, in two passes. A curve with a knot every 2 to 10 units left the model
+# at 0.75 to 0.87 of the frame from X 58 to 64, at 0.75 and 0.84 at X 14 and 40 and at 0.65 to 0.73 on the line
+# over HOURS at X 26 to 28. Two cells are not followed. At X 2 the frame's band is as dark as paint (0.007 to
+# 0.008), which bare metal under the key does not reach whatever its tone (0.009 to 0.010, its sheen). The
+# cell at X 32 holds the upper end of a strip between the modules, which frame 1 has 0.13 further right than
+# its camera puts the model's: there and at X 34 the knots are fitted beside that strip.
+TOP_STRIP_TONE = [(-4, 0.36), (-2, 0.39), (0, 0.41), (2, 0.36), (4, 0.60), (6, 0.77), (8, 0.91), (10, 1.02),
+                  (12, 0.79), (14, 1.25), (16, 1.10), (18, 0.69), (20, 1.00), (22, 0.76), (24, 0.54), (26, 1.18),
+                  (28, 1.18), (30, 0.51), (32, 0.45), (34, 1.04), (36, 1.37), (38, 0.78), (40, 1.20), (42, 0.95),
+                  (44, 0.68), (46, 0.75), (48, 0.84), (50, 0.79), (52, 0.69), (54, 1.37), (56, 1.24), (58, 1.50),
+                  (60, 1.14), (62, 1.25), (64, 1.03), (66, 0.39)]
 TOP_STRIP_RISE = [(-8.0, 0.78), (-7.45, 1.0)]
 LIP_Y0 = 9.7             # upper edge of the lip along the bottom; its lower edge is the outer box
 LIP_PAINT = (14.0, 53.8)     # lip: painted between these X, bare under DAYS and under SECONDS (ragged ends)
+# Tone of the lip's metal along X: what the band reads in frame 1 over what the metal gives under the light of
+# the scene, by stations of 2 (of 1 from X 0 to 4, where the frame's band falls from 0.061 to 0.044 at X 1 and
+# is back at 0.066 at X 4; by quarter units at the left end). The sRGB level of the frame's band at the peak
+# across it is 79, 72, 68, 63, 72, 67, 63, 67 and 69 under DAYS (X -4 to 12) and 67, 82, 83, 88, 90, 85, 83, 81
+# and 72 under SECONDS (X 54 to 70). With one tone for each end the model read 0.88, 0.77 and 0.80 of that at
+# X -4 to 0 and 1.07 to 1.15 from X 6 to 12, and 1.03 to 1.09 from X 54 to 58 but 0.82 to 0.88 from X 62 to 68:
+# the key thins out towards both ends of the unit, and the frame's band does not. Its left end is the brightest
+# part of the band under DAYS in both frames (frame 1: 0.095 to 0.101 from X -4.25 to -3.5 against 0.057 on
+# average; frame 2: 0.012 to 0.015 against 0.009) under a key at half its level, so the metal there is as pale
+# as the lower tip of the end strip beside it (0.31 linear against 0.29 to 0.32). Where the frames disagree the
+# tone lies between them: frame 1 has the band 0.048 at X 8 between 0.056 and 0.055 on either side and 0.065 at
+# X -2, frame 2 has it level from X 4 to 12 (0.0093 to 0.0099) and at its mean at X -2.
+LIP_TONE = [(-4.2, 2.3), (-3.6, 2.3), (-3.3, 1.40), (-2.8, 1.40), (-2.4, 0.93), (-2.0, 0.93), (0.0, 0.85), (1.0, 0.56),
+            (2.0, 0.47), (3.0, 0.42), (4.0, 0.60), (6.0, 0.46), (8.0, 0.325), (10.0, 0.48), (12.0, 0.51), (14.0, 0.54),
+            (53.8, 0.92),
+            (54.3, 0.92), (56.0, 1.27), (58.0, 1.13), (60.0, 1.14), (62.0, 1.20), (64.0, 1.17), (66.0, 1.15),
+            (68.0, 1.32), (70.0, 1.16)]
 RAIL_PAINT = (5.0, 5.7, 4.4)     # strips between the modules: bare above this height, painted below (frame 1)
-# The three strips read alike in frame 1 (0.064, 0.062 and 0.065 on average from Y 0 to 4). The third one, whose
-# mottle comes out darker in the model, takes a factor on its tone to read like the others.
-RAIL_TONE = (1.0, 1.0, 1.13)
+# Tone of each of these strips in its dirty upper part and in its clean lower part (see RAIL_DIRT), on top of the
+# curve along Y that the three share. The three read alike in frame 1: 0.064, 0.062 and 0.065 on average from
+# Y 0 to 4, and 0.034, 0.036 and 0.034 from Y -7 to -3. The second and the third have paint left along one side
+# of their upper part; with the tone of the lower part they read 0.67 and 0.75 of the frame there, so their
+# metal is lighter there by that much.
+RAIL_TONE = ((0.97, 0.98), (1.45, 0.875), (1.45, 1.02))
+# Wear of the bare strips. Read along a strip, the frame's band is uneven by 2.3 to 3.7 % of its level between
+# quarter and half units, by 3.9 to 6.5 % between half units and units and by 5.7 to 7.3 % between one unit and
+# two (the three strips between the modules in frame 1; rms of the differences between running means of the
+# logarithm): its marks are mostly large, where an even speckle gives 2.4 to 2.7 %, 2.6 to 3.5 % and 2.3 to
+# 3.2 %. The wear is therefore soft blotches of about a unit (BARE_BLOT), dark chips of about 0.15 (BARE_CHIP)
+# and remains of paint some 0.1 wide and a unit or two long that run along the upright strips (BARE_STREAK),
+# under a speckle. The three numbers are scales of texture per metre; the sizes of chips and remains are by eye.
+BARE_BLOT, BARE_CHIP, BARE_STREAK = 50.0, 120.0, 180.0
+# Where the frames' strips are dirty (1) and where clean (0), from the unevenness of the band in windows of 2
+# units (rms of the level by quarter units against that by units), which both frames show alike. Lip under
+# DAYS: 9 to 13 % at X 8 to 12.5, 9 to 11 % around X 1.5 (a dark patch), 4.5 to 6.5 % between; left of X -2 the
+# 12 to 15 % are the step up to the left end, which is brighter (0.095 to 0.101 at X -4.25 to -3.5 against 0.063
+# to 0.070 at X -3.5 to -2.75) and level in itself. Under SECONDS 7 to 11 % from the paint's end to X 59, 2 to
+# 3.5 % from X 60 to 65 and beyond 68, 5 to 6 % at X 66 to 67.
+LIP_DIRT = [(-2.4, 0.5), (-1.2, 0.3), (0.2, 0.3), (1.0, 0.8), (2.2, 0.8), (3.2, 0.3), (7.2, 0.3), (8.6, 1.0),
+            (53.8, 1.0), (58.2, 0.9), (60.0, 0.1), (65.2, 0.1), (66.2, 0.45), (67.0, 0.45), (68.0, 0.1)]
+# Strips between the modules: 8 to 15 % from the top down to Y -3 (the second strip to Y -5, the third to -2),
+# 2 to 6 % below. RAIL_DIRTY is the share of this dirt on each strip: with all of it the second strip, whose
+# dirty run is the shortest, came out more uneven than the frame has it (4.3, 6.0 and 7.7 % at the three scales
+# against 2.3, 3.9 and 5.7 %) and the third too coarse (10.9 % against 7.3 %).
+RAIL_DIRT = [(-3.6, 1.0), (-1.6, 0.2)]
+RAIL_DIRTY = (1.0, 0.4, 0.8)
+# Strip along the top: 9 to 12 % at X 0 to 3 and at X 37 to 38, 6 to 10 % at X 19 to 21 and 48 to 51, 3 to 6 %
+# from X 5 to 13 and from 39 to 47 in frame 1 (0.5 to 4 % in frame 2).
+TOP_DIRT = [(-1.2, 0.3), (0.0, 1.0), (3.2, 1.0), (5.0, 0.2), (18.4, 0.2), (19.4, 0.8), (21.0, 0.8), (22.0, 0.5),
+            (35.6, 0.5), (36.8, 1.0), (38.4, 1.0), (39.4, 0.2), (47.4, 0.2), (48.8, 0.8), (51.0, 0.8), (52.0, 0.5)]
+# Paint left on along one side of two of the strips between the modules (x0, y0, x1, y1, share of the wander
+# of the paint's ends). Both frames show the bare metal of the second strip only 0.39 to 0.45 wide from Y -5.5
+# to -2.5 (its left 0.3 is painted) and that of the third only 0.34 to 0.41 wide from Y -6.5 to -3.5 (its right
+# quarter is painted), where the strips are 0.59 to 0.70 wide elsewhere; the first strip is bare over its width.
+# The ends of these remains are oblique.
+RAIL_SIDE_PAINT = [(32.0, [(32.59, -6.6), (32.87, -5.8)], 32.87, [(32.59, -1.8), (32.87, -2.6)], 0.3),
+                   (51.98, [(51.98, -6.4), (52.23, -6.8)], 53.0, [(51.98, -3.6), (52.23, -2.6)], 0.3)]
+# The paint of the face reaches down over the upper edge of the lip: under DAYS the bare band is 0.60 high on
+# average against 0.70 of sheet, and its upper edge wavers by 0.10 (rms by steps of one unit, frame 1) and lies
+# 0.25 to 0.3 lower from X -0.5 to 0.5; under SECONDS the band is 0.63 high and its edge wavers by 0.045.
+LIP_EDGE_PAINT = [(None, None, LIP_PAINT[0], [(-1.0, LIP_Y0 + 0.05), (-0.4, LIP_Y0 + 0.28), (0.5, LIP_Y0 + 0.28),
+                                              (1.1, LIP_Y0 + 0.05)], 0.3),
+                  (LIP_PAINT[1], None, None, LIP_Y0 + 0.04, 0.12)]
 TRIM_L_PAINT = (-3.2, 6.9)   # left end strip: painted between these heights, bare above and below (ragged ends)
 # Right end strip: dark paint above, bare below. The paint ends in a taper that both frames show alike: the
 # bare metal begins as a faint tip in the middle of the strip at Y -3.5, is 0.2 wide at -3 and reaches the inner
@@ -225,7 +292,7 @@ WALL_RIM_Z = 0.30                         # the flat front of a rim stands this 
 # (means over two units: 0.88).
 RIM_OWN = 1.8
 # Between the rims of two rows, and of two neighbours, lies the face of what the sheets are fastened to: a dark
-# brown band from rim to rim, this far behind the front of the rims; the sides of the rims reach back to it.
+# band from rim to rim, this far behind the front of the rims; the sides of the rims reach back to it.
 # Under the upper rim of the middle channel reference frame 2 (11 degrees below) shows a dark line 0.10 to 0.15
 # high and frame 1 (37 degrees below) the underside of the rim 0.5 high, then 0.4 of the band in the shadow
 # of the rim and 0.45 of it lit.
@@ -233,12 +300,28 @@ WALL_BAND = 0.72
 WALL_PLATE_W = (1.45, 1.70, 1.85)         # width of the clamp plates of the three channels (top 1.4 to 1.6 in
 #                                           both frames, middle 1.6 to 1.8, lower 1.8 to 1.9 in frame 1); they
 #                                           reach 0.5 beyond both rims (2.75, 3.2 and 3.3 high in the frames)
-# Round bolt head in the middle of a plate: radius, height and the radius of its edge. Reference frame 2 shows
-# a raised round top as light as the plate with a narrow shadow at its lower right, and in frame 1 the heads
-# read 0.8 to 1.4 of their plates, without a ring round them: a low stud, flat on top, with a tight edge. In
-# the pool four fifths of what a plate reflects into frame 1 is sheen, which a face turned 15 degrees away
-# loses, so an edge rounded over 0.08 shows as a dark ring (0.7 to 0.8 of the plate) all round the head.
-WALL_BOLT_R, WALL_BOLT_H, WALL_BOLT_EDGE = 0.32, 0.12, 0.03
+# Round bolt head in the middle of a plate: radius, height and the radius of its edge. Measured on the plates
+# of the middle channel at X 65.8 and 5.75: the lit top is 4.8 and 4.3 pixels wide and 4.4 and 4.2 high at
+# half level in frame 1 (12.9 pixels a unit) and 7.4 wide and 6.9 high in frame 2 (X 65.8; 18.6 a unit, seen
+# 23 degrees from the right), 0.33 to 0.43 across. Under it lies a shadow 2.5 to 3 pixels thick in frame 1
+# (sRGB level 27 to 34 on a plate of 47) and 3.8 to 5 in frame 2 (15 to 23 on 54), and frame 2 has a band 3
+# to 4 wide at its right (36 to 51): the shadow of a head a quarter unit high under the key lamp, seen from 37
+# and from 10 degrees below. The top is even in frame 2, its lightest pixel at the upper right edge, and the
+# frames show no ring round it. So: a stud, flat on top, with a tight edge. In the pool four fifths of what a
+# plate reflects into frame 1 is sheen, which a face turned 15 degrees away loses, so an edge rounded over
+# 0.08 shows as a dark ring (0.7 to 0.8 of the plate) all round the head and leaves the lit top a quarter
+# narrower. The earlier head, 0.64 across and 0.12 high, was 8 pixels wide in frame 1 and 11 in frame 2 and
+# threw a shadow 1 to 1.5 pixels thick.
+WALL_BOLT_R, WALL_BOLT_H, WALL_BOLT_EDGE = 0.22, 0.25, 0.03
+# The top of a head against its plate, sRGB level: 1.29, 1.18 and 1.18 in frame 1 (X 65.8: 60.5 on 47; X 5.75:
+# 52.6 on 44.5; X 89.9: 39 on 33) and 1.20 and 1.07 in frame 2 (X 65.8: 66.5 on 55.5; X 89.9: 45.5 on 42.5),
+# linear 1.4 to 1.6 but for the last. A flat top in the paint of its plate reads as the plate, 1.00 to 1.04 in
+# both frames, however high it stands. That the top of the head is smoother than the plate, with this many
+# times its sheen, is an inference: most of what a plate of the middle channel reflects into either frame is
+# sheen, and the top then reads 1.24, 1.23 and 1.25 of its plate in frame 1 and 1.25 and 1.30 in frame 2 (the
+# frame's 1.07 at X 89.9 is not reached). A paint 1.4 times lighter with 1.6 times the sheen read 1.30 and
+# 1.32 in frame 2.
+WALL_BOLT_SHEEN = 1.65
 # Plates across an upright seam: centre X, Y, length, width. Reference frame 1 shows three: one in the bottom row
 # and two on the left seam of the top row, 6.25 and 16.0 above the middle of the top channel (the upper one lies
 # above the product view). The other seam of the top row has none from the channel up to Y -30.
@@ -871,60 +954,90 @@ def mat_print(name, mask_path, ink, opacity):
     return t.surface(t.mix_shader(t.math("MULTIPLY", m, opacity), t.transparent((1, 1, 1, 1)), t.diffuse(ink)))
 
 
+def dirty(knots, clean, dirt):
+    """Curve along a strip that goes from `clean` where the frames' strip is clean to `dirt` where it is dirty
+    (knots such as RAIL_DIRT: position, 0 to 1)."""
+    return [(p, clean + (dirt - clean) * d) for p, d in knots]
+
+
 def mat_bare(name, color, grime=0.5, rough=0.6, seed=0.0, scale=60.0, tone=1.0, mottle=1.0, specks=0.0, paint=None,
-             ragged=1.2):
-    """Sheet metal with worn paint. Where it is bare it is dull and mottled all over, with olive-brown grime in
-    blotches and, with `specks`, small dark spots: `tone` scales the metal, `mottle` its unevenness, `grime`
-    the blotches. Each of these three is a number, a curve (axis, knots) along board "x" or "y", or a list of
-    such curves, which multiply. `paint` (colour, (x0, y0, x1, y1)) leaves the paint on inside that board
-    rectangle (None: no end on that side); the ends are rough and wander by `ragged` units. An end in Y can be
-    a list of knots (x, y) instead, for paint that ends at a height which changes along the sheet."""
+             ragged=1.2, along="y", soft=False, fine=0.6, streaks=0.0):
+    """Sheet metal with worn paint. Where it is bare it is dull and uneven: mottled all over or, with `soft`,
+    in soft blotches of about a unit (BARE_BLOT), under a speckle of depth `fine`; with olive-brown grime in
+    blotches and, with `specks`, dark chips (BARE_CHIP). `streaks` leaves thin remains of the paint that run
+    along the strip (`along`, board "x" or "y"). `tone` scales the metal, `mottle` its unevenness, `grime` the
+    blotches; each of these, `specks` and `streaks` is a number, a curve (axis, knots) along board "x" or "y",
+    or a list of such curves, which multiply: so a strip can be clean in one stretch and dirty in the next.
+    `paint` (colour, (x0, y0, x1, y1)) leaves the paint on inside that board rectangle (None: no end on that
+    side), or inside any of a list of rectangles; the ends are rough and wander by `ragged` units, or by a fifth
+    number of the rectangle times that. An end in Y can be a list of knots (x, y) instead, for paint that ends
+    at a height which changes along the sheet."""
     t = NT(name)
     off = (seed * 2.7, seed * 1.3, seed * 3.9)
     sep = t.n("ShaderNodeSeparateXYZ")
     t.link(t.coords(), sep.inputs[0])
     board = {"x": t.math("MULTIPLY", sep.outputs["X"], 1.0 / S), "y": t.math("MULTIPLY", sep.outputs["Z"], -1.0 / S)}
 
-    def along(v):
+    def run(v):
         if isinstance(v, list):
-            out = along(v[0])
+            out = run(v[0])
             for w in v[1:]:
-                out = t.math("MULTIPLY", out, along(w))
+                out = t.math("MULTIPLY", out, run(w))
             return out
         return t.curve(board[v[0]], v[1]) if isinstance(v, tuple) else v
 
+    def lay(e):
+        """Scale of the texture space that draws a pattern out e times along the strip."""
+        return (1.0 / e, 1.0, 1.0) if along == "x" else (1.0, 1.0, 1.0 / e)
+
+    on = lambda v: not isinstance(v, (int, float)) or v > 0
     big = t.noise(scale, detail=5.0, rough=0.65, distortion=0.9, offset=off)
-    fine = t.noise(scale * 6.0, detail=3.0, rough=0.6, offset=(off[1], off[2], off[0]))
-    k = t.math("ADD", t.math("MULTIPLY", t.math("SUBTRACT", big, 0.5), 1.6),
-               t.math("MULTIPLY", t.math("SUBTRACT", fine, 0.5), 0.6))
-    k = t.math("MULTIPLY", t.math("MAXIMUM", t.math("ADD", 1.0, t.math("MULTIPLY", k, along(mottle))), 0.1), along(tone))
+    speck = t.noise(scale * 6.0, detail=3.0, rough=0.6, offset=(off[1], off[2], off[0]))
+    if soft:
+        blot = t.noise(BARE_BLOT, detail=3.0, rough=0.55, distortion=0.9, offset=(off[2] + 1, off[0] + 2, off[1]),
+                       stretch=lay(1.5))
+        k = t.math("MULTIPLY", t.math("SUBTRACT", blot, 0.5), 2.0)
+    else:
+        k = t.math("MULTIPLY", t.math("SUBTRACT", big, 0.5), 1.6)
+    k = t.math("ADD", k, t.math("MULTIPLY", t.math("SUBTRACT", speck, 0.5), fine))
+    k = t.math("MULTIPLY", t.math("MAXIMUM", t.math("ADD", 1.0, t.math("MULTIPLY", k, run(mottle))), 0.1), run(tone))
     col = t.mix_rgb(1.0, t.rgb(color), k, blend="MULTIPLY")
     g = t.noise(scale * 1.6, detail=5.0, rough=0.7, distortion=1.6, offset=(off[2] + 3, off[0], off[1] + 7))
-    col = t.mix_rgb(t.math("MULTIPLY", t.ramp(g, 0.38, 0.72), along(grime)), col, t.rgb(c709(0.040, 0.038, 0.026)))
-    if specks > 0:
-        sp = t.noise(scale * 5.0, detail=2.0, rough=0.5, offset=(off[1] + 5, off[2], off[0] + 2))
-        col = t.mix_rgb(t.math("MULTIPLY", t.ramp(sp, 0.60, 0.68), specks), col, t.rgb(c709(0.012, 0.011, 0.008)))
+    col = t.mix_rgb(t.math("MULTIPLY", t.ramp(g, 0.38, 0.72), run(grime)), col, t.rgb(c709(0.040, 0.038, 0.026)))
+    if on(specks):
+        sp = t.noise(BARE_CHIP, detail=2.0, rough=0.5, offset=(off[1] + 5, off[2], off[0] + 2))
+        col = t.mix_rgb(t.math("MULTIPLY", t.ramp(sp, 0.56, 0.68), run(specks)), col, t.rgb(c709(0.012, 0.011, 0.008)))
     rgh = t.math("ADD", rough, t.math("MULTIPLY", t.math("SUBTRACT", big, 0.5), 0.2), clamp=True)
     metallic, spec = 0.35, 0.3
+    m = None
+    if on(streaks):
+        st = t.noise(BARE_STREAK, detail=1.0, rough=0.5, offset=(off[0] + 6, off[2] + 2, off[1]), stretch=lay(7.0))
+        m = t.math("MULTIPLY", t.ramp(st, 0.57, 0.63), run(streaks))
     if paint is not None:
-        pc, (x0, y0, x1, y1) = paint
+        pc, rects = paint
         edge = t.noise(scale * 0.5, detail=4.0, rough=0.7, distortion=1.0, offset=(off[0] + 11, off[1], off[2]))
         wander = t.math("MULTIPLY", t.math("ADD", t.math("MULTIPLY", t.math("SUBTRACT", edge, 0.5), 2.0),
-                                           t.math("SUBTRACT", fine, 0.5)), ragged)
-        soft = 0.125 * ragged
-        m = 1.0
-        for axis, lo, hi in (("x", x0, x1), ("y", y0, y1)):
-            pos = t.math("ADD", board[axis], wander)
-            for end, sign in ((lo, 1.0), (hi, -1.0)):
-                if end is not None:
-                    end = t.curve(board["x"], end) if isinstance(end, list) else end
-                    m = t.math("MULTIPLY", m, t.ramp(t.math("MULTIPLY", t.math("SUBTRACT", pos, end), sign), -soft, soft))
+                                           t.math("SUBTRACT", speck, 0.5)), ragged)
+        for rc in rects if isinstance(rects, list) else [rects]:
+            w = rc[4] if len(rc) > 4 else 1.0
+            soft = 0.125 * ragged * w
+            mr = 1.0
+            for axis, lo, hi in (("x", rc[0], rc[2]), ("y", rc[1], rc[3])):
+                pos = t.math("ADD", board[axis], wander if w == 1.0 else t.math("MULTIPLY", wander, w))
+                for end, sign in ((lo, 1.0), (hi, -1.0)):
+                    if end is not None:
+                        end = t.curve(board["x"], end) if isinstance(end, list) else end
+                        mr = t.math("MULTIPLY", mr, t.ramp(t.math("MULTIPLY", t.math("SUBTRACT", pos, end), sign),
+                                                           -soft, soft))
+            m = mr if m is None else t.math("MAXIMUM", m, mr)
+    if m is not None:
+        pc = paint[0] if paint is not None else c709(0.012, 0.011, 0.008)
         col = t.mix_rgb(m, col, t.mix_rgb(1.0, t.rgb(pc), t.math("ADD", 0.8, t.math("MULTIPLY", big, 0.4)),
                                           blend="MULTIPLY"))
         rgh = t.mix_f(m, rgh, 0.8)
         metallic = t.mix_f(m, 0.35, 0.0)
         spec = t.mix_f(m, 0.3, 0.25)
-    nrm = t.bump(fine, strength=0.3, distance=0.0002, normal=t.bevel(0.0006))
+    nrm = t.bump(speck, strength=0.3, distance=0.0002, normal=t.bevel(0.0006))
     p = t.principled(**{"Base Color": col, "Roughness": rgh, "Metallic": metallic, "Specular IOR Level": spec,
                         "Normal": nrm})
     return t.surface(p.outputs[0])
@@ -1293,7 +1406,8 @@ def build_unit(sc, M, tex, cfg):
     # lip under DAYS and SECONDS.
     box(sc, "unit_trim_t", X0, X1, Y0, TOP_STRIP_Y1, Z_FRONT, Z_SKIN, M["trim_top"])
     for k, rx in enumerate(RAIL_X):
-        box(sc, f"unit_rail_{k}", rx - RAIL_W / 2, rx + RAIL_W / 2, TOP_STRIP_Y1, LIP_Y0, Z_FRONT, Z_SKIN, M["rail"])
+        box(sc, f"unit_rail_{k}", rx - RAIL_W / 2, rx + RAIL_W / 2, TOP_STRIP_Y1, LIP_Y0, Z_FRONT, Z_SKIN,
+            M[f"rail_{k}"])
     box(sc, "unit_trim_l", X0, X0 + TRIM_W, TOP_STRIP_Y1, Y1, Z_FRONT, Z_SKIN, M["trim_left"])
     box(sc, "unit_trim_r", X1 - TRIM_W, X1, TOP_STRIP_Y1, Y1, Z_FRONT, Z_SKIN, M["trim_right"])
     box(sc, "unit_lip", X0 + TRIM_W, X1 - TRIM_W, LIP_Y0, Y1, Z_FRONT - 0.04, Z_SKIN, M["lip"])
@@ -1570,7 +1684,7 @@ def _np_mesh(sc, name, verts, faces, mat):
 
 
 def _bolt_head(cx, cy, z0, seg=24):
-    """Bolt head of a clamp plate on the plane Z = z0: a low stud, flat on top, its edge rounded with the
+    """Bolt head of a clamp plate on the plane Z = z0: a stud, flat on top, its edge rounded with the
     radius WALL_BOLT_EDGE. Returns verts, faces."""
     e = WALL_BOLT_EDGE
     flat = WALL_BOLT_R - e
@@ -1623,12 +1737,12 @@ def build_wall(sc, M, cfg):
         h = WALL_RAIL_SEP[k] / 2 + RIM_W / 2 + 0.5
         plates += [(bx - WALL_PLATE_W[k] / 2, bx + WALL_PLATE_W[k] / 2, ry - h, ry + h) for bx in WALL_BRACKETS[k]]
     plates += [(sx - sl / 2, sx + sl / 2, sy - sw / 2, sy + sw / 2) for sx, sy, sl, sw in WALL_SEAM_PLATES]
-    # clamp plates lie on the rims; a round bolt head, painted over, in the middle of each
+    # clamp plates lie on the rims; a round bolt head in the middle of each, painted over with its plate
     bolts = []
     for i, (xa, xb, ya, yb) in enumerate(plates):
         obs.append(box(sc, f"wbracket_{i}", xa, xb, ya, yb, z_rim - 0.20, z_rim, M["bracket"]))
         bolts.append(_bolt_head((xa + xb) / 2, (ya + yb) / 2, z_rim - 0.20))
-    obs.append(merged(sc, "wbolts", bolts, M["bracket"]))
+    obs.append(merged(sc, "wbolts", bolts, M["wall_bolt"]))
     for bx in WALL_CAPS_X:
         obs.append(box(sc, f"wall_cap_{bx}", bx - 1.6, bx + 1.6, WALL_CAPS_Y - 0.15, WALL_CAPS_Y + 0.15,
                        z_rim - 0.12, z_rim, M["wall_rim"]))
@@ -1738,16 +1852,27 @@ KEY_RUN = ((-8.0, 0.16), (-1.0, 0.65), (8.0, 1.28), (10.4, 1.0), (13.15, 0.80), 
 # a soft patch).
 KEY_ENDS = ((-3.6, 0.53), (-2.0, 0.62), (2.5, 0.88), (10.0, 1.0), (59.5, 1.0), (62.5, 0.74), (69.0, 0.66))
 KEY_CORNER = (-4.6, -2.0, 2.2, 3.0, -0.18)
-# Run of the key along Y over the two tubes. In frame 1 the lit side of a tube brightens downwards between the
-# unit and the panels (peak sRGB 41 and 44 at Y 12.5, 45 and 52 at 14.5, 52 and 58 from 18.5 on); in frame 2 it
-# is level (42 to 45 and 50 to 53), and above the unit, in the light of the room alone, the tube reads like the
-# sheets, which fixes its paint. Solved on the peaks the key is 0.35 at Y 12.5, 0.7 at 14.5 and 1.2 to 1.4
-# from 18.5 on. The lit band of the matt tube of the model is wider than in the frame (8 against 6 pixels at
-# half height), so with 1.4 the tube as a whole is too bright (patches over its width 1.32 and 1.11); the lower
-# end is set where the patches agree. KEY_TUBE_GAIN, left and right tube: at the lower end the right tube
-# reads 1.31 times the left in frame 1 and 1.2 times under equal key (the wash is brighter there).
-KEY_TUBES = ((12.0, 0.35), (15.0, 0.62), (19.0, 1.07))
-KEY_TUBE_GAIN = (0.88, 1.10)
+# Run of the key along Y over the two tubes, one run for each tube (left, right). Frame 1, mean over the width
+# of the tube (display-linear x 1000) in bands of two units from Y 10.6 down: left tube 13.2, 20.2, 20.8, 20.5,
+# 20.8, 21.2, right tube 16.1, 21.8, 24.3, 24.5, 25.3, 28.8. A tube is at its full level two to three units
+# under the unit and level from there on; only the right tube gains another eighth over its last two units (its
+# lit streak too, 37.3 to 41.8; the gain sits at Y 20.9 to 22.4, where a rim of the wall passes behind the
+# tube in that frame). Frame 2 agrees on the run (left 20.8 to 19.3 from Y 12.6 to 20.6, right 23.4 to 21.1).
+# Above the unit, in the light of the room alone, the tube reads like the sheets, which fixes its paint.
+# The key that gives these means was solved twice by half units: first from a render with the lamps apart, as
+# (film - tube without key) / (tube under the whole key - tube without key), then corrected on a render with
+# that run. Left tube 0.30 at Y 11.4, 0.38 at 11.9, 0.49 at 12.4, 0.63 at 12.9, 0.84 at 13.4, 0.93 at 13.9
+# and 0.9 to 1.05 below; right tube 0.37 at Y 11.9 and 12.4, 0.47 at 12.9, 0.63 at 13.4, 0.81 at 13.9, 0.85 at
+# 14.4 to 14.9, 0.95 to 1.07 from 15.4 to 20.7. These heights are on the plane of the axes, where the opening
+# is tested: a ray of the lamp that meets the front of a tube crosses it a quarter unit lower, and down to
+# Y 11.4 on that plane the tube stands in the shadow of the unit. The rise of the right tube over its last two
+# units is set for the mean of the band from Y 20.6 to 22.6; half a unit above and below that gain the tube
+# then reads 6 to 8 % over frame 1. The first run of this key was solved on the peak of the lit streak and rose
+# until Y 19: the means then read 0.70 and 0.79 of frame 1 from Y 12.6 to 16.6 on the left tube and 0.88 and
+# 0.91 on the right. At the lower end the right tube reads 1.36 times the left in frame 1; under equal key it
+# reads 1.1 to 1.2 times (the wash is brighter there).
+KEY_TUBES = (((11.4, 0.30), (12.4, 0.48), (13.4, 0.84), (14.0, 0.96)),
+             ((12.4, 0.36), (14.0, 0.83), (15.4, 0.97), (20.4, 1.05), (21.4, 1.30)))
 # The members of the open frame under the sign, in the paint of the panel frames, are lighter than those in
 # frame 2, where the coat mirrors no lamp: 0.018 on average (display-linear: top member 0.014, left upright
 # 0.013, post 0.019, right upright 0.0205, lower member 0.023) against 0.013 on the members of the frames of
@@ -1794,8 +1919,8 @@ KEY_MASK = [(L.UNIT_X0, L.UNIT_Y0, L.UNIT_X1, L.UNIT_Y1, Z_FRONT,
             (SIGN_X0, SIGN_Y0, SIGN_X1, SIGN_Y1, SIGN_ZF, dict(profile_y=KEY_RUN))] + \
            [(*panel_inner_rect(_i), PANEL_ZF, dict(gain=KEY_PANELS)) for _i in range(len(L.LEVELS))] + \
            [(_x - POLE_R + KEY_EDGE_TUBE, L.UNIT_Y1, _x + POLE_R - KEY_EDGE_TUBE, L.PANEL_Y0, POLE_Z,
-             dict(profile_y=KEY_TUBES, gain=_g, edge=KEY_EDGE_TUBE))
-            for _x, _g in zip(POLES_X, KEY_TUBE_GAIN)]
+             dict(profile_y=_run, edge=KEY_EDGE_TUBE))
+            for _x, _run in zip(POLES_X, KEY_TUBES)]
 FRAME_KEY = [(*_r, PANEL_ZF, dict(gain=KEY_STAND)) for _r in stand_members()[0]] + \
             [(*panel_frame_rect(_i), PANEL_ZF, dict(gain=KEY_PANELS, hole=[panel_inner_rect(_i)]))
              for _i in range(len(L.LEVELS))]
@@ -2248,25 +2373,34 @@ def build_scene(**kw):
     trim = c709(0.0360, 0.0430, 0.0537)
     # Bare metal of the strips: `tone` along Y is what the strip reads in frame 1 over what the metal gives under
     # the light of the scene, height by height. The strips between the modules (one curve for the three, times
-    # RAIL_TONE): one tone within an eighth from the top down to Y 3.5, a little duller half way up the labels.
-    # Their paint ends at RAIL_PAINT, a height for each strip. Top strip: its tone changes along X and rises
-    # across it (TOP_STRIP_TONE, TOP_STRIP_RISE). Left end strip: dull above the paint (half its tone, nine
-    # tenths at the ragged point where the paint begins), pale below it and brightest at its lower tip, under a
-    # key that is at half its level at that end of the unit;
+    # the tone of each strip's upper and lower part, RAIL_TONE): one tone within an eighth from the top down to
+    # Y 3.5, a little duller half way up the labels. Their paint ends at RAIL_PAINT, a height for each strip,
+    # and stays on along one side of two of them (RAIL_SIDE_PAINT). Top strip: its tone changes along X and
+    # rises across it (TOP_STRIP_TONE, TOP_STRIP_RISE). These strips and the lip wear in soft blotches and are
+    # dirty only where the frames' are (`soft`; RAIL_DIRT, TOP_DIRT, LIP_DIRT); the two end strips keep the even
+    # mottle, which gives what frame 1 has on them (uneven by 3.6 to 6.3 %, 3.9 to 6.5 % and 3.4 to 4.9 % at the
+    # three scales of BARE_BLOT's comment; model 3.3 to 4.7 %, 3.8 to 6.3 % and 3.5 to 7.8 %). Left end strip:
+    # dull above the paint (half its tone, nine tenths at the ragged point where the paint begins), pale below
+    # it and brightest at its lower tip, under a key that is at half its level at that end of the unit;
     # its paint is darker and less blue than that of the other strips (frame 1: 0.0084 to 0.0098 at B/G 1.11 to
     # 1.21 where their paint would read 0.0102 to 0.0125 at B/G 1.3). Right end strip: two tones in both frames,
     # half of its full tone down to Y 2, full at Y 3.6 and two thirds of that at Y 9. The last knot of both end
     # strips makes up for the key, which falls off over the lip: frame 1 has the strips level down to the
     # corner. Both end strips are the same metal: at their lower ends frame 1 has them at R/G 0.99 to 1.07 and
     # 0.89 to 1.0, B/G 0.77 to 0.85 and 0.83 to 0.99.
-    M["trim_top"] = mat_bare("trim_top", c709(0.151, 0.162, 0.168), grime=0.15, seed=6, scale=120.0,
-                             tone=[("x", TOP_STRIP_TONE), ("y", TOP_STRIP_RISE)], mottle=1.5,
+    M["trim_top"] = mat_bare("trim_top", c709(0.151, 0.162, 0.168), seed=6, scale=120.0, along="x", soft=True,
+                             tone=[("x", TOP_STRIP_TONE), ("y", TOP_STRIP_RISE)],
+                             mottle=("x", dirty(TOP_DIRT, 0.9, 2.2)), grime=("x", dirty(TOP_DIRT, 0.05, 0.3)),
                              paint=(dark_top, (None, None, None, TOP_STRIP_PAINT)), ragged=0.5)
-    M["rail"] = mat_bare("rail", c709(0.151, 0.162, 0.168), grime=0.55, seed=5,
-                         tone=[("y", [(-7.0, 1.18), (-6.0, 1.05), (-5.0, 0.99), (-4.3, 0.93), (-3.5, 1.02),
-                                      (-2.6, 1.11), (-1.0, 1.15), (0.6, 1.03), (3.5, 1.03), (5.5, 0.88)]),
-                               ("x", list(zip(RAIL_X, RAIL_TONE)))],
-                         paint=(trim, (None, list(zip(RAIL_X, RAIL_PAINT)), None, None)), ragged=0.5)
+    for k, (end, (up, low), d) in enumerate(zip(RAIL_PAINT, RAIL_TONE, RAIL_DIRTY)):
+        M[f"rail_{k}"] = mat_bare(
+            f"rail_{k}", c709(0.151, 0.162, 0.168), seed=5, soft=True,
+            tone=[("y", [(-7.0, 1.18), (-6.0, 1.05), (-5.0, 0.99), (-4.3, 0.93), (-3.5, 1.02), (-2.6, 1.11),
+                         (-1.0, 1.15), (0.6, 1.03), (3.5, 1.03), (5.5, 0.88)]),
+                  ("y", [(RAIL_DIRT[0][0], up), (RAIL_DIRT[-1][0], low)])],
+            mottle=("y", dirty(RAIL_DIRT, 0.8, 0.8 + 1.4 * d)), grime=("y", dirty(RAIL_DIRT, 0.3, 0.3 + 0.3 * d)),
+            streaks=("y", dirty(RAIL_DIRT, 0.05, 0.5 * d)),
+            paint=(trim, [(None, end, None, None)] + RAIL_SIDE_PAINT), ragged=0.5)
     M["trim_left"] = mat_bare("trim_left", c709(0.190, 0.190, 0.182), seed=13,
                               tone=("y", [(-7.3, 0.58), (-6.2, 0.53), (-5.0, 0.52), (-4.4, 0.56), (-3.7, 0.91),
                                           (-1.0, 0.70), (7.5, 0.58), (8.8, 1.58), (9.4, 1.50), (10.2, 1.68)]),
@@ -2277,12 +2411,15 @@ def build_scene(**kw):
                                tone=("y", [(2.0, 0.97), (3.6, 1.82), (6.5, 1.45), (9.0, 1.22), (10.2, 1.62)]),
                                paint=(dark, (None, None, None, taper)), ragged=0.3)
     # Lip: under DAYS the metal is duller and dirtier than under SECONDS (frame 1: 0.63 of it, and uneven by
-    # 17 % from one quarter unit to the next against 12 %).
-    M["lip"] = mat_bare("lip", c709(0.135, 0.135, 0.138), rough=0.5, seed=7, scale=36.0,
-                        tone=("x", [(LIP_PAINT[0], 0.63), (LIP_PAINT[1], 1.0)]),
-                        mottle=("x", [(LIP_PAINT[0], 2.0), (LIP_PAINT[1], 1.0)]),
-                        grime=("x", [(LIP_PAINT[0], 1.6), (LIP_PAINT[1], 0.70)]), specks=0.7,
-                        paint=(trim, (LIP_PAINT[0], None, LIP_PAINT[1], None)))
+    # 17 % from one quarter unit to the next against 12 %). Grime and dark chips lie where the frames have them
+    # (LIP_DIRT), little of either on the clean stretches, and the paint of the face wavers over its upper edge
+    # (LIP_EDGE_PAINT). Its tone follows the level of the frame's band along X (LIP_TONE).
+    M["lip"] = mat_bare("lip", c709(0.135, 0.135, 0.138), rough=0.5, seed=7, scale=36.0, along="x", soft=True,
+                        fine=0.3, tone=("x", LIP_TONE),
+                        mottle=[("x", [(LIP_PAINT[0], 1.6), (LIP_PAINT[1], 1.0)]), ("x", dirty(LIP_DIRT, 0.45, 1.5))],
+                        grime=[("x", [(LIP_PAINT[0], 1.6), (LIP_PAINT[1], 0.70)]), ("x", dirty(LIP_DIRT, 0.4, 0.85))],
+                        specks=("x", dirty(LIP_DIRT, 0.05, 0.55)),
+                        paint=(trim, [(LIP_PAINT[0], None, LIP_PAINT[1], None)] + LIP_EDGE_PAINT))
     trans = np.linalg.solve(M709_2020, np.array(cfg["label_trans"][:3]))
     for nm, tint in zip(CELL_NAMES, LABEL_TINT):
         M[f"label_{nm}"] = mat_label(f"label_{nm}", tex[f"label_{nm}"], cfg["label_refl"], c709(*(trans * tint)),
@@ -2384,9 +2521,20 @@ def build_scene(**kw):
     # the noise where the middle channel left of the unit has the levels of frame 1 (its upper rim between
     # X -8 and 0: 0.052 to 0.060 there). The upright rims at the seams read 0.3 to 0.45 of the level rims beside
     # them in the pool and like them outside it: the same paint with little sheen. They show its colour, a
-    # neutral grey (sRGB 38, 45, 47 in frame 1 at the edge of the pool). The band between the rims is brown
-    # and reads 0.53, 0.47, 0.34 (red, green, blue) of the sheet beside it in frame 2; its finish is not
-    # resolved and is the sheets' own.
+    # neutral grey (sRGB 38, 45, 47 in frame 1 at the edge of the pool).
+    # The band between the rims. Frame 1 shows its lit strip just above the lower rim of the middle channel at
+    # sRGB 18, 27, 28 right of the unit (X 70 to 86) and 14, 22, 24 left of it (X -16 to -6): red 0.57 and 0.58
+    # of green and blue 1.05 and 1.17 of it, linear, where the sheets beside it have 0.59 and 0.69, 1.00 and
+    # 0.96. So the strip has the cast of the sheets or is bluer, at 0.77 and 0.54 of their level; the part of
+    # the band that the upper rim shades reads 2, 11, 15. Frame 2, in a light of its own from below, has the
+    # band a neutral to warm grey (22, 22, 19 under the upper rim, falling to 11, 11, 10), 0.53, 0.47, 0.34
+    # (red, green, blue) of the sheet beside it; all of its wall is more neutral than the model's (rims 39, 40,
+    # 41; model 35, 45, 51). The two frames disagree and frame 1 decides, its light being the rig's: the paint
+    # is a dark blue-grey that gives the lit strip 17, 25, 25 on both sides and the shaded part 5, 12, 18. (The
+    # brown of frame 2, 0.031, 0.027, 0.015, gave an olive 17, 20, 16 in frame 1.) The upright seam at X 9.6
+    # has the same face, lit below the unit: 15, 20, 19 in frame 1 (model 16, 23, 23; with the brown 17, 19,
+    # 15) and a neutral 10 in frame 2 (model 9, 16, 18; with the brown 10, 12, 9). The finish is not resolved
+    # and is the sheets' own.
     # The tubes: a dark matt paint. Between the unit and the number panels the key lights them (KEY_MASK), and
     # there frame 1 shows the lit side of a tube at sRGB 41 to 59, 5 to 9 pixels wide at half height on a tube
     # 11.8 pixels wide; above the unit, in the light of the room alone, it is as dark as the sheets, which a
@@ -2399,11 +2547,13 @@ def build_scene(**kw):
     M["wall_rim"] = mat_rim("wall_rim", rim, rough=(0.56, 0.47), spec=(0.8, 2.1), where=(37.2, 20.4, 27.6432))
     M["wall_rim_up"] = mat_rim("wall_rim_up", rim, rough=(0.56, 0.47), spec=(0.25, 0.56), where=(52.7384, 28.9, 39.1),
                                upright=True)
-    M["wall_band"] = mat_paint("wall_band", c709(0.031, 0.027, 0.015), rough=0.60, spec=0.35, var=0.15, grain=0.1,
+    M["wall_band"] = mat_paint("wall_band", c709(0.028, 0.043, 0.047), rough=0.60, spec=0.35, var=0.15, grain=0.1,
                               seed=13, dust=0.0)
     M["wall_back"] = mat_plain("wall_back", c709(0.035, 0.035, 0.036), rough=0.9)
     M["bracket"] = mat_paint("bracket", c709(0.039, 0.039, 0.038), rough=0.42, spec=0.88, var=0.15, grain=0.1,
                              wear=0.10, wear_scale=40.0, seed=14, dust=0.4)
+    M["wall_bolt"] = mat_paint("wall_bolt", c709(0.039, 0.039, 0.038), rough=0.42, spec=0.88 * WALL_BOLT_SHEEN,
+                               var=0.15, grain=0.1, wear=0.10, wear_scale=40.0, seed=14, dust=0.4)
     M["pilaster"] = mat_paint("pilaster", c709(0.074, 0.076, 0.076), rough=0.6, spec=0.3, var=0.15, seed=16)
 
     sc.flag_mat = mat_plain("flag", (0.0, 0.0, 0.0, 1.0), rough=1.0, spec=0.0)
