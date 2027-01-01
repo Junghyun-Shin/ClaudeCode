@@ -83,6 +83,6 @@ cross-check is skipped.
 
 ## Fonts
 
-Label lettering: Saira Condensed Medium; small print: Barlow Condensed Bold (both SIL Open Font License 1.1,
-copies and licences in `pipeline/assets/fonts/`). Sign lettering: GNU FreeSans Bold from the system
+Label lettering: Saira Condensed Medium and SemiBold; small print: Barlow Condensed Bold (all SIL Open Font
+License 1.1, copies and licences in `pipeline/assets/fonts/`). Sign lettering: GNU FreeSans Bold from the system
 (`fonts-freefont-ttf`). They stand in for the lettering of the original, which is not identified.

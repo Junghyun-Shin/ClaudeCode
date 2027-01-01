@@ -65,9 +65,11 @@ LABEL_CORNER = 0.03
 # larger than frame 1 does, reads their strokes 0.004 and 0.009 wider). With these growths the median stroke of
 # a word, read like that in renders of both frames, is the film's (0.45, 0.475, 0.55 and 0.575, 0.525), except
 # SECONDS in frame 1, where the film reads 0.50 and a render 0.525. MINUTES has the least: the film reads its
-# median one step of that reading (0.025) wider in frame 2 than in frame 1, a render reads the two frames nearly
-# alike, and only with this growth does it fall on the film's side in both (51 % of its runs are 0.55 or shorter
-# in frame 1, where the film has 53 %, and 50 % in frame 2, where the film has 40 %). SECONDS has the most: its
+# median one step of that reading (0.025) wider in frame 2 than in frame 1 (53 % of its runs are 0.55 or shorter
+# in frame 1 and 40 % in frame 2), a render reads the two frames nearly alike, and with this growth it stands on
+# the step between them: 51 % in frame 1 and 50 % in frame 2 with 64 samples, 57 % in frame 1 with 48 and 55 % in
+# frame 2 with 96, so the median of frame 2 is 0.575 or 0.55 with the noise of the render. With a growth of
+# 0.004 a render read 49 % and 47 %, and the median of frame 1 was 0.575. SECONDS has the most: its
 # C and S are the font's, which have less ink through the middle of the letters than the film's (no ends turned
 # in, a slanted spine), and with less growth the share of letter along its rows falls short of the film's in
 # frame 2.
@@ -155,7 +157,8 @@ def _measure(a, ss, ch=None):
     else:
         stroke = np.median(np.concatenate(rows))
     if ch == "Y":
-        return float(stroke), float(np.median(np.concatenate([_runs(m[y]) for y in range(pad + int(0.78 * h), pad + int(0.95 * h))])))
+        foot = range(pad + int(0.78 * h), pad + int(0.95 * h))
+        return float(stroke), float(np.median(np.concatenate([_runs(m[y]) for y in foot])))
     r = np.concatenate([_runs(m[:, x]) for x in range(m.shape[1])])
     r = r[r < 0.2 * h]
     return float(stroke), (float(np.median(r)) if len(r) else None)
