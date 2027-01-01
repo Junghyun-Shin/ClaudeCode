@@ -929,23 +929,24 @@ def mat_numeral(name, refl, trans, rough=0.02):
 
 
 def mat_sign_face(name, mask_path, mottle_path, stain_path):
-    """Face of the sign: a matt red coat with the letters left open, on a pale translucent sheet. The surface of
-    the red has paled unevenly towards orange (the mottle map) and is stained lighter and darker (the stain map);
-    both run on across the letters, weaker (reference frame 1). A thin layer of dust lies on the face (SIGN_DUST)
-    and pales it from every side, a little more at a slant: the two reference frames, which look at it from
-    below and from the right, both show the red washed out with neutral grey. Lit from behind the coat is evenly
-    red: what has paled is its surface."""
+    """Face of the sign: a matt red coat with the letters left open, on a pale translucent sheet. The red has
+    paled unevenly, more in the middle of the sign than at its ends (the mottle map): where it has it is more
+    orange and lighter. It is stained lighter and darker (the stain map), the letters a quarter as much. A thin
+    layer of dust lies on the face (SIGN_DUST) and pales it from every side, a little more at a slant: the two
+    reference frames, which look at it from below and from the right, both show the red washed out with neutral
+    grey. Lit from behind the coat is evenly red: what has paled is its surface."""
     t = NT(name)
     m = t.image(mask_path).outputs["Color"]
     pale = t.image(mottle_path).outputs["Color"]
     stain = t.math("MULTIPLY", t.image(stain_path).outputs["Color"], 2.0)
     fine = t.noise(350.0, detail=3.0)
-    sheet = t.rgb(c709(0.76, 0.64, 0.50))
-    # the red and the orange it pales towards: reference frame 1 has G/R 0.11 where the field has paled least
-    # and 0.35 where it has paled most (the map stays below 0.45)
-    red_r = t.mix_rgb(pale, t.rgb(c709(0.61, 0.029, 0.020)), t.rgb(c709(0.76, 0.62, 0.36)))
-    wht_r = t.mix_rgb(t.math("MULTIPLY", pale, 0.5), sheet, t.rgb(c709(0.60, 0.50, 0.40)))
-    refl = t.mix_rgb(1.0, t.mix_rgb(m, red_r, wht_r), t.mix_f(t.math("MULTIPLY", m, 0.75), stain, 1.0),
+    # the sheet where the letters leave it open: reference frame 1 has the letters at sRGB (160, 149, 133)
+    sheet = t.rgb(c709(0.885, 0.71, 0.595))
+    # the red and the orange it pales towards. Reference frame 1, the field between the letters D and N sorted
+    # by its green share: sRGB (143, 48, 38) at G/R 0.10, (150, 70, 54) at 0.20, (156, 86, 66) at 0.29 and
+    # (155, 97, 72) at 0.37; the map, which stays below 0.85, reaches the last at about 0.8
+    red_r = t.mix_rgb(pale, t.rgb(c709(0.745, 0.008, 0.003)), t.rgb(c709(0.86, 0.34, 0.19)))
+    refl = t.mix_rgb(1.0, t.mix_rgb(m, red_r, sheet), t.mix_f(t.math("MULTIPLY", m, 0.75), stain, 1.0),
                      blend="MULTIPLY")
     trans = t.mix_rgb(m, t.rgb(c709(0.60, 0.030, 0.022)), t.rgb(c709(0.80, 0.74, 0.64)))
     nrm = t.bump(fine, strength=0.15, distance=0.0002)
@@ -1187,7 +1188,10 @@ def build_sign(sc, M, cfg):
                      PANEL_ZF, PANEL_ZF + 0.4, M["olive"])
 
 
-BULB_DX, BULB_DY = (-3.7, 0.0, 3.7), (-3.9, 0.0, 3.9)     # nine lamps behind each numeral, 2 P behind the face
+# Twelve lamps behind each numeral, 2 P behind the face (inferred: the frames show no lamp). Their four rows
+# reach from behind the upper bar of the numeral to behind its lower bar: reference frame 1 has the lit 3 even
+# from top to bottom, its upper bar 8 % under the rest (here 5 %) and its lower bar 2 %.
+BULB_DX, BULB_DY = (-3.7, 0.0, 3.7), (-4.8, -1.47, 1.87, 5.2)
 
 
 def panel_frame_rect(i):
@@ -1219,7 +1223,7 @@ def build_panels(sc, M, cfg):
                  zp + 0.04, PANEL_ZB - t - 0.01, M["lightbox"])
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
         eid = f"level.{n}"
-        # Four lamps behind the face. They are emitting meshes, not point lights: with light linking in the
+        # The lamps behind the face. They are emitting meshes, not point lights: with light linking in the
         # scene (the shuttered key) Cycles weights point lights wrongly (measured: 1.7 times too bright on
         # the linked objects), while meshes are not affected. bake.py checks this for every emitter.
         parts = [dome_verts(cx + dx, cy + dy, 2.25 + 0.35, 0.35, 0.35, seg=12, rings=5)
@@ -1771,7 +1775,7 @@ DEFAULT_CFG = dict(
     rig={},                            # rig light -> overrides of its RIG entry
 )
 DEFAULT_VALUES = {
-    "room.key": 155.4, "room.fill": 144.1, "led": 4.0, "level": 9.95, "sign": 6.0, "label": 2.07,
+    "room.key": 155.4, "room.fill": 144.1, "led": 4.0, "level": 8.3, "sign": 6.0, "label": 2.07,
     "lamp.days.red": 1.5, "lamp.days.green": 1.5, "lamp.days.blue": 1.5, "lamp.seconds.red": 1.5,
 }
 
@@ -1893,11 +1897,22 @@ def build_scene(**kw):
         for g in L.LED_GROUPS:
             eid = f"led.{k}.{g}"
             M[f"emit_{eid}"] = mat_led(f"led_{k}_{g}", vals[eid], cfg["led_color"], base=c709(*cfg["led_body"]))
-    M["olive"] = mat_paint("olive", c709(0.045, 0.072, 0.045), rough=0.5, var=0.2, seed=9, dust=0.5)
+    # Paint of the panel frames and of the open frame under the sign: a dark olive with a satin sheen. Frame 1
+    # looks within ten degrees of the mirror direction of the key lamp: two thirds of what it shows of a member
+    # is the warm sheen of the lamp (linear R/G 1.09 on its own) and one third the paint. There the uprights read
+    # R/G 0.89 to 0.91, the top members 0.93 to 0.95 and the members of the open frame 0.96 to 1.07, with B/G
+    # 0.61 to 0.77. The paint is as yellow as the uprights allow (R/G 0.75, B/G 0.58: uprights 0.93 to 0.95, top
+    # members 0.93, open frame 0.96 to 0.97, B/G 0.66 to 0.68); frame 2, where the members lie at the black
+    # floor of the film, does not show the hue.
+    M["olive"] = mat_paint("olive", c709(0.0526, 0.0702, 0.0407), rough=0.5, var=0.2, seed=9, dust=0.5)
     # Sides of the sign box and of the panel boxes. Reference frame 1 sees their undersides in the light of the
     # room only, as a dark blue, sRGB about (12, 20, 28): in that cool light a neutral dark paint. Satin.
     M["box_dark"] = mat_paint("box_dark", c709(0.052, 0.060, 0.060), rough=0.35, var=0.15, seed=10)
-    M["olive_sign"] = mat_paint("olive_sign", c709(0.030, 0.027, 0.023), rough=0.5, var=0.2, seed=15, dust=0.3)
+    # Frame of the sign: a dark paint with the same satin sheen, of which four fifths of what reference frame 1
+    # shows of a member is the sheen of the lamp. Its four members read 0.044 (top), 0.025 (left), 0.045 (right)
+    # and 0.116 (bottom) there, which no one paint gives; all four have less blue than the lamp's sheen
+    # (B/G 0.62 to 0.68 against 0.76), so the paint is a dark brown (B/G 0.52)
+    M["olive_sign"] = mat_paint("olive_sign", c709(0.030, 0.027, 0.014), rough=0.5, var=0.2, seed=15, dust=0.3)
     M["lightbox"] = mat_plain("lightbox", c709(0.82, 0.82, 0.80), rough=0.7)
     M["sign_face"] = mat_sign_face("sign_face", tex["sign_mask"], tex["sign_mottle"], tex["sign_stain"])
     t = NT("emit_sign")
