@@ -1473,10 +1473,10 @@ RIG = {
 # opening lights everything along it, so an opening for a part follows the silhouette of that part. Openings
 # combine by maximum. Options: "edge" half width of the soft border (default: the `edge` given to light_mask),
 # "skew" dY/dX of the rectangle's horizontal edges (the options below then see Y - skew X), "spot" (x, y, sx,
-# sy, a): a Gaussian patch that is 1 + a times as bright at its centre, "gain": a factor on the whole opening,
-# "profile_x" and "profile_y" ((coordinate, factor), ...): a factor that runs linearly between the given points
-# and stays constant outside them, "cut": the rectangle is no opening but a shade, it takes the light (with
-# "gain" g: the share g of it) away from every opening it overlaps.
+# sy, a) or a list of them: Gaussian patches, each adding a times the level at its centre, "gain": a factor on
+# the whole opening, "profile_x" and "profile_y" ((coordinate, factor), ...): a factor that runs linearly
+# between the given points and stays constant outside them, "cut": the rectangle is no opening but a shade, it
+# takes the light away from every opening it overlaps.
 # The build option `key_mask` or `wash_mask` (same form, lists allowed) replaces a mask for one render.
 #
 # Run of the key along Y over the unit and the sign (reference frame 1), as a factor on the level of the lamp.
@@ -1541,12 +1541,16 @@ KEY_MASK = [(L.UNIT_X0, L.UNIT_Y0, L.UNIT_X1, L.UNIT_Y1, Z_FRONT, dict(profile_y
 # where the pool is full). Needed wash on cells of the wall in frame 1, as a share of the level in the pool:
 # left of the board 0.06 at Y 7, 0.18 at 9, 0.26 at 11, 0.45 at 13 and full from 15 on, right of it 0.1 at 9,
 # 0.4 at 11, 0.8 at 13; hence a border with a long foot. The pool is 1.15 to 1.2 times as bright right of the
-# board as left of it, and 1.7 to 1.9 times as bright in a patch right of the sign (X 54 to 72, Y 12 to 17;
-# 1.2 at X 75 down to Y 28). Through the two bays of the frame under the sign the wash would light the wall
-# behind them, which the front view sees as a lit band; in frame 1 the bays are dark, so they are shaded.
+# board as left of it. Around the sign it is brighter still: on the sheet under the unit frame 1 reads 0.017
+# to 0.018 (display-linear) within some 8 units of the sign on both sides, 0.015 to 0.013 from the right tube
+# to the right end of the unit, and 0.010 in the pool left of the left tube and right of X 75 (still 1.2 times
+# the pool at X 75 down to Y 28): a narrow patch on either side of the sign and a wide one right of it.
+# Through the two bays of the frame under the sign the wash would light the wall behind them, which the front
+# view sees as a lit band; reference frame 2 shows the wall behind the bays dark and even, so they are shaded.
 WASH_MASK = [(-600.0, -600.0, 700.0, 600.0, WALL_Z,
               dict(lean=True, skew=-0.0218, profile_y=((6.0, 0.0), (11.5, 0.25), (14.5, 1.0)),
-                   profile_x=((-12.0, 1.0), (72.0, 1.17)), spot=(62.0, 16.3, 9.0, 9.0, 0.95)))] + \
+                   profile_x=((-12.0, 1.0), (72.0, 1.17)),
+                   spot=((64.0, 16.3, 8.0, 9.0, 0.75), (52.0, 16.3, 3.0, 9.0, 0.75), (14.0, 16.3, 3.0, 9.0, 0.75))))] + \
             [(*_r, PANEL_ZF, dict(cut=True)) for _r in stand_members()[1]]
 
 # The dome `fill_room`: radiance per unit of room.fill below the eye line, the share left above it, and the
@@ -1643,13 +1647,15 @@ def light_mask(li, rects, edge=0.03):
             ab = t.math("MULTIPLY", a, b)
             m = ab if m is None else t.math("MULTIPLY", m, ab)
         if "spot" in o:
-            # a brighter patch: gain 1 + a exp(-(dx^2 / 2 sx^2 + dy^2 / 2 sy^2))
-            cx_, cy_, sx_, sy_, amp = o["spot"]
-            dx = t.math("MULTIPLY", t.math("SUBTRACT", bx, cx_), 1.0 / sx_)
-            dy = t.math("MULTIPLY", t.math("SUBTRACT", by, cy_), 1.0 / sy_)
-            r2 = t.math("ADD", t.math("MULTIPLY", dx, dx), t.math("MULTIPLY", dy, dy))
-            g = t.math("EXPONENT", t.math("MULTIPLY", r2, -0.5))
-            m = t.math("MULTIPLY", m, t.math("ADD", 1.0, t.math("MULTIPLY", g, amp)))
+            # brighter patches: gain 1 + sum of a exp(-(dx^2 / 2 sx^2 + dy^2 / 2 sy^2))
+            spots = o["spot"] if isinstance(o["spot"][0], (tuple, list)) else [o["spot"]]
+            f = 1.0
+            for cx_, cy_, sx_, sy_, amp in spots:
+                dx = t.math("MULTIPLY", t.math("SUBTRACT", bx, cx_), 1.0 / sx_)
+                dy = t.math("MULTIPLY", t.math("SUBTRACT", by, cy_), 1.0 / sy_)
+                r2 = t.math("ADD", t.math("MULTIPLY", dx, dx), t.math("MULTIPLY", dy, dy))
+                f = t.math("ADD", f, t.math("MULTIPLY", t.math("EXPONENT", t.math("MULTIPLY", r2, -0.5)), amp))
+            m = t.math("MULTIPLY", m, f)
         for v, key in ((bx, "profile_x"), (by, "profile_y")):
             if key in o:
                 pts = [(float(a), float(b)) for a, b in o[key]]
