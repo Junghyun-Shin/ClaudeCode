@@ -194,7 +194,13 @@ MOD_X0, MOD_X1, MOD_Y0, MOD_Y1 = -0.67, 3.67, -0.5, 6.5       # face of a digit 
 # values, (10.9, 5.4, 4.9), (6.0, 9.0, 5.9), (7.0, 6.8, 15.4) and (11.4, 6.2, 6.4); the colours in build_scene
 # are fitted to that mean within 2.4 percent in every channel. The wall is LAMP_WELL[2] times as light:
 # the camera of frame 1 sees it in the shade at the top of the opening, where the film reads 5.6 to 6.4 and
-# the model 4.6 to 4.9 (1.9 with a black wall).
+# the model 4.6 to 5.0 (1.9 with a black wall).
+# The model's numbers in this comment and in the one at the lamps in build_scene are those of the fit: renders
+# at 192 samples of a piece of the frame, under a glare as wide as that piece makes it. Under the glare of the
+# whole frame, at 768 samples, the glass below the glint is 2 to 10 percent lighter than the film's, the top
+# of the opening reads 5.1 to 5.9, the peaks 38, 64, 90 and 61 and the middle of the glass 12.1, 17.7, 18.7
+# and 11.6 (0.64, 0.81, 0.81 and 0.51 of the face; in frame 2 0.48, 0.54, 0.53 and 0.47): docs/SPEC.md, row
+# "Indicator lamps", gives the model by those renders.
 # Dome: in frame 1 the glint stands 0.13 to 0.21 above the line of the two screws, which are on the face, and a
 # point h above the face is drawn 0.82 h higher in that frame: the glass mirrors 0.2 to 0.3 above the face. So
 # the glass is a clear dome that rises 0.28 from the ring over a foot of radius 0.62 (part of a sphere of
@@ -2468,14 +2474,15 @@ def build_scene(**kw):
     # black ring of an indicator lamp: matte, without gloss (a gloss would mirror the fill as a grey veil)
     M["lamp_bezel"] = mat_plain("lamp_bezel", c709(0.023, 0.023, 0.024), rough=0.9, spec=0.0)
     # Indicator lamps: colour of the body under the glass, reflectance of the streak on the dome, strength of the
-    # sheen relative to the streak, colour when lit. Fitted to frame 1 (linear, x 1000; red, green, blue,
-    # SECONDS; each lamp about the middle between its own screws). Glass below the glint: film (11.0, 5.6, 4.8),
-    # (6.0, 9.1, 5.6), (7.0, 6.5, 16.0), (11.0, 6.0, 6.0), model (11.0, 5.6, 4.8), (6.0, 9.1, 5.6), (7.0, 6.5,
-    # 15.2), (11.6, 6.0, 6.0) (8-bit values: a step is 0.4 to 0.8 here). Peak of the glint: film 38, 63, 97, 67,
-    # model 37, 66, 89, 67 (192 samples; 39, 63, 108 and 63 at 128 with a tenth more on the blue lamp, so a
-    # peak is good to a tenth). Middle of the glass (radius 0.25): film median 18.6, 19.0, 19.5, 14.6 and 95th
-    # percentile 35, 47, 76, 51, model 13.7, 16.0, 19.4, 11.1 and 35, 57, 79, 58: the film's patch is broader
-    # and flatter than two lobes of gloss.
+    # sheen relative to the streak, colour when lit. Fitted to frame 1 (linear, x 1000; red, green, blue, SECONDS;
+    # each lamp about the middle between its own screws; the model's numbers are those of the fit, under the glare
+    # of a piece of the frame, see the comment at LAMP_RING). Glass below the glint: film (11.0, 5.6, 4.8), (6.0,
+    # 9.1, 5.6), (7.0, 6.5, 16.0), (11.0, 6.0, 6.0), model (11.0, 5.6, 4.8), (6.0, 9.1, 5.6), (7.0, 6.5, 15.2),
+    # (11.6, 6.0, 6.0) (8-bit values: a step is 0.4 to 0.8 here). Peak of the glint: film 38, 63, 97, 67, model 37,
+    # 66, 89, 67 (192 samples; 39, 63, 108 and 63 at 128 with a tenth more on the blue lamp, so a peak is good to a
+    # tenth). Middle of the glass (radius 0.25): film median 18.6, 19.0, 19.5, 14.6 and 95th percentile 35, 47, 76,
+    # 51, model 13.7, 16.0, 19.4, 11.1 and 35, 57, 79, 58: the film's patch is broader and flatter than two lobes
+    # of gloss.
     # Black ring, 0.5 to 0.7 from the axis (mean): film 5.2, 5.8, 6.2, 6.3, model 5.2, 6.2, 6.3, 6.3; darkest
     # twentieth of the lamp within 0.85 (largest channel, sRGB): film 15, 14, 17, 17, model 15, 16, 19, 16.
     # The streak is grey on the red lamp and tinted like the film's glint on the others (its pixels above half
