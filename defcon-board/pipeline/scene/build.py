@@ -195,16 +195,18 @@ SLOT_SIZE = (0.56, 0.26, 0.21, 0.12)
 WALL_PRESS = 0.025                        # depth to which a sheet is pressed in around every cluster
 # Grime along the columns of clusters. Between the rows of clusters a sheet is darker along the columns than
 # between them, the same way round in both reference frames, which are lit from different sides (a relief would
-# swap its light and its shadow side), in stripes that run from the top of a sheet to its bottom. At the column
-# pitch that is 5 to 9 percent of the brightness on the left sheet of the third row and the middle sheet of the
-# top row (frame 1) and on the right sheet of the second row (frame 2), and 1 percent on the middle sheet of the
-# bottom row (frame 1). How much darker a column is than what lies between two columns, per sheet; where the
-# frames do not resolve a sheet, like the three that have it.
+# swap its light and its shadow side), in stripes that run from the top of a sheet to its bottom. The frames
+# have the columns at a pitch of 2.55 to 2.61 left of the unit (frame 1) and 2.21 to 2.29 on the right wall
+# (frame 2); folded at that pitch the brightness between the rows of clusters swings by 9 to 13 percent of
+# its mean over three units (first harmonic) on the left sheet of the third row and on the right sheet of the
+# second row, the light stripe between two columns narrower than the dark one, and by 1 percent on the middle
+# sheet of the bottom row. How much darker a column is than what lies between two columns, per sheet; where
+# the frames do not resolve a sheet, like the three that have it.
 WALL_GRIME = [
-    [0.14, 0.14, 0.14],
-    [0.14, 0.14, 0.14],
-    [0.14, 0.14, 0.14],
-    [0.14, 0.02, 0.14],
+    [0.17, 0.17, 0.17],
+    [0.17, 0.17, 0.17],
+    [0.17, 0.17, 0.17],
+    [0.17, 0.02, 0.17],
 ]
 
 CAM_FRONT = dict(x=L.PLATE_CX, y=L.PLATE_CY, dist=200.0)
@@ -974,10 +976,10 @@ def mat_wall(name, color, tone=1.0, seed=0.0, grid=(0.0, 0.0), grime=0.0):
     to some fifteen units, without a direction, with dark stains about two units across and a few light scuffs;
     where it is darker it is also duller. Along every column of slot clusters (`grid`: board X, Y of one
     cluster) it is grimy over the width of a cluster, from the top of the sheet to its bottom: darker by `grime`
-    than between two columns, one column more than the next, which shows as upright bands at their pitch. The sheet is
-    pressed in around every cluster, which shows under raking light as dimples; it is slightly wavy and has
-    fine level creases beside the clusters. `tone` scales the paint: a number, or (y0, g0, y1, g1) for a tone
-    that changes between two heights (board Y)."""
+    than between two columns, one column more than the next, which shows as upright bands at their pitch. The
+    sheet is pressed in around every cluster, which shows under raking light as dimples; it is slightly wavy
+    and has fine level creases beside the clusters. `tone` scales the paint: a number, or (y0, g0, y1, g1) for
+    a tone that changes between two heights (board Y)."""
     t = NT(name)
     off = (seed * 1.9, seed * 0.7, seed * 1.3)
     base = t.rgb(color)
@@ -1004,10 +1006,10 @@ def mat_wall(name, color, tone=1.0, seed=0.0, grid=(0.0, 0.0), grime=0.0):
         "ADD", t.math("MULTIPLY", t.math("SUBTRACT", xb, grid[0]), 1.0 / SLOT_PITCH[0]), 0.5)), 0.5), SLOT_PITCH[0])
     dv = t.math("MULTIPLY", t.math("SUBTRACT", t.math("FRACT", t.math(
         "ADD", t.math("MULTIPLY", t.math("SUBTRACT", yb, grid[1]), 1.0 / SLOT_PITCH[1]), 0.5)), 0.5), SLOT_PITCH[1])
-    # grime: 1 along a column (0.9 wide, fading out over 0.6 on both sides), less its mean over the pitch, so
+    # grime: 1 along a column (1.1 wide, fading out over 0.4 on both sides), less its mean over the pitch, so
     # that the sheet as a whole keeps its tone. A column has it from the top of the sheet to its bottom; one
     # column has more of it than the next (0.8 to 1.2 times), which changes slowly along the column
-    streak = t.math("SUBTRACT", 1.0 - 1.5 / SLOT_PITCH[0], t.ramp(t.math("ABSOLUTE", du), 0.45, 1.05))
+    streak = t.math("SUBTRACT", 1.0 - 1.5 / SLOT_PITCH[0], t.ramp(t.math("ABSOLUTE", du), 0.55, 0.95))
     uneven = t.noise(16.0, detail=0.0, offset=(off[1] + 7.3, off[2] + 0.37, off[0] + 2.9), stretch=(1.0, 0.0, 0.04))
     dirt = t.math("MULTIPLY", t.math("MULTIPLY", streak, grime), t.math("ADD", 0.6, t.math("MULTIPLY", uneven, 0.8)))
     k = t.math("MULTIPLY", k, t.math("SUBTRACT", 1.0, dirt))
@@ -1982,8 +1984,8 @@ def build_scene(**kw):
     # paint with a sheen is not. In that light the tubes have the cast of the sheets: over their lit length
     # frame 1 has them at sRGB 34, 41, 40 (left) and 36, 46, 44 (right), red 0.72 and 0.67 of green and blue
     # 0.93 and 0.95 of it, linear.
-    M["pole"] = mat_paint("pole", c709(0.039, 0.0536, 0.053), rough=0.75, spec=0.5, var=0.15, grain=0.1, seed=11,
-                          bevel=0.0)
+    M["pole"] = mat_paint("pole", c709(0.0376, 0.0536, 0.0544), rough=0.75, spec=0.5, var=0.15, grain=0.1,
+                          seed=11, bevel=0.0)
     rim = c709(0.129, 0.1206, 0.129)
     M["wall_rim"] = mat_rim("wall_rim", rim, rough=(0.56, 0.47), spec=(0.8, 2.1), where=(37.2, 20.4, 27.6432))
     M["wall_rim_up"] = mat_rim("wall_rim_up", rim, rough=(0.56, 0.47), spec=(0.25, 0.56), where=(52.7384, 28.9, 39.1),
