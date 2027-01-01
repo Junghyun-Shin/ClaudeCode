@@ -2170,7 +2170,9 @@ def build_scene(**kw):
     # (red, green, blue) of the sheet beside it; all of its wall is more neutral than the model's (rims 39, 40,
     # 41; model 35, 45, 51). The two frames disagree and frame 1 decides, its light being the rig's: the paint
     # is a dark blue-grey that gives the lit strip 17, 25, 25 on both sides and the shaded part 5, 12, 18. (The
-    # brown of frame 2, 0.031, 0.027, 0.015, gave an olive 17, 20, 16 in frame 1.) The finish is not resolved
+    # brown of frame 2, 0.031, 0.027, 0.015, gave an olive 17, 20, 16 in frame 1.) The upright seam at X 9.6
+    # has the same face, lit below the unit: 15, 20, 19 in frame 1 (model 16, 23, 23; with the brown 17, 19,
+    # 15) and a neutral 10 in frame 2 (model 9, 16, 18; with the brown 10, 12, 9). The finish is not resolved
     # and is the sheets' own.
     # The tubes: a dark matt paint. Between the unit and the number panels the key lights them (KEY_MASK), and
     # there frame 1 shows the lit side of a tube at sRGB 41 to 59, 5 to 9 pixels wide at half height on a tube
