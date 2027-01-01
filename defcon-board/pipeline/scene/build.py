@@ -1643,10 +1643,12 @@ KEY_TUBES = ((12.0, 0.35), (15.0, 0.62), (19.0, 1.07))
 KEY_TUBE_GAIN = (0.88, 1.10)
 # The members of the open frame under the sign, in the paint of the panel frames, are lighter than those in
 # frame 2, where the coat mirrors no lamp: 0.018 on average (display-linear: top member 0.014, left upright
-# 0.013, post 0.019, right upright 0.021, lower member 0.023) against 0.013 on the frames of panels 4 to 2 under
-# them, and 1.87 times the black faces under them where the panel members read 1.34 to 1.47. Both lie at the
-# black floor of the film, which stretches ratios; the key on the open frame is set for members 1.2 times
-# those of the panel frames (1.80 times the faces), the lower end of what the film gives.
+# 0.013, post 0.019, right upright 0.0205, lower member 0.023) against 0.013 on the members of the frames of
+# panels 4 to 2 under them (0.0155 on their top members), and 1.87 times the black faces under them where the
+# panel members read 1.34 to 1.47 times theirs. Both lie at the black floor of the film, which stretches
+# ratios; the key on the open frame is set for members 1.2 times those of the panel frames (1.80 times the
+# faces), the lower end of what the film gives. The 1.42 before was read in frame 1, where the brightness of
+# these members is the image of the long lamp.
 KEY_STAND = 1.5
 # The faces of the number panels: solved like the face of the unit, the unlit numerals need the key at 1.25
 # (5), 0.97 (4) and 1.22 (1) and the black faces at 0.96, 1.15 and 1.16. No run along the row. Panel 2 needs
@@ -2211,12 +2213,12 @@ def build_scene(**kw):
             M[f"emit_{eid}"] = mat_led(f"led_{k}_{g}", vals[eid], cfg["led_color"], base=c709(*cfg["led_body"]))
     # Paint of the panel frames, of the joints between them and of the open frame under the sign: a dark, nearly
     # neutral paint under a glossy coat. Frame 2 shows the paint alone, no lamp is mirrored towards its camera.
-    # There a member reads 1.47 (top members, 30 stations) and 1.34 (uprights, 46 stations) times the black face
+    # There a member reads 1.47 (top members, 30 stations) and 1.34 (uprights, 45 stations) times the black face
     # beside it at the same height, single stations 0.8 to 2.1: the members lie at 0.007 to 0.020
     # (display-linear), at the black floor of the film, and the faces are darker there than the model's. The
-    # members of the open frame read 1.87 times the faces under them. Here 1.50, 1.52 and 1.75. The hue of the
+    # members of the open frame read 1.87 times the faces under them. Here 1.50, 1.51 and 1.80. The hue of the
     # film's members there is neutral (R/G 0.93 to 0.96, B/G 1.0 at the floor; open frame 1.00 and 0.92), here
-    # R/G 0.95, B/G 0.92 and 1.00, 0.89. In frame 1 a member shows this paint and on it the mirror image of the
+    # R/G 0.95, B/G 0.93 and 1.01, 0.88. In frame 1 a member shows this paint and on it the mirror image of the
     # long lamp in the coat (LAMP_*): the paint alone reads 0.016 to 0.018 there and the darkest members of the
     # film, the left upright and the lowest member of panel 5, 0.019 to 0.035.
     # Inferred: the roughness of the coat. The image of the lamp ends over 8 units along the top member of
@@ -2227,14 +2229,16 @@ def build_scene(**kw):
     # room only, as a dark blue, sRGB about (12, 20, 28): in that cool light a neutral dark paint. Satin.
     M["box_dark"] = mat_paint("box_dark", c709(0.052, 0.060, 0.060), rough=0.35, var=0.15, seed=10)
     # Frame of the sign: the same coat on a lighter and warmer paint. No one paint gives its four members.
-    # Frame 2, which shows the paint alone, has 0.026 to 0.041 on the top member (rising to the right), 0.016
-    # to 0.023 on the bottom one, 0.014 to 0.018 on the left and 0.026 to 0.032 on the right one; here 0.027,
-    # 0.028, 0.027 and 0.029. Frame 1 has 0.031 to 0.049 on the top member and 0.020 to 0.026 on the left one,
-    # which the image of the long lamp does not reach; here 0.027 to 0.030 and 0.029 to 0.033. The level is the
-    # one at which the members, weighted by their length, are right on average over both frames (top member
-    # 0.75 of the film in both, bottom 1.4 and right 1.08 in frame 2, left 1.4 to 1.6 in both). Hue: B/G 0.82
-    # to 0.95 in frame 2 and 0.66 to 0.74 in frame 1, here 0.78 in both; the film's R/G is raised by the red
-    # face beside the members (1.0 to 1.2 in frame 2, 1.3 to 1.7 in frame 1) and was not used.
+    # Frame 2, which shows the paint alone, has 0.026 to 0.041 on the top member and 0.016 to 0.023 on the
+    # bottom one (both rising to the right), 0.014 to 0.018 on the left and 0.026 to 0.032 on the right one;
+    # here 0.026 to 0.028, 0.028, 0.026 to 0.027 and 0.028 to 0.030: the top member 0.77 of the film, the
+    # bottom one 1.41, the left one 1.59, the right one 1.09, and 1.08 over the four weighted by their length.
+    # In frame 1 the bottom and the right member carry the image of the long lamp and the top member a faint
+    # one (LAMP_SIGN); the left member, which the image does not reach, reads 0.020 to 0.026 there and 0.029
+    # to 0.032 here (1.24 to 1.47). So the left member is darker than this paint in both frames and the top
+    # one lighter in frame 2; the level is kept between them. Hue: B/G 0.82 to 0.95 in frame 2 and 0.66 to
+    # 0.74 in frame 1, here 0.78 to 0.79 on the paint alone; the film's R/G is raised by the red face beside
+    # the members (1.0 to 1.2 in frame 2, 1.3 to 1.7 in frame 1) and was not used.
     M["olive_sign"] = mat_gloss_paint("olive_sign", c709(0.0887, 0.0793, 0.0647), seed=15, dust=0.3)
     M["lightbox"] = mat_plain("lightbox", c709(0.82, 0.82, 0.80), rough=0.7)
     M["sign_face"] = mat_sign_face("sign_face", tex["sign_mask"], tex["sign_mottle"], tex["sign_stain"])
