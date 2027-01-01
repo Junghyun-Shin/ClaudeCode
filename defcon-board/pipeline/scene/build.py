@@ -831,6 +831,9 @@ class NT:
         return node.outputs[0]
 
     def emission(self, color, strength):
+        """Emission. Cycles samples the surface as a light only when a component of colour times strength is
+        above 0.5, taking 1 for an input that is wired to anything but a constant (Shader::estimate_emission).
+        Every emitter of the scene is above that but the blue indicator lamp, which says so itself (mat_lens)."""
         node = self.n("ShaderNodeEmission")
         self._in(node.inputs["Color"], color)
         self._in(node.inputs["Strength"], strength)
@@ -1154,7 +1157,14 @@ def mat_lens(name, glint, sheen, strength, on_color, centre, size=1.0):
     glow = t.math("POWER", t.math("SUBTRACT", 1.0, r2, clamp=True), 1.5)
     prof = t.math("ADD", LAMP_GLOW[0], t.math("ADD", t.math("MULTIPLY", glow, LAMP_GLOW[1]),
                                                t.math("MULTIPLY", core, LAMP_FILAMENT[2])))
-    return t.surface(t.add_shader(sh, t.emission(t.rgb(on_color), t.math("MULTIPLY", prof, strength))))
+    mat = t.surface(t.add_shader(sh, t.emission(t.rgb(on_color), t.math("MULTIPLY", prof, strength))))
+    # Sampled as a light whatever its colour. Left to itself, Cycles samples an emitting surface as a light only
+    # when a component of its colour is above 0.5 (Shader::estimate_emission; the strength, being wired, counts
+    # as 1), which left out the blue glass: its light on the face and the screws was then found by chance alone,
+    # and at the samples of the bake the denoiser took 11 % of it from the face beside the lamp, the shadows of
+    # the screws with it.
+    mat.cycles.emission_sampling = "FRONT_BACK"
+    return mat
 
 
 def mat_numeral(name, refl, trans, rough=0.02):

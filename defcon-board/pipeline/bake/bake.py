@@ -13,8 +13,11 @@ Light transport is linear, so the picture for any state of the device is a weigh
   label                   the lamps behind the four labels of the unit, cropped to the row of labels, denoised
   lamp.*                  cropped to the neighbourhood of the lamp, denoised
 
-The denoiser was checked against 4096-sample renders: it keeps the LED dots (core within 0.4 %) and the lamp
-lenses, and lowers the faint halo around them by 2 to 4 % (it removes fireflies, which carry energy).
+The denoiser was checked against 4096-sample renders: it keeps the LED dots (core within 0.4 %) and lowers the
+faint halo around them by 2 to 4 % (it removes fireflies, which carry energy). Of a lit indicator lamp it keeps
+the glass within 1 % and the ring and the face with the screws beside it within 2.5 % (the blue and the SECONDS
+lamp at 512 samples), provided the glass is sampled as a light (mat_lens in the scene): before that the blue
+lamp lost 11 % on the face beside it, and the shadows of its screws.
 
 Usage (from the defcon-board directory, with the bpy virtualenv):
   python -m pipeline.bake.bake render   --tier 2k --work <dir> [--quality final|draft] [--only name,name]
