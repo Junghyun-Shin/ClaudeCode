@@ -186,7 +186,7 @@ def main(argv=None):
         cam = build.add_camera(sc, "cam_front", "front")
     else:
         c = json.load(open(os.path.join(REF_WORK, "cameras.json")))[args.view]
-        cam = build.add_camera(sc, "cam_" + args.view, (c["f"], c["rvec"], c["t"], c["cx"], c["cy"], 2000.0))
+        cam = build.add_camera(sc, "cam_" + args.view, (c["f"], c["rvec"], c["t"], c["cx"], c["cy"], 2000.0, 1054.0))
     setup(scene, vl, args, cam)
     if args.save_blend:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(args.save_blend), check_existing=False)

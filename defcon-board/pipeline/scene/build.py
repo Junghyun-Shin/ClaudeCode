@@ -2253,7 +2253,7 @@ def add_camera(sc, name, kind):
         ob.rotation_euler = (math.pi / 2, 0.0, 0.0)          # looks along +Y (into the wall), up = +Z
         cam.lens = 18.0 / ((L.PLATE_W_UNITS / 2) / c["dist"])
     else:
-        f, rvec, tvec, cx, cy, w = kind
+        f, rvec, tvec, cx, cy, w, h = kind
         from scipy.spatial.transform import Rotation as Rot
         R = Rot.from_rotvec(rvec).as_matrix()                 # board -> camera (x right, y down, z forward)
         C = -R.T @ np.array(tvec)
@@ -2267,6 +2267,11 @@ def add_camera(sc, name, kind):
         m[0][3], m[1][3], m[2][3] = loc
         ob.matrix_world = m
         cam.lens = f * 36.0 / w
+        # The fit counts pixels from the centre of the first one, so the middle of a picture w by h lies at
+        # ((w - 1) / 2, (h - 1) / 2) and the fitted centre (w / 2, h / 2) half a pixel right of and below it.
+        # Without the shift every render of a reference frame lies half a pixel up and to the left of the film.
+        cam.shift_x = ((w - 1) / 2 - cx) / w
+        cam.shift_y = (cy - (h - 1) / 2) / w
     sc.link(ob)
     return ob
 
