@@ -289,6 +289,7 @@ The page can be put on a home screen. It links a web app manifest, `app/manifest
 `start_url` and `scope` relative to the manifest, `display: fullscreen`, background and theme colour equal to
 the `theme-color` of the page), and icons in `app/icons/`: 192 and 512 pixels, a maskable one of 512 pixels and
 an `apple-touch-icon` of 180 pixels. The tab shows the 192 pixel icon (`<link rel="icon">`). The icons are
-opaque pictures of the lit number panel, rendered by the scene pipeline like the plate.
+opaque pictures of the lit number panel, rendered by the scene pipeline like the plate
+(`pipeline/make_icons.py`).
 There is no service worker (section 1), so the page on a home screen loads from the network like the page in a
 tab. Installing needs the page at an HTTPS address; inside the sandboxed iframe the links do nothing.

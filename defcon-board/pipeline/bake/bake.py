@@ -13,18 +13,25 @@ Light transport is linear, so the picture for any state of the device is a weigh
   label                   the lamps behind the four labels of the unit, cropped to the row of labels, denoised
   lamp.*                  cropped to the neighbourhood of the lamp, denoised
 
-The denoiser was checked against 4096-sample renders: it keeps the LED dots (core within 0.4 %) and the lamp
-lenses, and lowers the faint halo around them by 2 to 4 % (it removes fireflies, which carry energy).
+The denoiser was checked against 4096-sample renders: it keeps the LED dots (core within 0.4 %) and lowers the
+faint halo around them by 2 to 4 % (it removes fireflies, which carry energy). Of a lit indicator lamp it keeps
+the glass within 1 % and the ring and the face with the screws beside it within 2.5 % (the blue and the SECONDS
+lamp at 512 samples), provided the glass is sampled as a light (mat_lens in the scene): before that the blue
+lamp lost 11 % on the face beside it, and the shadows of its screws. The gates of `verify` do not see such a
+loss, because the check renders are made in the same way; `python -m pipeline.bake.layerscan <work>/<tier>`
+does, by comparing every layer with the raw image of its own render.
 
 Usage (from the defcon-board directory, with the bpy virtualenv):
-  python -m pipeline.bake.bake render   --tier 2k --work <dir> [--quality final|draft] [--only name,name]
+  python -m pipeline.bake.bake render   --tier 2k --work <dir> [--quality final|draft|final4k] [--only name,name]
                                         [--skip prefix,prefix] [--no-check] [--force]
   python -m pipeline.bake.bake assemble --tier 2k --work <dir> --plates <plates_dir> [--from-tier 2k]
   python -m pipeline.bake.bake verify   --tier 2k --work <dir> --plates <plates_dir> [--png out.png]
   python -m pipeline.bake.bake index    --plates <plates_dir> 1k 2k
 
 `render` skips passes whose EXR already exists, so it can be interrupted and resumed. `assemble --tier 1k
---from-tier 2k` writes a smaller tier by exact box filtering of the linear layers of a larger one.
+--from-tier 2k` writes a smaller tier by exact box filtering of the linear layers of a larger one. With the
+4k tier: `render --tier 4k --quality final4k`, `assemble --tier 4k` and `verify --tier 4k`, then `assemble` and
+`verify` for 2k and 1k with `--from-tier 4k`, and `index` with all three.
 """
 import argparse
 import json
@@ -55,6 +62,9 @@ QUALITY = {
     #          room spp, local denoised spp, led spp, lamp spp, check spp
     "draft": dict(room=96, local=128, led=96, lamp=128, check=64),
     "final": dict(room=320, local=768, led=512, lamp=512, check=128),
+    # for the 4k tier: half the samples of "final" on four times the pixels, so twice the samples on every
+    # part of the picture; the tiers made from it by box filtering have 4 and 16 of its pixels in one
+    "final4k": dict(room=160, local=384, led=256, lamp=256, check=64),
 }
 
 

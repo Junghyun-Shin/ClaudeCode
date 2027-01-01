@@ -14,6 +14,11 @@ import os
 import shutil
 import time
 
+try:
+    import fcntl
+except ImportError:                             # no such lock on this system: the maps are drawn unguarded
+    fcntl = None
+
 t_start = time.perf_counter()
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
@@ -130,26 +135,40 @@ def setup(scene, vl, args, cam):
 def texture_cache(root):
     """{name: path} of the texture maps for this state of the lettering, drawn on first use.
 
-    The maps depend on textures.py and on the fonts it reads and on nothing else, so they lie in a folder named
-    after a hash of those files: checkouts with different lettering share one root without reading each
-    other's maps, and a change of textures.py needs no clean-up. (A cache that was taken whenever it existed
-    gave the old lettering after such a change, without a message, and the bake's check renders with it.)
+    The maps depend on textures.py and on the fonts it reads (and on the libraries that draw them, which the
+    key leaves out), so they lie in a folder named after a hash of those files: checkouts with different
+    lettering share one root without reading each other's maps, and a change of textures.py needs no
+    clean-up. (A cache that was taken whenever it existed gave the old lettering after such a change, without
+    a message, and the bake's check renders with it.) A folder counts only when it holds every map: one that
+    has lost a file is drawn again. One process draws at a time, under a lock file beside the folder: a render
+    that starts meanwhile waits there and then finds the maps.
     """
     h = hashlib.sha256()
-    for f in [textures.__file__, *sorted(glob.glob(os.path.join(textures.FONTS, "*.ttf"))), textures.SIGN_FONT]:
+    fonts = {*textures.LABEL_FONTS.values(), textures.SMALL_FONT, textures.SIGN_FONT}
+    # the project's own fonts before the system's, each by name: the same order wherever the checkout lies
+    fonts = sorted(fonts, key=lambda p: (os.path.dirname(p) != textures.FONTS, os.path.basename(p)))
+    for f in [textures.__file__, *fonts]:
         h.update(os.path.basename(f).encode())
         with open(f, "rb") as fh:
             h.update(fh.read())
     path = os.path.join(root, h.hexdigest()[:16])
-    if not os.path.isdir(path):
-        tmp = f"{path}.tmp{os.getpid()}"
-        os.makedirs(tmp, exist_ok=True)
-        textures.build_all(tmp)
-        try:
-            os.rename(tmp, path)                # all or nothing; another process may have been faster
-        except OSError:
-            shutil.rmtree(tmp, ignore_errors=True)
-    return {os.path.splitext(f)[0]: os.path.join(path, f) for f in sorted(os.listdir(path))}
+    files = {name: os.path.join(path, name + ".png") for name in textures.names()}
+
+    def complete():
+        return all(os.path.isfile(f) for f in files.values())
+
+    if not complete():
+        os.makedirs(root, exist_ok=True)
+        with open(path + ".lock", "w") as lock:
+            if fcntl:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+            if not complete():                  # not drawn by another process while this one waited
+                for old in glob.glob(path + ".tmp*"):   # left by a process that was stopped while drawing
+                    shutil.rmtree(old, ignore_errors=True)
+                shutil.rmtree(path, ignore_errors=True)
+                textures.build_all(path + ".tmp")
+                os.rename(path + ".tmp", path)  # all or nothing
+    return files
 
 
 def main(argv=None):
@@ -227,7 +246,9 @@ def main(argv=None):
     if comb is None:
         comb = next(iter(ps.values()))
     glare = [[float(a), float(b)] for a, b in (g.split(":") for g in args.glare.split(","))] if args.glare else []
-    scale = comb.shape[1] / (1920.0 if args.view == "front" else 2000.0)
+    # The glare of the whole frame, also in the picture of a crop (where it is made of the light inside the crop
+    # alone, so light from beside it is missing): its width follows the frame, not the piece that was rendered.
+    scale = int(args.res.lower().split("x")[0]) / (1920.0 if args.view == "front" else 2000.0)
     png = D.to_srgb8(comb, dict(exposure=args.exposure, contrast=args.contrast, glare=glare, outset_strength=args.outset),
                      plate_width=1920.0 * scale)
     from PIL import Image
