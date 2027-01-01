@@ -833,7 +833,9 @@ class NT:
     def emission(self, color, strength):
         """Emission. Cycles samples the surface as a light only when a component of colour times strength is
         above 0.5, taking 1 for an input that is wired to anything but a constant (Shader::estimate_emission).
-        Every emitter of the scene is above that but the blue indicator lamp, which says so itself (mat_lens)."""
+        At the strengths of the bake (DEFAULT_VALUES) every emitter of the scene is above that but the blue
+        indicator lamp, whose material says so itself (mat_lens); a label below 0.90, a numeral panel below 0.45
+        or a sign below 0.48 would fall under it and had to say so as well."""
         node = self.n("ShaderNodeEmission")
         self._in(node.inputs["Color"], color)
         self._in(node.inputs["Strength"], strength)
