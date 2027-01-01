@@ -98,11 +98,13 @@ ACCESS_DX = 0.25
 ACCESS_T = 0.26
 MOD_X0, MOD_X1, MOD_Y0, MOD_Y1 = -0.67, 3.67, -0.5, 6.5       # face of a digit module around its LEDs
 # Indicator lamps, unlit in both frames: a dome of clear glass over a coloured base, in a flat black ring.
-# Ring: frame 1 (13 pixels per unit across and 10.5 up, from 40 degrees below) shows a dark disc whose outline
-# has a radius of 0.91, 0.88, 0.85 and 0.84 (red, green, blue, SECONDS) by a measure that gives 0.86 for the
-# ring of 0.84 built here. It is as wide as it is high (1.72 to 1.85 against 1.66 to 1.86), and in frame 2 (from
-# 50 degrees to the right) it is centred between the two screws within 0.04, so its edge stands no more than
-# 0.05 off the face.
+# Ring: frame 1 (13 pixels per unit across and 10.5 up, from 40 degrees below) shows a dark disc. Its edge,
+# seen from the middle between the lamp's two screws, is a circle of radius 0.90, 0.86 and 0.85 (red, green,
+# blue; SECONDS, which has no screws, 0.84) by a measure that gives 0.86 for the ring of 0.84 built here. The
+# green and the blue disc are centred between their screws within 0.04; the red one lies 0.09 left of that
+# middle and 0.07 below it, the one of SECONDS 0.14 right of its nominal place. In frame 2 (from 50 degrees to
+# the right) the three of DAYS measure 0.86 to 0.88 and lie within 0.05 of the middle between their screws from
+# left to right, so the edge stands no more than 0.05 off the face.
 # Glass: smaller than the ring. Frame 2 shows it as a lighter disc 1.0 wide, centred between the screws, with a
 # black crescent 0.3 wide beyond it (blue lamp, 10 pixels per unit) and 0.95 to 1.0 wide on the SECONDS lamp (17
 # pixels per unit); in frame 1 the colour of the blue glass ends 0.5 either side of the centre.
@@ -543,7 +545,8 @@ def lathe(cx, cy, profile, seg=32):
     for r, z in profile:
         n = 1 if r <= 0 else seg
         rings.append(range(len(verts), len(verts) + n))
-        verts += [(cx + r * math.cos(2 * math.pi * s / n), cy + r * math.sin(2 * math.pi * s / n), z) for s in range(n)]
+        turn = [2 * math.pi * s / n for s in range(n)]
+        verts += [(cx + r * math.cos(a), cy + r * math.sin(a), z) for a in turn]
     for a, b in zip(rings, rings[1:]):
         for s in range(seg):
             s2 = (s + 1) % seg
@@ -2076,10 +2079,13 @@ def build_scene(**kw):
     # 22, 20), and below the glint (16, 8, 6), (7, 12, 6), (7, 9, 17) and (17, 10, 10). The gloss is grey, so the
     # glint has the colour of the key over that of the base, except on the blue lamp, whose glint is bluish white
     # in the frame (its brightest tenth reads (76, 78, 104)).
-    # Frame 2 is darker than the key of this scene makes it (its face reads 5.2 to 6.1 at DAYS and 13.0 at
-    # SECONDS, here 18 to 23) and its glass is darker against the face than in frame 1: the middle has 0.58 to
-    # 0.87 of the face at DAYS and 0.30 at SECONDS, against 1.06 to 1.19 in frame 1. Frame 1 decided; the model
-    # has 0.78 to 0.85 in frame 2.
+    # Frame 2 is darker than the key of this scene makes it: its face reads 5.4 to 6.1 at DAYS and 13.0 at
+    # SECONDS, here 17 to 23. Its DAYS lamps lie 0.17 to 0.31 right of where the camera of that frame puts them
+    # (by their screws), so each lamp is measured about the middle between its own screws there. The middle of
+    # the glass then has 1.00 to 1.16 of the face at DAYS, much as in frame 1 (1.08 to 1.23), but 0.32 at
+    # SECONDS (frame 1: 1.06). The model has 0.82 to 0.96 in frame 1 and 0.85 to 0.92 in frame 2: a matte base
+    # reads alike from every side, and the glass of SECONDS in frame 2 is darker than that allows. Frame 1
+    # decided.
     # No frame shows a lamp lit. Lit colours: one and the same filament lamp behind each glass, through a signal
     # glass of its colour (pipeline/metrology/jewel.py, linear Rec.2020 on the scale of the red lamp). So
     # the green is a yellowish green and brighter than the red, the blue deep and a quarter as bright, and the
