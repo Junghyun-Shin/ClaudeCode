@@ -20,38 +20,54 @@ LABEL_PLATE = (17.1, 4.3)             # plate size
 LABEL_CAP_H = 3.3                     # cap height
 # The lettering of the four labels, read from both reference frames rectified onto the sheet (44 pixels per unit),
 # at the half level between the plate and the letters' own brightness at that place. Per letter: left and right
-# edge of the ink from the middle of the plate, width of the upright strokes (median length of the runs of ink
-# along X through the middle half of the letter's height) and thickness of the horizontal bars (runs of ink
-# along Y through them; None: the letter has none). Every number is the mean of the two frames. They agree
-# within 0.014 on the strokes, 0.023 on the bars and 0.03 on the widths of the letters; on where a word lies
-# they differ by up to 0.13 (DAYS, along X) and 0.12 (HOURS and MINUTES, along Y), which is what the camera
-# fits leave open. The film's face is squarish and condensed like the font's, but every word was set with its own
-# widths: the strokes are 0.45 to 0.50 wide in DAYS and HOURS and 0.52 to 0.60 in MINUTES and SECONDS, the bars
-# 0.46 to 0.61 thick, C is as wide as O, E and T are wider and O, U, R, A narrower than the font draws them.
+# edge of the ink from the middle of the plate, width of the upright strokes and thickness of the horizontal bars.
+# The strokes: median length of the runs of ink along X through the middle half of the letter's height; for R, M,
+# N and E, whose strokes join there, the mean width of the strokes where they stand free. The bars: median of the
+# runs of ink along Y that are shorter than a fifth of the height (None: the letter has none; for the Y the
+# width of its stem below the arms, which are 0.53 wide along X). Every number is the mean of the two frames.
+# They agree within 0.014 on the strokes, 0.025 on the bars and 0.03 on the widths of the letters; on where a
+# word lies they differ by up to 0.13 (DAYS, along X) and 0.12 (HOURS and MINUTES, along Y), which is what the
+# camera fits leave open. The film's face is squarish and condensed like the font's, but every word was set with
+# its own widths: the strokes are 0.45 to 0.50 wide in DAYS and HOURS and 0.51 to 0.59 in MINUTES and SECONDS,
+# the bars 0.47 to 0.61 thick, C is as wide as O, E and T are wider and O, U, R, A narrower than the font draws
+# them. The I is narrower than its box (0.59): its edges are not quite straight.
 LABEL_LETTERS = {
-    "DAYS": (("D", -4.40, -2.71, 0.469, 0.548), ("A", -2.00, -0.03, 0.455, 0.543), ("Y", 0.10, 2.25, 0.544, None),
-             ("S", 2.51, 4.15, 0.460, 0.512)),
-    "HOURS": (("H", -5.03, -3.09, 0.503, 0.577), ("O", -2.64, -0.89, 0.486, 0.583), ("U", -0.41, 1.31, 0.490, 0.590),
-              ("R", 1.67, 3.35, 0.458, 0.577), ("S", 3.68, 5.33, 0.446, 0.541)),
-    "MINUTES": (("M", -8.19, -5.61, 0.550, None), ("I", -4.86, -4.27, 0.564, None), ("N", -3.53, -1.33, 0.603, None),
-                ("U", -0.76, 1.21, 0.577, 0.608), ("T", 1.55, 3.53, 0.569, 0.555), ("E", 3.89, 5.81, 0.578, 0.534),
-                ("S", 6.25, 8.11, 0.526, 0.502)),
-    "SECONDS": (("S", -8.10, -6.26, 0.513, 0.491), ("E", -5.80, -3.94, 0.527, 0.531), ("C", -3.50, -1.59, 0.553, 0.562),
-                ("O", -1.16, 0.74, 0.522, 0.547), ("N", 1.16, 3.30, 0.581, None), ("D", 3.72, 5.59, 0.522, 0.535),
-                ("S", 6.03, 7.89, 0.531, 0.462)),
+    "DAYS": (("D", -4.40, -2.71, 0.469, 0.552), ("A", -2.00, -0.03, 0.455, 0.542), ("Y", 0.10, 2.25, 0.544, 0.513),
+             ("S", 2.51, 4.15, 0.460, 0.535)),
+    "HOURS": (("H", -5.03, -3.09, 0.503, 0.576), ("O", -2.64, -0.89, 0.486, 0.590), ("U", -0.41, 1.31, 0.490, 0.589),
+              ("R", 1.67, 3.35, 0.455, 0.534), ("S", 3.68, 5.33, 0.446, 0.519)),
+    "MINUTES": (("M", -8.19, -5.61, 0.540, None), ("I", -4.86, -4.27, 0.564, None), ("N", -3.53, -1.33, 0.586, None),
+                ("U", -0.76, 1.21, 0.577, 0.609), ("T", 1.55, 3.53, 0.569, 0.555), ("E", 3.89, 5.81, 0.563, 0.537),
+                ("S", 6.25, 8.11, 0.526, 0.522)),
+    "SECONDS": (("S", -8.10, -6.26, 0.513, 0.498), ("E", -5.80, -3.94, 0.513, 0.530), ("C", -3.50, -1.59, 0.553, 0.562),
+                ("O", -1.16, 0.74, 0.522, 0.554), ("N", 1.16, 3.30, 0.552, None), ("D", 3.72, 5.59, 0.522, 0.542),
+                ("S", 6.03, 7.89, 0.531, 0.474)),
 }
+LABEL_BLUR = 0.05                     # sharpness of the film at the labels (sigma of its edges, 0.04 to 0.07)
+# The film's edges are rough. The edges of the table are those of the outermost ink of a letter; along a straight
+# side (27 sides of 15 letters, both frames) the middle of the edge, the median over the rows, lies 0.012 (left
+# sides) and 0.018 (right sides) further in. Every letter is drawn that much narrower on either side.
+LABEL_ROUGH = 0.015
 # Per word: cap top below the top edge of the plate (letters with flat tops and feet: frame 1 has them at 0.50,
 # 0.51, 0.29, 0.50 and frame 2 at 0.57, 0.39, 0.15, 0.51; 3.26 to 3.29 high in both), fall of the baseline per
-# unit of X and lean of the upright strokes over the cap height (negative: the feet lie further left). SECONDS
-# falls to the right with its plate in both frames (0.009 and 0.015 per unit). The upright strokes lean in both
-# frames, while the rails and the upright edges of the plates beside them stand within 0.03.
-LABEL_WORDS = {"DAYS": (0.52, 0.0, -0.10), "HOURS": (0.45, 0.0, -0.055), "MINUTES": (0.20, 0.0, -0.025),
-               "SECONDS": (0.49, 0.012, -0.08)}
+# unit of X, lean of the upright strokes over the cap height (negative: the feet lie further left) and growth of
+# the ink on every side of a stroke. SECONDS falls to the right with its plate in both frames (0.009 and 0.015
+# per unit). The upright strokes lean in both frames, while the rails and the upright edges of the plates beside
+# them stand within 0.03. The growth: a rendered stroke reads thinner than the mask has it, by 0.002 at half
+# the letter's own brightness and by 0.006 where the level is taken from the brightest point nearby, as the
+# check of the stroke widths takes it; and the two frames do not agree (frame 2, which shows MINUTES and SECONDS
+# larger than frame 1 does, reads their strokes 0.004 and 0.009 wider). With these growths the median stroke of
+# a word, read like that in renders of both frames, is the film's in frame 2 and at most one step of that
+# reading (0.025) from it in frame 1. SECONDS has the most: its C and S are the font's, which have less ink
+# through the middle of the letters than the film's (no ends turned in, a slanted spine).
+LABEL_WORDS = {"DAYS": (0.52, 0.0, -0.10, 0.005), "HOURS": (0.45, 0.0, -0.055, 0.005),
+               "MINUTES": (0.20, 0.0, -0.025, 0.004), "SECONDS": (0.49, 0.012, -0.08, 0.007)}
 # The M of the film is not the font's: the strokes of its V leave the stems at their inner top corners, as wide
-# along X as the stems, meet 0.43 of the cap height below the cap line (font: 0.73) and end in a point at 0.745
-# (font: cut off flat on the baseline). Frame 1 / frame 2, straight lines through the edges: 0.427 / 0.434 and
-# 0.749 / 0.740.
-LABEL_M = (0.43, 0.745)
+# along X as the stems, meet 0.43 of the cap height below the cap line (font: 0.73) and end in a point at 0.74
+# (font: cut off flat on the baseline). Straight lines through the edges of the V, row by row, meet at 0.432 and
+# 0.426 (frame 1, frame 2) and at 0.729 and 0.728; a rendered V reads 0.007 short. The right stem is a tenth
+# wider than the left in both frames (0.56 and 0.58 against 0.51), and the V stands in the middle between them.
+LABEL_M = (0.43, 0.737, 1.10)
 SIGN_OUTER = (32.8, 6.6)
 SIGN_CAP = (1.0, 5.6)                 # cap top / bottom inside the outer rect
 SIGN_TEXT_X = (2.6, 30.2)             # text left / right inside the outer rect
@@ -95,7 +111,7 @@ def _resize(a, w, h):
 
 
 @functools.lru_cache(maxsize=None)
-def _glyph(ch, weight, size=1600):
+def _glyph(ch, weight, size=2400):
     """Ink of one capital of the label font as a float mask, cropped to its ink box."""
     f = ImageFont.truetype(LABEL_FONTS[weight], size)
     img = Image.new("L", (size * 3 // 2, size * 2), 0)
@@ -106,23 +122,25 @@ def _glyph(ch, weight, size=1600):
 
 
 def _runs(v):
-    """Lengths of the runs of ink (above one half) along a row or a column."""
-    d = np.diff(np.concatenate(([0], (v > 0.5).astype(np.int8), [0])))
+    """Lengths of the runs of ink along a row or a column of a boolean mask."""
+    d = np.diff(np.concatenate(([0], v.astype(np.int8), [0])))
     return np.where(d == -1)[0] - np.where(d == 1)[0]
 
 
-def _stem(a):
-    """Width of the upright strokes of a letter, as LABEL_LETTERS has it: median run of ink along X through the
-    middle half of its height."""
+def _measure(a, ss, ch=None):
+    """Stroke and bar of a letter mask (ss pixels per unit) read as LABEL_LETTERS was read from the film: blurred
+    to the film's sharpness, at the half level. Stroke: median run of ink along X through the middle half of the
+    letter's height. Bar: median of the runs along Y that are shorter than a fifth of its height (None: none);
+    for the Y the median run along X through its stem, 78 to 95 % down."""
+    pad = int(3 * LABEL_BLUR * ss) + 2
+    m = ndi.gaussian_filter(np.pad(a, pad), LABEL_BLUR * ss) > 0.5
     h = a.shape[0]
-    return float(np.median(np.concatenate([_runs(a[y]) for y in range(h // 4, h - h // 4)])))
-
-
-def _bar(a):
-    """Thickness of the horizontal bars of a letter: median of the runs of ink along Y that are shorter than a
-    fifth of its height."""
-    r = np.concatenate([_runs(a[:, x]) for x in range(a.shape[1])])
-    return float(np.median(r[r < 0.2 * a.shape[0]]))
+    stroke = np.median(np.concatenate([_runs(m[y]) for y in range(pad + h // 4, pad + h - h // 4)]))
+    if ch == "Y":
+        return float(stroke), float(np.median(np.concatenate([_runs(m[y]) for y in range(pad + int(0.78 * h), pad + int(0.95 * h))])))
+    r = np.concatenate([_runs(m[:, x]) for x in range(m.shape[1])])
+    r = r[r < 0.2 * h]
+    return float(stroke), (float(np.median(r)) if len(r) else None)
 
 
 def _grow(a, n, axis):
@@ -140,56 +158,73 @@ def _grow(a, n, axis):
     return a
 
 
-def _m_glyph(w, h, stem, ss=4):
-    """The M of the film (LABEL_M) as a mask of w by h pixels with stems `stem` wide."""
-    crotch, tip = LABEL_M
-    W, H, s = w * ss, h * ss, stem * ss
+def _m_glyph(w, h, stem, ss=2):
+    """The M of the film (LABEL_M) as a mask of w by h pixels; `stem` is the mean width of its two stems."""
+    crotch, tip, ratio = LABEL_M
+    W, H = w * ss, h * ss
+    sl = 2.0 * stem * ss / (1.0 + ratio)
+    sr = ratio * sl
+    xm = (sl + W - sr) / 2.0                # the V stands in the middle between the stems
     notch = (tip - crotch) * H              # where the lower edge of a stroke of the V leaves the stem
-    pts = [(0, 0), (s, 0), (W / 2, crotch * H), (W - s, 0), (W, 0), (W, H), (W - s, H), (W - s, notch),
-           (W / 2, tip * H), (s, notch), (s, H), (0, H)]
+    pts = [(0, 0), (sl, 0), (xm, crotch * H), (W - sr, 0), (W, 0), (W, H), (W - sr, H), (W - sr, notch),
+           (xm, tip * H), (sl, notch), (sl, H), (0, H)]
     img = Image.new("L", (W, H), 0)
     ImageDraw.Draw(img).polygon(pts, fill=255)
     return np.asarray(img, dtype=np.float32).reshape(h, ss, w, ss).mean((1, 3)) / 255.0
 
 
-def _letter(ch, w, h, stem, bar, own_bar=True):
-    """One letter of a label as a mask of w by h pixels, and how it was set (font weight, growth along X and Y in
-    pixels). The glyph of the font is stretched along X to the width of the letter and its strokes are then made
-    as wide (runs of ink along X) and its bars as thick (along Y) as `stem` and `bar` ask, by growing or
-    shrinking the ink; the weight of the font that needs the least of that is taken. Round letters lose their
-    overshoot: every letter fills the cap height. `own_bar`: the letter has bars (else `bar` only sets how much
-    the ink grows along Y, like the font's E)."""
+def _letter(ch, w, h, stem, bar, ss):
+    """One letter of a label as a mask of w by h pixels (ss per unit), and how it was set: font weight, growth of
+    the ink along X and along Y in pixels. The glyph of the font is stretched to the width of the letter; its
+    ink is then grown or shrunk along X until the strokes are `stem` wide and along Y until the bars are `bar`
+    thick, both read like the film's (_measure). Of the weights of the font the one that needs the least of
+    that is taken. A letter without bars (`bar` None) is not grown along Y: that would only fatten its
+    diagonals. That is what the Y needs: growth along Y fattens its arms and leaves its stem, so it is grown
+    along Y until arms and stem both have their widths. Round letters lose their overshoot: every letter
+    fills the cap height."""
     if ch == "M":
         return _m_glyph(w, h, stem), (0, 0, 0)
+    k = -1.7 if ch == "Y" else 1.0          # an arm of the Y runs 0.58 along X per unit of Y
+
+    def make(weight, dh, dv):
+        return _grow(_grow(_resize(_glyph(ch, weight), w - dh, h - dv), dv, 0), dh, 1)
+
     best = None
     for weight in LABEL_FONTS:
-        g = _glyph(ch, weight)
-        h0, w0 = g.shape
-        s0 = _stem(g)
-        b0 = _bar(g) if own_bar else _bar(_glyph("E", weight)) * h0 / _glyph("E", weight).shape[0]
-        dv = (bar - b0 * h / h0) / (1.0 - b0 / h0)
-        dh = (stem - s0 * w / w0) / (1.0 - s0 / w0) if s0 < 0.8 * w0 else 0.0      # an I is all stem
+        s0, b0 = _measure(make(weight, 0, 0), ss, ch)
+        dv = 0.0 if bar is None else k * (bar - b0) / (1.0 - b0 / h)
+        dh = (stem - s0) / (1.0 - s0 / w) if s0 < 0.9 * w else 0.0           # an I is all stem
         if best is None or abs(dh) + abs(dv) < best[0]:
-            best = (abs(dh) + abs(dv), weight, int(round(dh)), int(round(dv)))
+            best = (abs(dh) + abs(dv), weight, dh, dv)
     _, weight, dh, dv = best
-    a = _resize(_glyph(ch, weight), w - dh, h - dv)
-    return _grow(_grow(a, dv, 0), dh, 1), (weight, dh, dv)
+    for _ in range(8):                      # growth along one axis changes slanted and round strokes along the other
+        a = make(weight, int(round(dh)), int(round(dv)))
+        s1, b1 = _measure(a, ss, ch)
+        es, eb = (stem - s1 if s1 < 0.9 * w else 0.0), (0.0 if bar is None else bar - b1)
+        if abs(es) <= 0.5 and abs(eb) <= 0.5:
+            break
+        dh, dv = dh + es, dv + k * eb
+    return a, (weight, int(round(dh)), int(round(dv)))
 
 
 def label_mask(word, ppu=128):
     """Mask of a label sheet (1 = letter), and per letter the font weight and the growth of its ink along X and
     Y in units."""
     pw, ph = LABEL_PLATE
-    ss = 2 * ppu                                                       # 2x supersample
-    W, H = 2 * int(round(pw * ppu)), 2 * int(round(ph * ppu))
-    top, fall, lean = LABEL_WORDS[word]
-    bars = [b for *_, b in LABEL_LETTERS[word] if b is not None]
+    up = 4                                  # the letters are set at 4 times the resolution of the map: 0.002 a pixel
+    ss = up * ppu
+    W, H = up * int(round(pw * ppu)), up * int(round(ph * ppu))
+    top, fall, lean, edge = LABEL_WORDS[word]
     h, y0 = int(round(LABEL_CAP_H * ss)), int(round(top * ss))
     out = np.zeros((H, W), np.float32)
     how = []
     for ch, x0, x1, stem, bar in LABEL_LETTERS[word]:
+        x0, x1 = x0 + LABEL_ROUGH - edge, x1 - LABEL_ROUGH + edge
+        stem, bar = stem + 2 * edge, bar and bar + 2 * edge
+        if ch == "I":                       # all stem: as wide as its stroke, in the middle of its box
+            x0, x1 = (x0 + x1 - stem) / 2, (x0 + x1 + stem) / 2
         w, c0 = int(round((x1 - x0) * ss)), int(round(W / 2 + x0 * ss))
-        a, (weight, dh, dv) = _letter(ch, w, h, stem * ss, (bar or sum(bars) / len(bars)) * ss, bar is not None)
+        a, (weight, dh, dv) = _letter(ch, w, h, stem * ss, None if bar is None else bar * ss, ss)
         out[y0:y0 + h, c0:c0 + w] = np.maximum(out[y0:y0 + h, c0:c0 + w], a)
         how.append((ch, weight, round(dh / ss, 3), round(dv / ss, 3)))
     # fall of the baseline and lean of the upright strokes, about the middle of the plate: a point of the upright
@@ -198,7 +233,7 @@ def label_mask(word, ppu=128):
     xc, yc = W / 2.0, H / 2.0
     coef = (m[0, 0], m[0, 1], xc - m[0, 0] * xc - m[0, 1] * yc, m[1, 0], m[1, 1], yc - m[1, 0] * xc - m[1, 1] * yc)
     out = np.asarray(Image.fromarray(out, mode="F").transform((W, H), Image.AFFINE, coef, resample=Image.BICUBIC))
-    return _resize(np.clip(out, 0, 1), W // 2, H // 2), how
+    return _resize(np.clip(out, 0, 1), W // up, H // up), how
 
 
 def sign_mask(ppu=96):
