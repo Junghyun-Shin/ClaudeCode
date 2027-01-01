@@ -191,8 +191,10 @@ WALL_PLATE_W = (1.45, 1.70, 1.85)         # width of the clamp plates of the thr
 # the pool four fifths of what a plate reflects into frame 1 is sheen, which a face turned 15 degrees away
 # loses, so an edge rounded over 0.08 shows as a dark ring (0.7 to 0.8 of the plate) all round the head.
 WALL_BOLT_R, WALL_BOLT_H, WALL_BOLT_EDGE = 0.32, 0.12, 0.03
-WALL_SEAM_PLATE = (-16.03, 53.2, 3.3, 1.65)   # the one plate seen across an upright seam (frame 1, bottom row):
-#                                           centre X, Y, length, width
+# Plates across an upright seam: centre X, Y, length, width. Reference frame 1 shows three: one in the bottom row
+# and two on the left seam of the top row, 6.25 and 16.0 above the middle of the top channel (the upper one lies
+# above the product view). The other seam of the top row has none from the channel up to Y -30.
+WALL_SEAM_PLATES = [(-16.03, 53.2, 3.3, 1.65), (18.42, -16.75, 3.3, 1.65), (18.42, -26.5, 3.3, 1.65)]
 POLES_X = (3.92, 61.7)                    # the two tubes the unit hangs on
 POLE_Z, POLE_R = 1.4, 0.44
 # Flat block under the unit where a tube leaves it: width, depth and thickness, its rear edge at the back of the
@@ -1460,8 +1462,7 @@ def build_wall(sc, M, cfg):
                        z_band, z_band + 0.1, M["wall_band"]))
         h = WALL_RAIL_SEP[k] / 2 + RIM_W / 2 + 0.5
         plates += [(bx - WALL_PLATE_W[k] / 2, bx + WALL_PLATE_W[k] / 2, ry - h, ry + h) for bx in WALL_BRACKETS[k]]
-    sx, sy, sl, sw = WALL_SEAM_PLATE
-    plates.append((sx - sl / 2, sx + sl / 2, sy - sw / 2, sy + sw / 2))
+    plates += [(sx - sl / 2, sx + sl / 2, sy - sw / 2, sy + sw / 2) for sx, sy, sl, sw in WALL_SEAM_PLATES]
     # clamp plates lie on the rims; a round bolt head, painted over, in the middle of each
     bolts = []
     for i, (xa, xb, ya, yb) in enumerate(plates):
