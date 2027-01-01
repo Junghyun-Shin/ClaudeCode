@@ -223,9 +223,10 @@ LAMP_GLOW = (0.06, 0.45)
 # Towards the face the flank of the glass passes on LAMP_SPILL[0] times the filament's light. The lit glass is a
 # surface that shines, no brighter from the side than from the front, and so flat a glass alone leaves the face
 # dark. With 4.5 times the light and strength 1.5 the face 0.9 to 1.2 from the axis gains 1.3, 1.7, 0.3 and
-# 3.0 of 1000 in luminance (red, green, blue, SECONDS; unlit 16.3 to 23.8, so 8, 9, 1.6 and 12 percent) and
-# the ring 11.6, 12.9, 1.9 and 4.7 (unlit 6.7 to 9.8), seen from the front. The blue lamp is a quarter as
-# bright as the red and its light lies in the channel that counts least: the face gains 1.2 of 1000 in blue.
+# 2.8 of 1000 in luminance (red, green, blue, SECONDS; unlit 16.3 to 23.7, so 8, 9, 1.6 and 12 percent) and
+# the ring 11.6, 12.9, 1.9 and 4.8 (unlit 6.7 to 9.8), seen from the front at 192 samples (with 3 times the
+# light: 6, 7, 1.0 and 7.5 percent). The blue lamp is a quarter as bright as the red and its light lies in
+# the channel that counts least: the face gains 1.3 of 1000 in blue.
 # LAMP_SPILL[1]: the glass is back at its own brightness where a ray leaves it with this cosine to the board
 # normal (17 degrees above the face), which is flatter than any view of the board.
 LAMP_SPILL = (4.5, 0.30)
