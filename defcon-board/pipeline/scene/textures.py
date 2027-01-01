@@ -23,7 +23,12 @@ LABEL_BAR_GROW = 0.09                 # the film's letters are monoline: its bar
 LABEL_WORDS = {"DAYS": (8.5, -0.10, 0.50), "HOURS": (10.3, 0.18, 0.50), "MINUTES": (16.2, -0.04, 0.28),
                "SECONDS": (15.8, -0.08, 0.50)}
 SIGN_OUTER = (32.8, 6.6)
-SIGN_CAP = (1.0, 5.6)                 # cap top / bottom inside the outer rect
+# Cap top / bottom inside the outer rect. Between the members of the frame the letter block lies below the
+# middle: over the stems of D, E, F and N the red above the letters is 0.70 and 0.66 units high in the two
+# reference frames and the red below them 0.49 and 0.47 (edges of R - G fitted under a blur; a block in the
+# middle reads 0.48 above and 0.47 to 0.54 below). The block is 0.13 below the middle (frame 1: 0.126, frame
+# 2: 0.132, five stems each).
+SIGN_CAP = (1.13, 5.73)
 SIGN_TEXT_X = (2.6, 30.2)             # text left / right inside the outer rect
 
 
@@ -143,7 +148,8 @@ def sign_mottle(ppu=96, seed=SIGN_MOTTLE_SEED):
     0.29 at X 25 .. 29 and at X 32 .. 35, 0.19 to 0.22 at X 20 .. 25), where it does not go beyond 0.37 to
     0.40; over that it varies in soft blotches of one to five units (by a sixth of itself), with nothing finer
     than the grain of the film. Frame 1 alone has it rise from the upper to the lower edge (0.14 to 0.27); frame
-    2 shows the same height even (0.19 at the ends, 0.21 right of the zone), so that is not in the paint."""
+    2 shows the same height even (0.19 at the ends, 0.21 right of the zone), so that is not in the paint: it is
+    the image of a lamp in the coat (build.py, mat_sign_face)."""
     pw, ph = SIGN_OUTER
     W, H = int(round(pw * ppu)), int(round(ph * ppu))
     big = fractal_noise((H, W), beta=3.0, seed=seed, lo=3.0, hi=SIGN_SOFT)

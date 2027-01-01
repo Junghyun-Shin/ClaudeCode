@@ -991,12 +991,20 @@ def mat_gloss_paint(name, color, rough=0.08, var=0.10, dust=0.25, bevel=0.0006, 
 
 
 def mat_sign_face(name, mask_path, mottle_path, stain_path):
-    """Face of the sign: a matt red coat with the letters left open, on a pale translucent sheet. The red has
+    """Face of the sign: a red coat with the letters left open, on a pale translucent sheet. The red has
     paled unevenly, more in the middle of the sign than at its ends (the mottle map): where it has it is more
     orange and lighter. It is stained lighter and darker (the stain map), the letters a quarter as much. A thin
     layer of dust lies on the face (SIGN_DUST) and pales it from every side, a little more at a slant: the two
     reference frames, which look at it from below and from the right, both show the red washed out with neutral
-    grey. Lit from behind the coat is evenly red: what has paled is its surface."""
+    grey. Lit from behind the coat is evenly red: what has paled is its surface.
+    The coat mirrors (SIGN_GLOSS). In reference frame 1 the red field brightens from its upper to its lower
+    edge, in six bands from 0.050 to 0.100 in G and from 0.258 to 0.327 in R (display-linear), while the letters
+    brighten by 7 % and frame 2 has the field level from top to bottom. That is the image of the long lamp which
+    the painted frames below the sign mirror in the same frame (LAMP_SIGN_FACE): along the face it runs as it
+    does on the bottom member of the frame of the sign, and it fades out towards the upper edge. At its lower
+    edge the red coat shows 0.63 of what that member shows and the open sheet of the letters 0.19. With it the
+    six bands read 0.98 to 1.03 of frame 1 in G, 0.97 to 1.04 in R, and the letters 0.99 to 1.02 in G. The lobe
+    is narrow: frame 2 and the front view, which look 14 and 30 degrees past the lamp, get nothing from it."""
     t = NT(name)
     m = t.image(mask_path).outputs["Color"]
     pale = t.image(mottle_path).outputs["Color"]
@@ -1006,8 +1014,18 @@ def mat_sign_face(name, mask_path, mottle_path, stain_path):
     sheet = t.rgb(c709(0.885, 0.71, 0.595))
     # the red and the orange it pales towards. Reference frame 1, the field between the letters D and N sorted
     # by its green share: sRGB (143, 48, 38) at G/R 0.10, (150, 70, 54) at 0.20, (156, 86, 66) at 0.29 and
-    # (155, 97, 72) at 0.37; the map, which stays below 0.85, reaches the last at about 0.8
-    red_r = t.mix_rgb(pale, t.rgb(c709(0.745, 0.008, 0.003)), t.rgb(c709(0.86, 0.272, 0.152)))
+    # (155, 97, 72) at 0.37; the map, which stays below 0.85, reaches the last at about 0.8. Those colours hold
+    # what the coat mirrors as well. The orange of the paint itself is set with the image of the long lamp in
+    # place, on thirteen cells of 2.4 units along the field (G, render / film). While a wide weak mirror lobe
+    # brought the key into both frames it was (0.86, 0.34, 0.19): the zone around E and F read 1.00 of frame 1
+    # and 1.32 to 1.44 of frame 2, the field right of it 0.72 to 0.78 and 0.90 to 0.94, the whole field 0.89
+    # and 1.16. A sixth less green and blue under the narrow lobe gives 1.07 to 1.10 and 1.12 to 1.20 in the
+    # zone, 0.86 to 0.91 and 0.78 to 0.82 right of it, and 0.99 and 1.00 over the whole field.
+    # Frame 2 has the whole face, letters and red, paler and darker than frame 1 has it: its colours are those
+    # of the model mixed 28 % towards their own luminance, at 0.85 of the level (five bands of red and of
+    # letters then agree within 13 % in every channel, where frame 1 agrees within 6 % as it is). No red
+    # gives that in one frame and not in the other; frame 1 decided the colour.
+    red_r = t.mix_rgb(pale, t.rgb(c709(0.745, 0.008, 0.003)), t.rgb(c709(0.86, 0.285, 0.159)))
     refl = t.mix_rgb(1.0, t.mix_rgb(m, red_r, sheet), t.mix_f(t.math("MULTIPLY", m, 0.75), stain, 1.0),
                      blend="MULTIPLY")
     trans = t.mix_rgb(m, t.rgb(c709(0.60, 0.030, 0.022)), t.rgb(c709(0.80, 0.74, 0.64)))
@@ -1746,7 +1764,8 @@ LAMP_EDGE = 0.015                         # soft border of its openings
 # colour of the red field, 0.026 to 0.045 where the paint gives 0.027 to 0.030, highest at X 23 to 33, where
 # the image is brightest on the members below.
 LAMP_SIGN_FACE = dict(profile_x=((18.0, 0.400), (20.0, 0.448), (24.0, 0.678), (28.0, 0.758), (32.0, 0.721),
-                                 (36.0, 0.600), (40.0, 0.520), (44.0, 0.624), (48.0, 0.493), (48.9, 0.435)),
+                                 (36.0, 0.600), (40.0, 0.520), (44.0, 0.624), (46.0, 0.560), (47.2, 0.280),
+                                 (48.9, 0.240)),
                       profile_y=((13.9, 0.0), (19.7, 1.0)))
 LAMP_SIGN = (((18, 0.000), (20.5, 0.067), (25.5, 0.151), (30.5, 0.173), (35.5, 0.088), (40.5, 0.000)),
              ((17.05, 0.000), (18, 0.380), (20, 0.426), (24, 0.665), (28, 0.745), (32, 0.700), (36, 0.580), (40, 0.492), (44, 0.612), (48, 0.492), (48.9, 0.434)),
