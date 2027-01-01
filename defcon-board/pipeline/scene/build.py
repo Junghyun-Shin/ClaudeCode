@@ -86,7 +86,8 @@ TOP_STRIP_RISE = [(-8.0, 0.78), (-7.45, 1.0)]
 LIP_Y0 = 9.7             # upper edge of the lip along the bottom; its lower edge is the outer box
 LIP_PAINT = (14.0, 53.8)     # lip: painted between these X, bare under DAYS and under SECONDS (ragged ends)
 # Tone of the lip's metal along X: what the band reads in frame 1 over what the metal gives under the light of
-# the scene, by stations of 2 (by quarter units at the left end). The sRGB level of the frame's band at the peak
+# the scene, by stations of 2 (of 1 from X 0 to 4, where the frame's band falls from 0.061 to 0.044 at X 1 and
+# is back at 0.066 at X 4; by quarter units at the left end). The sRGB level of the frame's band at the peak
 # across it is 79, 72, 68, 63, 72, 67, 63, 67 and 69 under DAYS (X -4 to 12) and 67, 82, 83, 88, 90, 85, 83, 81
 # and 72 under SECONDS (X 54 to 70). With one tone for each end the model read 0.88, 0.77 and 0.80 of that at
 # X -4 to 0 and 1.07 to 1.15 from X 6 to 12, and 1.03 to 1.09 from X 54 to 58 but 0.82 to 0.88 from X 62 to 68:
@@ -96,8 +97,9 @@ LIP_PAINT = (14.0, 53.8)     # lip: painted between these X, bare under DAYS and
 # as the lower tip of the end strip beside it (0.31 linear against 0.29 to 0.32). Where the frames disagree the
 # tone lies between them: frame 1 has the band 0.048 at X 8 between 0.056 and 0.055 on either side and 0.065 at
 # X -2, frame 2 has it level from X 4 to 12 (0.0093 to 0.0099) and at its mean at X -2.
-LIP_TONE = [(-4.2, 2.3), (-3.6, 2.3), (-3.3, 1.40), (-2.8, 1.40), (-2.4, 0.93), (-2.0, 0.93), (0.0, 0.85), (2.0, 0.42),
-            (4.0, 0.57), (6.0, 0.46), (8.0, 0.325), (10.0, 0.48), (12.0, 0.54), (14.0, 0.54), (53.8, 0.92),
+LIP_TONE = [(-4.2, 2.3), (-3.6, 2.3), (-3.3, 1.40), (-2.8, 1.40), (-2.4, 0.93), (-2.0, 0.93), (0.0, 0.85), (1.0, 0.56),
+            (2.0, 0.47), (3.0, 0.42), (4.0, 0.60), (6.0, 0.46), (8.0, 0.325), (10.0, 0.48), (12.0, 0.51), (14.0, 0.54),
+            (53.8, 0.92),
             (54.3, 0.92), (56.0, 1.27), (58.0, 1.13), (60.0, 1.14), (62.0, 1.20), (64.0, 1.17), (66.0, 1.15),
             (68.0, 1.32), (70.0, 1.16)]
 RAIL_PAINT = (5.0, 5.7, 4.4)     # strips between the modules: bare above this height, painted below (frame 1)
