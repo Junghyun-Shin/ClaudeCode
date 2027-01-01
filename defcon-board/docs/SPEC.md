@@ -392,10 +392,12 @@ compared with the frames on matched patches in board coordinates (`pipeline/scen
 `pipeline/metrology/patches.py`). Values below are display-linear luminance ratios render / reference; 1.00
 is a match.
 
-The two frames are not lit alike. With the rig fitted to frame 1, frame 2 reads 0.85 and 0.37 on the wall
-beside the unit (left, right), 1.59 and 1.84 on the wall below it, 2.5 to 3.2 on the panel frames, 3.0 on the
-lip of the unit, 1.90 / 1.45 on the dark window glass and 1.32 / 1.20 on the label text (27 December 2026,
-2000 x 1054, 64 samples). In frame 2 the pool of light on the wall sits higher and further right, and the
+The two frames are not lit alike. With the rig fitted to frame 1, frame 2 reads 0.91 and 0.37 on the wall
+beside the unit (left, right), 1.60 and 1.79 on the wall below it, 1.47 to 1.75 on the panel frames beside
+black faces at 1.92, 2.97 on the lip of the unit, 2.61 and 1.66 on the face under the windows of HOURS and
+SECONDS, 1.76 and 2.08 on the LED cores, 1.91 / 1.46 on the dark window glass and 1.20 / 1.32 on the label text
+(1 January 2027, 2000 x 1054, 64 samples, the merged scene; on 27 December 2026 the panel frames read 2.5 to
+3.2). In frame 2 the pool of light on the wall sits higher and further right, and the
 face of the unit darkens downwards where in frame 1 it brightens. Frame 1 is the lighting reference; frame 2
 is used for geometry, for the LED dot profile, for the halo on the glass and to tell light from paint: a
 pattern that both frames show is in the paint, one that only frame 1 shows is in its light. The frames of
@@ -700,6 +702,91 @@ scale of the red lamp: red (1.0, 0.028, 0.0), green (0.215, 0.528, 0.048), blue 
 SECONDS, whose glass is browner, (1.514, 0.143, 0.0): the green a yellowish green and brighter than the red, the
 blue deep and a quarter as bright, SECONDS an orange red. Colours in the plate's colour space: key (1.043, 0.969, 0.795), wash (0.929, 1.0, 0.737), long lamp
 (0.942, 1.0, 0.707), dome (0.689, 0.92, 1.285). [M; I for the indicator lamps]
+
+## Known differences (1 January 2027)
+
+Where the model is known to differ from the two frames, in one place; the numbers stand in the sections named.
+None of them was left out of this list because it is small.
+
+Light
+- Frame 2 is lit otherwise than frame 1 and the rig follows frame 1 (Light, first paragraph). Rendered from the
+  camera of frame 2 the model is therefore brighter than the film on the face of the unit, on its bare lip (1.5 to
+  4 times), on the label letters (1.24 to 1.30) and on the painted frames (1.3 to 1.6 in level, matched in their
+  ratio to the black faces). The wall of frame 2 is neutral (six patches of the sheets: R/G 0.84 to 0.97, B/G
+  1.00 to 1.04) where the model's keeps the blue-green of frame 1 (0.56 to 0.67 and 1.06 to 1.34); in frame 1
+  the same patches agree within 0.05 in R/G and 0.08 in B/G (nine patches of the sheets). [M]
+- The shadow of the unit on the wall is longer than in frame 1: a strip of wall under the unit, 0.5 to 0.65 P
+  high on the left and 0.9 to 1.2 P on the right, is lit in the frame and dark in the model (Direction of the
+  lamps). [M]
+- The long lamp is a device: a rectangle with 162 fitted factors that carries what the painted frames and the sign
+  mirror in frame 1. Its image is right from that camera only; from the front it is absent but for lines one pixel
+  wide on rounded upper edges. Key and wash are kept out of the mirror images on the same members (The long
+  lamp). [I]
+- The darkest parts of frame 1 are not black (its 1 % point lies at 0.0018) and the model's are: what lies at
+  the black floor of the film (label plates, dark window glass, the band above the labels, the bays under the
+  sign) reads 0.45 to 0.79 (Blacks). [M]
+- No lens blur, grain or flare in the product: the film's LED dots bloom and the model's are crisp; the dot
+  profiles agree once the render is blurred like each frame (LEDs). [M; the choice is mine]
+
+Countdown unit
+- Indicator lamps, unlit: the film's glass is a darker jewel with an irregular, sharp, hook-shaped bright patch;
+  the model's a smooth bead with a soft bar of a glint. The ring of the red and green lamps is 1.41 and 1.31 of
+  the frame between 0.85 and 1.0 from the axis. The glass of the SECONDS lamp in frame 2 has 0.32 of the face,
+  the model 0.85. Lit, no frame shows them (Indicator lamps). [M]
+- Label lettering: the shapes of C, E, A, Y, H, S and R are the font's, fitted in width, stroke and bar only; the
+  M is drawn (Label text). [M]
+- The pale left end of the lip stands out more from the front than in either frame; the left end strip has its
+  pale lower end in frame 1 only (Bottom lip, End strips). [M]
+- The quarter unit of face between a rail and the left end of an access panel is lit face (0.024) where the frame
+  has it as dark as the rail's paint (0.019) (HOURS / MINUTES lower panel). [M]
+- Wear of the bare metal is the film's in extent, level and scale, not mark for mark (Module cells, Top strip,
+  Bottom lip). [M]
+
+DEFCON sign
+- Frame of the sign: no one paint gives its four members (left member 1.24 to 1.47 of frame 1 and 1.59 of frame
+  2, in frame 2 the top one 0.77 and the bottom one 1.41) (Outer frame). [M]
+- Red field: blotches in the film's layout and size, not blotch for blotch, and growing with the paling to the
+  right where the film's are alike at both ends; frame 2 has the whole face paler and darker than the model
+  (Red field, Dust on the face). [M]
+- Letters: by the edges of R - G the model's are 4.58 high against the film's 4.44 and 4.37, which takes the
+  red below them (0.33 and 0.40 against 0.49 and 0.47); by the edges of G the heights agree within 0.3 % in
+  frame 1 and 3.8 % in frame 2. An upright bold grotesque stands in for the face (Face). [M]
+
+Number panels
+- Panel 2 is lighter in the film than the other four, face and numeral (black face 0.77); left out of the light.
+  [M]
+- Unlit numerals: the film shows two thin bright lines on them and the model none (numeral 5: 0.85 in the brightest
+  tenth); the black faces of panels 3 and 2 read 0.0154 and 0.0155 in frame 1 against 0.0107 to 0.0123 on the
+  others, the model 0.011 to 0.012 on all five (The long lamp). [M]
+- Joints between the panel frames: the dark line of a joint reads 0.015 and 0.012 in frame 1 where the film has
+  0.024 and 0.020, and 0.004 in frame 2 where the film has 0.008 and 0.007. The bottom member of panel 3, which
+  its lit numeral lights, is not fitted. In frame 2 the film's frames grow lighter to the right and the model's
+  are level (Number panels, The long lamp). [M]
+- Places: in frame 1 the film's uprights lie up to 0.56 P from the model's and the bottom members 0.46 P lower;
+  in frame 2 the sign, the open frame and the tops of the panels lie 0.3 to 0.45 P higher and the bottoms of the
+  panels 0.7 P higher. The row of panels is 67.75 P long by frame 1 and 66.1 P by frame 2; the model has 66.7.
+  Within what the cameras allow (Reference cameras). [M]
+
+Wall and mounting
+- Rims: the two rims of the middle channel differ in level over 6 to 12 P in the film and read alike in the model
+  (1.17 and 0.83 in the table); the second row right of X 84 is darker in the frame (0.64 to 0.92). [M]
+- Lower left of frame 1: the rectified frame bends there by up to 1.15 P, which takes two patches off their
+  parts (`rims low L` 0.43, `wall L 44-54` 1.22). [M]
+- Tubes: the lit streak is wider than the film's (7.9 against 6.7 and 6.6 against 6.0 px in frame 1); the first
+  half unit under the unit is in shadow (0.45 to 0.57) where the frame has it lit; in frame 2 the light comes from
+  nearer its camera (Tubes). [M]
+- Channel between the rims: the model's lit strip is as bright left of the unit as right of it (sRGB 17, 25,
+  25) where frame 1 has 14, 22, 24 and 18, 27, 28, and it is 4 px high where the frame's is 2 to 3 (Band between
+  the rims). [M]
+- Bolt heads: the shadow under a head is darker than the film's (level 11 to 18 against 27 to 34 in frame 1); that
+  the top is glossier than its plate is inferred. [M, I]
+- Sheets: the pressed relief around the clusters is there, with depth and shape by choice; the finer half of the
+  contrast in the pool is sheen on a relief that the model has only in part (The surface of the sheets). [M, I]
+- Not in the model: the flag and its pole at the lower left of frame 1, and whatever stands beside the wall. [M]
+
+Product view
+- No frame shows the board from the front: the product view is a reconstruction from two oblique views, and what
+  lies far from the LED rows carries 1 to 3 % uncertainty in place (Verified facts). [I]
 
 ## Reference cameras (pixels, image 2000 x 1054, principal point at the centre)
 
