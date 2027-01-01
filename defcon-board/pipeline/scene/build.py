@@ -61,8 +61,12 @@ LABEL_TINT = ((1.11, 1.0, 0.87), (1.05, 1.0, 0.92), (1.0, 1.0, 1.0), (1.06, 1.0,
 TOP_STRIP_Y1 = -7.35     # lower edge of the strip along the top of the unit
 # Strip along the top: the dark paint is left above this height (X, Y), the lower edge is bare. Both frames show
 # a thin light line along the strip that takes most of its height between DAYS and HOURS and above MINUTES.
-TOP_STRIP_PAINT = [(1.0, -7.42), (4.5, -7.66), (12.0, -7.66), (13.5, -7.82), (17.0, -7.82), (19.5, -7.50), (31.0, -7.50),
-                   (33.5, -7.85), (41.5, -7.85), (43.0, -7.75), (51.0, -7.75), (53.0, -7.66), (62.8, -7.66), (65.2, -7.15)]
+TOP_STRIP_PAINT = [(1.0, -7.42), (4.5, -7.66), (12.0, -7.66), (13.5, -7.82), (17.5, -7.82), (20.0, -7.50), (27.0, -7.50),
+                   (29.5, -7.43), (32.0, -7.43), (33.8, -7.85), (41.5, -7.85), (43.5, -7.68), (47.5, -7.68), (49.0, -7.80),
+                   (51.0, -7.80), (53.5, -7.57), (63.6, -7.57), (65.4, -7.15)]
+# Over SECONDS the bare line of the top strip is thinner and brighter than elsewhere (frame 1: peak 0.022 to 0.025
+# against 0.018 to 0.022, on a strip that is 0.009 on average against 0.012 to 0.017): tone of the metal along X.
+TOP_STRIP_TONE = [(50.5, 0.39), (54.5, 0.54)]
 LIP_Y0 = 9.7             # upper edge of the lip along the bottom; its lower edge is the outer box
 LIP_PAINT = (14.0, 53.8)     # lip: painted between these X, bare under DAYS and under SECONDS (ragged ends)
 RAIL_PAINT = (5.0, 5.7, 4.4)     # strips between the modules: bare above this height, painted below (frame 1)
@@ -1879,17 +1883,19 @@ def build_scene(**kw):
     trim = c709(0.0360, 0.0430, 0.0537)
     # Bare metal of the strips. It is darker with grime towards the top of the unit: `tone` along Y is what the
     # strip reads in frame 1 over what the metal gives under the light of the scene, height by height. The strips
-    # between the modules (one curve for the three, which differ by their mottle only): half tone beside the
-    # labels, full from the upper edge of the windows down. Their paint ends at RAIL_PAINT, a height for each
-    # strip. Left end strip: dull above the paint and brightest at its lower tip, pale below the paint; its paint
-    # is darker and less blue than that of the other strips (frame 1: 0.0084 to 0.0098 at B/G 1.11 to 1.21 where
-    # their paint would read 0.0102 to 0.0125 at B/G 1.3). Right end strip: two tones in both frames, half of its
-    # full tone down to Y 2, full at Y 3.6 and two thirds of that at Y 9. The last knot of both end strips makes
-    # up for the key, which falls off over the lip: frame 1 has the strips level down to the corner. Both end
-    # strips are the same metal: at their lower ends frame 1 has them at R/G 0.99 to 1.07 and 0.89 to 1.0, B/G
-    # 0.77 to 0.85 and 0.83 to 0.99.
-    M["trim_top"] = mat_bare("trim_top", c709(0.151, 0.162, 0.168), grime=0.15, seed=6, scale=120.0, tone=0.39,
-                             mottle=1.5, paint=(dark, (None, None, None, TOP_STRIP_PAINT)), ragged=0.5)
+    # between the modules (one curve for the three, times RAIL_TONE): half tone beside the labels, full from the
+    # upper edge of the windows down. Their paint ends at RAIL_PAINT, a height for each strip. Top strip: one
+    # tone, and a lighter one over SECONDS. Left end strip: dull above the paint (a third of its tone at the top,
+    # three quarters at the ragged point where the paint begins), pale below it and brightest at its lower tip,
+    # under a key that is at half its level at that end of the unit; its paint is darker and less blue than that
+    # of the other strips (frame 1: 0.0084 to 0.0098 at B/G 1.11 to 1.21 where their paint would read 0.0102 to
+    # 0.0125 at B/G 1.3). Right end strip: two tones in both frames, half of its full tone down to Y 2, full at
+    # Y 3.6 and two thirds of that at Y 9. The last knot of both end strips makes up for the key, which falls
+    # off over the lip: frame 1 has the strips level down to the corner. Both end strips are the same metal: at
+    # their lower ends frame 1 has them at R/G 0.99 to 1.07 and 0.89 to 1.0, B/G 0.77 to 0.85 and 0.83 to 0.99.
+    M["trim_top"] = mat_bare("trim_top", c709(0.151, 0.162, 0.168), grime=0.15, seed=6, scale=120.0,
+                             tone=("x", TOP_STRIP_TONE), mottle=1.5, paint=(dark, (None, None, None, TOP_STRIP_PAINT)),
+                             ragged=0.5)
     M["rail"] = mat_bare("rail", c709(0.151, 0.162, 0.168), grime=0.55, seed=5,
                          tone=[("y", [(-7.0, 0.53), (-4.3, 0.64), (-2.6, 0.94), (-1.0, 1.14), (0.6, 1.03), (3.5, 1.03),
                                       (5.5, 0.88)]), ("x", list(zip(RAIL_X, RAIL_TONE)))],
