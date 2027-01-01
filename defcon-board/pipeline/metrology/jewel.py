@@ -1,11 +1,13 @@
-"""Colour of a small filament lamp seen through the coloured glass dome of an indicator lamp.
+"""Colour of a small filament lamp seen through the coloured glass of an indicator lamp.
 
     python -m pipeline.metrology.jewel
 
 Neither reference frame shows an indicator lamp lit, so their lit colours cannot be measured. They are derived
-instead: one and the same lamp (a black body at LAMP_K) behind each dome, and for every dome the transmission of
-an ordinary signal glass of its colour (GLASS, my choice). The result is the colour of each lit dome in linear
-Rec.2020 on one scale, the red lamp at peak 1: build.py carries these numbers (`LAMP_ON`).
+instead: one and the same lamp (a black body at LAMP_K) behind each glass, and for every glass the transmission
+of an ordinary signal glass of its colour (GLASS, my choice). The result is the colour of each lit lamp in linear
+Rec.2020 on one scale, the red lamp at peak 1. build.py carries these numbers as the last entry of each lamp in
+the dictionary `lens` of build_scene. The lamp built there is a clear dome over a dark coloured body in a well;
+the light that leaves the dome of a lit lamp has the colour computed here.
 
 CIE 1931 observer: the analytic fit of Wyman, Sloan and Shirley (2013). The script checks the fit against the
 chromaticities of the equal-energy spectrum and of black bodies at 2856 K and 6500 K before it prints anything
@@ -52,7 +54,7 @@ def _band(nm, sigma):
     return np.exp(-0.5 * ((LAM - nm) / sigma) ** 2)
 
 
-# Transmission of the four domes. Red: a ruby glass, long pass from 610 nm. Amber-red (the lamp of SECONDS, whose
+# Transmission of the four glasses. Red: a ruby glass, long pass from 610 nm. Amber-red (the lamp of SECONDS, whose
 # unlit glass is browner than the red one of DAYS): long pass from 590 nm. Green: a signal green, a band around
 # 528 nm. Blue: a cobalt glass, a band around 450 nm that also passes the far red.
 GLASS = {

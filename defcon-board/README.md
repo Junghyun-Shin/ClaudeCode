@@ -51,7 +51,7 @@ the countdown target, hold / resume / reset, exposure, room lights, sound and th
 
 Needs Python 3.11+ with `bpy` (Blender 5.x as a module), `numpy`, `scipy`, `opencv-python`, `OpenEXR`, `pillow`.
 
-    export DEFCON_TEXCACHE=/some/scratch/dir
+    export DEFCON_TEXCACHE=/some/scratch/dir    # lettering maps, one folder for each state of textures.py
     python -m pipeline.bake.bake render   --tier 2k --work /some/work/dir --quality final
     python -m pipeline.bake.bake assemble --tier 2k --work /some/work/dir --plates app/plates
     python -m pipeline.bake.bake verify   --tier 2k --work /some/work/dir --plates app/plates

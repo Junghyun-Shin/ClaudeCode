@@ -7,9 +7,11 @@ Usage (from the repository's defcon-board directory, with the bpy virtualenv):
 Writes <out>.exr (multilayer, scene-linear Rec.2020), <out>.png (display transform) and <out>.json.
 """
 import argparse
+import glob
+import hashlib
 import json
 import os
-import sys
+import shutil
 import time
 
 t_start = time.perf_counter()
@@ -125,6 +127,31 @@ def setup(scene, vl, args, cam):
     r.use_file_extension = False
 
 
+def texture_cache(root):
+    """{name: path} of the texture maps for this state of the lettering, drawn on first use.
+
+    The maps depend on textures.py and on the fonts it reads and on nothing else, so they lie in a folder named
+    after a hash of those files: checkouts with different lettering share one root without reading each
+    other's maps, and a change of textures.py needs no clean-up. (A cache that was taken whenever it existed
+    gave the old lettering after such a change, without a message, and the bake's check renders with it.)
+    """
+    h = hashlib.sha256()
+    for f in [textures.__file__, *sorted(glob.glob(os.path.join(textures.FONTS, "*.ttf"))), textures.SIGN_FONT]:
+        h.update(os.path.basename(f).encode())
+        with open(f, "rb") as fh:
+            h.update(fh.read())
+    path = os.path.join(root, h.hexdigest()[:16])
+    if not os.path.isdir(path):
+        tmp = f"{path}.tmp{os.getpid()}"
+        os.makedirs(tmp, exist_ok=True)
+        textures.build_all(tmp)
+        try:
+            os.rename(tmp, path)                # all or nothing; another process may have been faster
+        except OSError:
+            shutil.rmtree(tmp, ignore_errors=True)
+    return {os.path.splitext(f)[0]: os.path.join(path, f) for f in sorted(os.listdir(path))}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--view", default="front")
@@ -152,7 +179,8 @@ def main(argv=None):
     ap.add_argument("--outset", type=float, default=0.7,
                     help="outset strength of the display transform; the default is that of the plate (bake.py DISPLAY)")
     ap.add_argument("--save-blend", default="")
-    ap.add_argument("--texcache", default=os.environ.get("DEFCON_TEXCACHE", "/tmp/defcon_texcache"))
+    ap.add_argument("--texcache", default=os.environ.get("DEFCON_TEXCACHE", "/tmp/defcon_texcache"),
+                    help="root of the texture cache (one folder for each state of textures.py, see texture_cache)")
     args = ap.parse_args(argv)
 
     digits, level = parse_state(args.state)
@@ -174,8 +202,7 @@ def main(argv=None):
     kw = json.loads(args.cfg) if args.cfg else {}
     if args.split_lights:
         kw["split_lights"] = True
-    tex, texinfo = textures.build_all(args.texcache) if not os.path.exists(os.path.join(args.texcache, "nameplate.png")) \
-        else ({os.path.splitext(f)[0]: os.path.join(args.texcache, f) for f in os.listdir(args.texcache)}, {})
+    tex = texture_cache(args.texcache)
     t0 = time.perf_counter()
     scene, vl, cfg, sc = build.build_scene(active=active, values=values, textures=tex, **kw)
     if not args.groups:

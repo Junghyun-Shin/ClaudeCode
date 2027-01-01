@@ -6,12 +6,11 @@ balance of the lights is a weighted sum of those passes; this tool finds the wei
 the reference frame in a set of matched patches (pipeline/metrology/patches.py), and prints the comparison.
 
 Usage:
-  python -m pipeline.scene.calib table f1=<f1.exr> f2=<f2.exr> [--w key_0=1,led=0.3,...] [--contrast 1.2]
-  python -m pipeline.scene.calib fit   f1=<f1.exr> f2=<f2.exr> [--free key_0,key_1,...] [--w ...]
+  python -m pipeline.scene.calib table f1=<f1.exr> f2=<f2.exr> [--w key_pool=1,led=0.3,...] [--contrast 1.2]
+  python -m pipeline.scene.calib fit   f1=<f1.exr> f2=<f2.exr> [--free key_pool,wall_wash,...] [--w ...]
   python -m pipeline.scene.calib png   f2=<f2.exr> --out <file.png> [--w ...]
 """
 import argparse
-import sys
 
 import cv2
 import numpy as np
@@ -57,9 +56,11 @@ KEY = ("key_pool",)
 
 
 def compose(layers, w):
-    """Weighted sum of the light classes. Besides one gain per class there are joint parameters: `fill` and
-    `key` (gains of all fill / key lights) and `keycol_r`, `keycol_b`, `fillcol_r`, `fillcol_b`, `washcol_r`,
-    `washcol_b` (red and blue multipliers of the key / fill / wall wash colour, green fixed)."""
+    """Weighted sum of the light classes. Besides one gain per class there are joint parameters: `fill` (gain
+    of the fill lights), `key` (one more gain of `key_pool`, which holds `key_frames`: NOT of the whole emitter
+    room.key, whose other lamps `wall_wash` and `long_lamp` have their own gains) and `keycol_r`, `keycol_b`,
+    `fillcol_r`, `fillcol_b`, `washcol_r`, `washcol_b` (red and blue multipliers of the colour of the key pool /
+    the fill / the wall wash, green fixed)."""
     img = None
     kc = np.array([w.get("keycol_r", 1.0), 1.0, w.get("keycol_b", 1.0)])
     fc = np.array([w.get("fillcol_r", 1.0), 1.0, w.get("fillcol_b", 1.0)])
