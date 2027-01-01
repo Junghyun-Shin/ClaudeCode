@@ -235,27 +235,27 @@ both):
 
 | Gate | Limit | Measured |
 | --- | --- | --- |
-| T3 mean / max relative error, default weights | 5e-4 / 3e-3 | 1.44e-4 / 4.95e-4 |
-| T3, random scalar weights | | 1.54e-4 / 5.01e-4 |
-| T3, random RGB weights | | 1.46e-4 / 4.97e-4 |
-| T3 with the 16-bit target forced (worst mean and worst maximum of four sets) | | 2.65e-4 / 2.24e-3 |
-| T4 glare off, max abs error, peak 1 (worst of sRGB / P3, two weight sets) | 2e-3 | 2.83e-4 |
-| T4 glare off, max abs error, peak 4 | 2e-3 | 6.96e-4 |
+| T3 mean / max relative error, default weights | 5e-4 / 3e-3 | 1.44e-4 / 5.00e-4 |
+| T3, random scalar weights | | 1.54e-4 / 5.02e-4 |
+| T3, random RGB weights | | 1.46e-4 / 5.00e-4 |
+| T3 with the 16-bit target forced (worst mean and worst maximum of four sets) | | 2.69e-4 / 2.16e-3 |
+| T4 glare off, max abs error, peak 1 (worst of sRGB / P3, two weight sets) | 2e-3 | 2.88e-4 |
+| T4 glare off, max abs error, peak 4 | 2e-3 | 6.23e-4 |
 | T4 glare on, mean abs error relative to peak | 1e-2 | 3.03e-6 |
-| T4 glare energy (sum with glare / sum without, minus 1) | 1e-2 | 1.4e-6 |
+| T4 glare energy (sum with glare / sum without, minus 1) | 1e-2 | 1.0e-6 |
 | T5 canvas at 1:1 against `to_srgb8`, mean abs difference | 2/255 | 0.25/255 (max 1) |
 
 ## Known limits
 
 - **16-bit accumulation at peak 4.** When a backend cannot blend into a 32-bit float target, the sum is
   formed in `rgba16float`, as the specification prescribes. T3 still passes, and T4 passes at peak 1 (max
-  abs error 9.2e-4). At peak 4 with glare off the max abs error is 2.35e-3 (sRGB) and 1.90e-3 (P3) against
-  the limit of 2e-3. The limit is absolute on a range of 0..4, the resolution of a half float is 2^-11 =
+  abs error 9.38e-4). At peak 4 with glare off the max abs error is 2.13e-3 (sRGB, over the limit of 2e-3) and
+  1.73e-3 (P3, within it). The limit is absolute on a range of 0..4, the resolution of a half float is 2^-11 =
   4.9e-4 relative, and the matrix and the tone curve amplify the rounding. The reference driver of the
   tests measures how far a 16-bit target can get at all (`sixteen_bit_floor` in
   `app/tests/lib/reference.py`): the exact sum of the half-float tiles, rounded once to the nearest half
-  float, gives 1.0e-3 (sRGB) and 8.0e-4 (P3) on the installed 1k plate with default weights; the same sum
-  without that rounding gives 5.5e-4 and 4.4e-4, which is what the 32-bit target measures. So the limit is
+  float, gives 1.05e-3 (sRGB) and 8.45e-4 (P3) on the installed 1k plate with default weights; the same sum
+  without that rounding gives 5.56e-4 and 4.43e-4, which is what the 32-bit target measures. So the limit is
   within reach of a 16-bit sum that is rounded a single time; the engine rounds once per draw, and the
   baked plate needs up to 116 draws (on the development plate with its 27 draws the same path measured
   2.72e-3 and 2.24e-3, and there even a single rounding gave 2.23e-3 and 1.73e-3). The tests report the
