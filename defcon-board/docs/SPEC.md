@@ -66,28 +66,28 @@ LED of the first digit. The LED emitting surfaces define Z = 0.
 ## Number panels 5 4 3 2 1
 
 Five square panels, left to right 5, 4, 3, 2, 1. Boxes from X -0.5, pitch 13.4, each 13.1 wide; Y 24.3 .. 37.4;
-dark olive frame 0.45 (0.40 to 0.51 in frame 1), standing out 0.06 over its box on the left and on the right; matte black face; the numerals are flat pieces of a white translucent sheet (stroke about 1.45) set
-into the face flush, smooth on the front, lit from behind when active, pale blue-grey when unlit. Lit in both
-frames: 3. [M]
+dark olive frame 0.45 (0.40 to 0.51 in frame 1), standing out 0.06 over its box on the left and on the right; matte
+black face; the numerals are flat pieces of a white translucent sheet (stroke about 1.45) set into the face flush,
+smooth on the front, lit from behind when active, pale blue-grey when unlit. Lit in both frames: 3. [M]
 
 Paint of the frames, and of the open frame under the sign: a dark olive with a satin sheen (linear Rec.709 0.0526,
-0.0702, 0.0407: R/G 0.75, B/G 0.58). Frame 1 looks at the members within ten degrees of the mirror direction of
-the key lamp: two thirds of what it shows of a member is the warm sheen of the lamp (linear R/G 1.09, measured
-with the paint set to black) and one third the paint; from the front it is the other way round. The members are
-measured where they lie (frame 1 has the two uprights between 4 and 3 0.2 to 0.3 left of where its camera puts
-them). There the uprights read R/G 0.89 .. 0.91, the top members of the panels 0.93 .. 0.95 and the members of the frame under the
-sign 0.96 .. 1.07, with B/G 0.61 .. 0.77. One paint lies between them: model 0.94 .. 0.96 on the uprights, 0.94 ..
-0.95 on the top members, 0.96 .. 0.99 on the frame under the sign, B/G 0.68 .. 0.70 (the greener paint before,
-R/G 0.63, had 0.89 .. 0.92, 0.90 and 0.91 .. 0.94; yellower ones, R/G 0.82 and 0.88, take the uprights to 0.98
-and 1.00). Levels, model / frame 1: uprights 0.99 and 1.00 (between 4 and 3), 0.91 and 1.26 (between 3 and 2),
-frame under the sign 0.91 .. 1.09. Along the top member of panel 4 the frame brightens from 0.070 (X 14 .. 16.3)
-to 0.132 (X 18 .. 25) where the model is level (0.097 and 0.094): light, not paint. Seen from the front an
-upright reads sRGB (49, 57, 46) and a top member (53, 60, 48), before (47, 57, 47) and (50, 60, 50): the same
-luminance, R/G 0.76 .. 0.83 over all members for 0.67 .. 0.74. Frame 2 shows the members near the black floor of the film (uprights
-0.011 beside faces of 0.008, neutral) and not their hue. It has them at 0.16 of the unlit numerals where the
-model has 0.5, which a darker paint with more sheen would give; but then the sheen alone would set the hue of
-the uprights in frame 1 (R/G above 1.0 for 0.89 .. 0.91), so the depth of the paint is kept. [M; one paint for
-all members and its depth: I]
+0.0702, 0.0407: R/G 0.75, B/G 0.58). Frame 1 looks at the members within ten degrees of the mirror direction of the
+key lamp: two thirds of what it shows of a member is the warm sheen of the lamp (linear R/G 1.09, measured with the
+paint set to black) and one third the paint; from the front it is the other way round. The members are measured
+where they lie (frame 1 has the two uprights between 4 and 3 0.2 to 0.3 left of where its camera puts them). There
+the uprights read R/G 0.89 .. 0.91, the top members of the panels 0.93 .. 0.95 and the members of the frame under
+the sign 0.96 .. 1.07, with B/G 0.61 .. 0.77. One paint lies between them: model 0.94 .. 0.96 on the uprights, 0.94
+.. 0.95 on the top members, 0.96 .. 0.99 on the frame under the sign, B/G 0.68 .. 0.70 (the greener paint before,
+R/G 0.63, had 0.89 .. 0.92, 0.90 and 0.91 .. 0.94; yellower ones, R/G 0.82 and 0.88, take the uprights to 0.98 and
+1.00). Levels, model / frame 1: uprights 0.99 and 1.00 (between 4 and 3), 0.91 and 1.26 (between 3 and 2), frame
+under the sign 0.91 .. 1.09. Along the top member of panel 4 the frame brightens from 0.070 (X 14 .. 16.3) to 0.132
+(X 18 .. 25) where the model is level (0.097 and 0.094): light, not paint. Seen from the front an upright reads
+sRGB (49, 57, 46) and a top member (53, 60, 48), before (47, 57, 47) and (50, 60, 50): the same luminance, R/G 0.76
+.. 0.83 over all members for 0.67 .. 0.74. Frame 2 shows the members near the black floor of the film (uprights
+0.011 beside faces of 0.008, neutral) and not their hue. It has them at 0.16 of the unlit numerals where the model
+has 0.5, which a darker paint with more sheen would give; but then the sheen alone would set the hue of the
+uprights in frame 1 (R/G above 1.0 for 0.89 .. 0.91), so the depth of the paint is kept. [M; one paint for all
+members and its depth: I]
 
 | Item | Value (P) | Mark |
 |---|---|---|
