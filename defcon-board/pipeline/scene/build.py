@@ -11,7 +11,6 @@ its own light group (emitter id with dots replaced by underscores). Emitters not
 zero strength so that they cost no samples.
 """
 import math
-import os
 import warnings
 
 import bpy  # noqa: I001  (bpy must be imported before bmesh)
@@ -402,37 +401,6 @@ def c709(r, g=None, b=None):
     return (float(v[0]), float(v[1]), float(v[2]), 1.0)
 
 
-def srgb(r, g, b):
-    """8-bit sRGB -> linear Rec.2020 RGBA."""
-    def lin(u):
-        u = u / 255.0
-        return u / 12.92 if u <= 0.04045 else ((u + 0.055) / 1.055) ** 2.4
-    return c709(lin(r), lin(g), lin(b))
-
-
-def blackbody2020(T):
-    """Planckian colour at T kelvin as linear Rec.2020, normalised to luminance 1 (CIE 1931 2 degree,
-    Wyman et al. analytic colour matching functions)."""
-    lam = np.arange(380.0, 781.0, 5.0)
-    t1 = (lam - 442.0) * np.where(lam < 442.0, 0.0624, 0.0374)
-    t2 = (lam - 599.8) * np.where(lam < 599.8, 0.0264, 0.0323)
-    t3 = (lam - 501.1) * np.where(lam < 501.1, 0.0490, 0.0382)
-    xb = 0.362 * np.exp(-0.5 * t1 * t1) + 1.056 * np.exp(-0.5 * t2 * t2) - 0.065 * np.exp(-0.5 * t3 * t3)
-    t1 = (lam - 568.8) * np.where(lam < 568.8, 0.0213, 0.0247)
-    t2 = (lam - 530.9) * np.where(lam < 530.9, 0.0613, 0.0322)
-    yb = 0.821 * np.exp(-0.5 * t1 * t1) + 0.286 * np.exp(-0.5 * t2 * t2)
-    t1 = (lam - 437.0) * np.where(lam < 437.0, 0.0845, 0.0278)
-    t2 = (lam - 459.0) * np.where(lam < 459.0, 0.0385, 0.0725)
-    zb = 1.217 * np.exp(-0.5 * t1 * t1) + 0.681 * np.exp(-0.5 * t2 * t2)
-    lm = lam * 1e-9
-    spd = 1.0 / (lm ** 5 * (np.exp(1.4388e-2 / (lm * T)) - 1.0))
-    X, Y, Z = (spd * xb).sum(), (spd * yb).sum(), (spd * zb).sum()
-    M = np.array([[1.7166512, -0.3556708, -0.2533663], [-0.6666844, 1.6164812, 0.0157685],
-                  [0.0176399, -0.0427706, 0.9421031]])
-    v = M @ np.array([X / Y, 1.0, Z / Y])
-    return (float(v[0]), float(v[1]), float(v[2]))
-
-
 # ------------------------------------------------------------------------------------------ mesh helpers
 def P3(x, y, z):
     return (x * S, z * S, -y * S)
@@ -440,7 +408,6 @@ def P3(x, y, z):
 
 class Scene:
     def __init__(self):
-        self.objs = {}
         self.coll = None
 
     def link(self, obj):
@@ -625,21 +592,6 @@ def cylinder_x(y, z, x0, x1, r, seg=20):
         faces.append((s, s2, seg + s2, seg + s))
     faces.append(tuple(range(seg - 1, -1, -1)))
     faces.append(tuple(range(seg, 2 * seg)))
-    return verts, faces
-
-
-def ring_z(cx, cy, z0, z1, r_out, r_in, seg=32):
-    """Ring (bezel) around the board Z axis: front face at z0, back at z1."""
-    verts, faces = [], []
-    for z, r in ((z0, r_out), (z0, r_in), (z1, r_in), (z1, r_out)):
-        for s in range(seg):
-            t = 2 * math.pi * s / seg
-            verts.append((cx + r * math.cos(t), cy + r * math.sin(t), z))
-    for k in range(4):
-        a, b = k * seg, ((k + 1) % 4) * seg
-        for s in range(seg):
-            s2 = (s + 1) % seg
-            faces.append((a + s, b + s, b + s2, a + s2))
     return verts, faces
 
 
@@ -1038,7 +990,7 @@ def mat_bare(name, color, grime=0.5, rough=0.6, seed=0.0, scale=60.0, tone=1.0, 
                                            t.math("SUBTRACT", speck, 0.5)), ragged)
         for rc in rects if isinstance(rects, list) else [rects]:
             w = rc[4] if len(rc) > 4 else 1.0
-            soft = 0.125 * ragged * w
+            half = 0.125 * ragged * w
             mr = 1.0
             for axis, lo, hi in (("x", rc[0], rc[2]), ("y", rc[1], rc[3])):
                 pos = t.math("ADD", board[axis], wander if w == 1.0 else t.math("MULTIPLY", wander, w))
@@ -1046,7 +998,7 @@ def mat_bare(name, color, grime=0.5, rough=0.6, seed=0.0, scale=60.0, tone=1.0, 
                     if end is not None:
                         end = t.curve(board["x"], end) if isinstance(end, list) else end
                         mr = t.math("MULTIPLY", mr, t.ramp(t.math("MULTIPLY", t.math("SUBTRACT", pos, end), sign),
-                                                           -soft, soft))
+                                                           -half, half))
             m = mr if m is None else t.math("MAXIMUM", m, mr)
     if m is not None:
         pc = paint[0] if paint is not None else c709(0.012, 0.011, 0.008)
@@ -1397,7 +1349,7 @@ def planar_uv(x0, y0, x1, y1):
     return lambda v: ((v[0] - x0) / (x1 - x0), 1.0 - (v[1] - y0) / (y1 - y0))
 
 
-def build_unit(sc, M, tex, cfg):
+def build_unit(sc, M, cfg):
     X0, X1, Y0, Y1 = L.UNIT_X0, L.UNIT_X1, L.UNIT_Y0, L.UNIT_Y1
     wins = [window_rect(i) for i in range(4)]
     labels = [(cell_centre(i) - LABEL_W / 2, LABEL_Y0, cell_centre(i) + LABEL_W / 2, LABEL_Y1) for i in range(4)]
@@ -1570,9 +1522,10 @@ def build_panels(sc, M, cfg):
                  zp + 0.04, PANEL_ZB - t - 0.01, M["lightbox"])
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
         eid = f"level.{n}"
-        # The lamps behind the face. They are emitting meshes, not point lights: with light linking in the
-        # scene (the shuttered key) Cycles weights point lights wrongly (measured: 1.7 times too bright on
-        # the linked objects), while meshes are not affected. bake.py checks this for every emitter.
+        # The lamps behind the face. They are emitting meshes, not point lights: when the key was shuttered
+        # with light linking, Cycles weighted point lights wrongly (measured: 1.7 times too bright on the
+        # linked objects), while meshes were not affected. Nothing is linked any more (the shutters are masks
+        # in the lamps' own shaders, see RIG); the meshes stay. bake.py checks the sum for every emitter.
         parts = [dome_verts(cx + dx, cy + dy, 2.25 + 0.35, 0.35, 0.35, seg=12, rings=5)
                  for dx in BULB_DX for dy in BULB_DY]
         ob = merged(sc, f"bulbs_{n}", parts, M[f"emit_{eid}"], smooth=True)
@@ -1784,12 +1737,13 @@ def _aim(target, az, el, dist):
             target[2] - dist * math.cos(a) * math.cos(e))
 
 
-# The room light (docs/SPEC.md, "Lighting", says what the reference frames constrain and what is a choice).
+# The room light (docs/SPEC.md, "Light, colour and materials", says what the reference frames constrain and
+# what is a choice).
 # key  : two lamps at the same place, in front of the board, 8 degrees to the left and 27 degrees up; the frames
 #        give that direction (within two degrees) three times over (the shadows on the unit, the shadow of the
 #        unit and of the number panels on the wall, the shadows of the two tubes). `key_pool` is shuttered to
-#        the board: it lights the unit, the sign, the frame under the sign, the number panels and the two tubes
-#        between the unit and the panels, and nothing of the wall (KEY_MASK). `wall_wash` lights the wall, and
+#        the board: it lights the unit, the sign, what lies inside the frames of the number panels and the two
+#        tubes between the unit and the panels, and nothing of the wall (KEY_MASK). `wall_wash` lights the wall, and
 #        what hangs in front of it, below a soft slanted border (WASH_MASK).
 #        The shutters are a mask in the light's own shader: every ray of the lamp is tested where it crosses
 #        the plane of the opening. Cycles' light linking would do the same but, as measured here, it then
@@ -1830,8 +1784,11 @@ RIG = {
                       loc=_aim((33.0, 25.3, 0.2), *LAMP_DIR), size=(184.0, 70.0), rel=0.363,
                       color="lamp_color", mask="lamp", diffuse=False),
 }
-RIG["key_frames"] = dict(RIG["key_pool"], mask="frame_key", mirror=False)
-RIG["wash_frames"] = dict(RIG["wall_wash"], mask="frame_wash", mirror=False)
+# The two copies follow their lamps: a build option that moves, resizes or scales `key_pool` or `wall_wash`
+# (`rig`, `rig_gain`) acts on the copy as well, and `mask_key: False`, which opens the key to everything, leaves
+# `key_frames` out (the frames would have the key twice).
+RIG["key_frames"] = dict(RIG["key_pool"], mask="frame_key", mirror=False, same="key_pool")
+RIG["wash_frames"] = dict(RIG["wall_wash"], mask="frame_wash", mirror=False, same="wall_wash")
 # Shutter openings: (x0, y0, x1, y1, z) or (x0, y0, x1, y1, z, options) in board units. The ray of every light
 # sample is tested where it crosses the plane Z = z (with "lean": the wall plane, wall_z); a ray that passes an
 # opening lights everything along it, so an opening for a part follows the silhouette of that part. Openings
@@ -1844,7 +1801,9 @@ RIG["wash_frames"] = dict(RIG["wall_wash"], mask="frame_wash", mirror=False)
 # lamp passes its openings only where it also passes one of its windows, "hole": rectangles (x0, y0, x1, y1)
 # that are left out of this opening, shade or window.
 # The build option `key_mask` or `wash_mask` (same form, lists allowed) replaces a mask for one render, and
-# `masks` (name of the mask in RIG -> list) any of them.
+# `masks` (name of the mask in RIG -> list) any of them. The masks of the two frame copies (`frame_key`,
+# `frame_wash`) are the complements of KEY_MASK and WASH_MASK on the painted frames and do not follow a
+# replaced mask: whoever replaces one gives the other through `masks`.
 #
 # Run of the key along Y over the unit and the sign (reference frame 1), as a factor on the level of the lamp.
 # The face of the unit is one paint from the labels down: beside the windows it brightens downwards by 1.75
@@ -2228,9 +2187,14 @@ def build_lights(sc, cfg):
     gain = cfg.get("rig_gain", {})
     for name, r in RIG.items():
         r = dict(r)
+        same = r.get("same")                    # a copy of another lamp follows that lamp's options
+        if same:
+            if r["mask"] == "frame_key" and not cfg.get("mask_key", True):
+                continue
+            r.update(cfg.get("rig", {}).get(same, {}))
         r.update(cfg.get("rig", {}).get(name, {}))
         base = val.get(r["emitter"], 0.0) if r["emitter"] in act else 0.0
-        energy = base * r["rel"] * gain.get(name, 1.0)
+        energy = base * r["rel"] * gain.get(name, 1.0) * (gain.get(same, 1.0) if same else 1.0)
         if r["kind"] == "SPOT":
             li = bpy.data.lights.new(name, type="SPOT")
             li.spot_size = math.radians(r["cone"])
@@ -2460,7 +2424,6 @@ def build_scene(**kw):
     M["glass"] = mat_glass("glass", tint=cfg["glass_tint"], haze=cfg["glass_haze"], dust=cfg["glass_dust"])
     M["cavity"] = mat_plain("cavity", c709(0.006, 0.006, 0.006), rough=0.85)
     M["module"] = mat_module("module", c709(*cfg["module_color"]), seed=8)
-    M["rivet"] = mat_plain("rivet", (0.42, 0.43, 0.43, 1.0), rough=0.42, metallic=1.0)
     M["screw"] = mat_plain("screw", (0.70, 0.71, 0.71, 1.0), rough=0.30, metallic=1.0)
     # black ring of an indicator lamp: matte, without gloss (a gloss would mirror the fill as a grey veil)
     M["lamp_bezel"] = mat_plain("lamp_bezel", c709(0.023, 0.023, 0.024), rough=0.9, spec=0.0)
@@ -2587,8 +2550,7 @@ def build_scene(**kw):
                                var=0.15, grain=0.1, wear=0.10, wear_scale=40.0, seed=14, dust=0.4)
     M["pilaster"] = mat_paint("pilaster", c709(0.074, 0.076, 0.076), rough=0.6, spec=0.3, var=0.15, seed=16)
 
-    sc.flag_mat = mat_plain("flag", (0.0, 0.0, 0.0, 1.0), rough=1.0, spec=0.0)
-    build_unit(sc, M, tex, cfg)
+    build_unit(sc, M, cfg)
     build_leds(sc, M, cfg)
     build_sign(sc, M, cfg)
     build_panels(sc, M, cfg)
