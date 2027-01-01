@@ -172,54 +172,64 @@ ACCESS_Y0, ACCESS_Y1 = 7.7, LIP_Y0
 ACCESS_DX = 0.25
 ACCESS_T = 0.26
 MOD_X0, MOD_X1, MOD_Y0, MOD_Y1 = -0.67, 3.67, -0.5, 6.5       # face of a digit module around its LEDs
-# Indicator lamps, unlit in both frames: a dome of clear glass over a coloured base, in a flat black ring.
-# Ring: frame 1 (13 pixels per unit across and 10.5 up, from 40 degrees below) shows a dark disc. Its edge,
-# seen from the middle between the lamp's two screws, is a circle of radius 0.90, 0.86 and 0.85 (red, green,
-# blue; SECONDS, which has no screws, 0.84) by a measure that gives 0.86 for the ring of 0.84 built here. The
-# green and the blue disc are centred between their screws within 0.04; the red one lies 0.09 left of that
-# middle and 0.07 below it, the one of SECONDS 0.14 right of its nominal place. In frame 2 (from 50 degrees to
-# the right) the three of DAYS measure 0.86 to 0.88 and lie within 0.05 of the middle between their screws from
-# left to right, so the edge stands no more than 0.05 off the face.
-# Glass: smaller than the ring. Frame 2 shows it as a lighter disc 1.0 wide, centred between the screws, with a
-# black crescent 0.3 wide beyond it (blue lamp, 10 pixels per unit) and 0.95 to 1.0 wide on the SECONDS lamp (17
-# pixels per unit); in frame 1 the colour of the blue glass ends 0.5 either side of the centre.
-# Dome and base: in frame 1 the key's glint stands 0.15 to 0.22 above the line of the two screws, which are on
-# the face, and a point h above the face is drawn 0.82 h higher in that frame: the glass mirrors the key 0.2 to
-# 0.3 above the face. Its colour lies deeper: frame 2 shows it centred in the ring, and in frame 1 its middle is
-# 0.07 to 0.13 above the screws' line, under the glint. So the glass is a clear dome that rises 0.29 from the
-# ring (part of a sphere of radius 0.58, its top 0.32 above the face) and the colour is a base under it, level
-# with the ring: the glint then stands 0.16 above the screws' line and the middle of the colour 0.05.
-# Base: its colour is strongest in the middle. Within 0.25 of the axis the glass of frame 1 reads 20.8 to 25.6
-# of 1000 (median; the face 17.6 to 22.9), from there to its edge at 0.5 only 6.2 to 8.1, hardly more than the
-# black ring (5.5 to 6.4).
-# Gloss: the dome mirrors the key as a small glint, and on its crown only: lower down a gloss would mirror the
-# fill of this scene, which stands for a room that the film's glass does not show (below the glint the two
-# channels that are not the lamp's colour read 5.5 to 8.8, as the black ring does). Both frames show the glint
-# as a bar that is wider than high: above half its peak it measures 0.28 to 0.43 by 0.17 to 0.35 in frame 1 and
-# 0.23 to 0.30 by 0.07 to 0.12 in frame 2, where it covers 0.02 to 0.03 square units. The key of this scene is
-# a round lamp, and its glint on a dome is round (0.20 to 0.25 by 0.22 to 0.28 with a roughness of 0.47). So the
-# gloss spreads 1.5 times as far sideways and two thirds as far up and down: 0.25 to 0.30 by 0.13 to 0.17 in
-# frame 1, 0.25 to 0.27 by 0.12 to 0.15 in frame 2 (0.03 to 0.04 square units).
-LAMP_RING = (0.84, 0.03)                  # black ring: outer radius, thickness
-LAMP_LENS = (0.50, 0.29)                  # glass: radius of its foot on the ring, rise of the dome above it
-LAMP_BASE = (0.18, 0.38, 0.40)            # base: full colour up to the first radius, this share of it from the second
-# LAMP_GLOSS: roughness of the gloss; how many times as far it spreads sideways (and as much less up and down);
-# it is full up to the first tilt of the dome and ends at the second.
-LAMP_GLOSS = (0.43, 1.5, 22.0, 36.0)
+# Indicator lamps, unlit in both frames: a dark coloured body in a well, under a dome of clear glass, in a flat
+# black ring. Every lamp is measured about the middle between its two screws (SECONDS, which has none, about
+# the middle of its opening), on the plane of the face, in linear values x 1000.
+# Ring: frame 1 (13 pixels per unit across and 10.5 up, from 40 degrees below) shows a dark disc. Its edge is a
+# circle of radius 0.91, 0.88 and 0.86 (red, green, blue) in frame 1 and 0.88, 0.89 and 0.90 in frame 2 (from
+# 50 degrees to the right); on SECONDS 0.84 and 0.78. The measure gives 0.89 for the ring of 0.86 built here
+# and 0.82 for the one of 0.80 on SECONDS (LAMP_SIZE: that lamp is smaller in every radius). The green and the
+# blue disc are centred between their screws within 0.04; the red one lies 0.09 left of that middle and 0.07
+# below it, the one of SECONDS 0.14 right of its nominal place. In frame 2 the three of DAYS lie within 0.05 of
+# the middle between their screws from left to right, so the edge stands no more than 0.05 off the face.
+# Glass: coloured out to about 0.6. The saturation of its colour, (max - min) / max over rings of 0.05 about
+# the middle of the coloured area, falls to half its value in the middle at 0.63, 0.53, 0.58 to 0.68 and 0.48
+# in frame 1 (0.70, 0.61, 0.69 and 0.58 of the opening's radius) and at 0.48, 0.68 to 0.73, 0.73 to 0.78 and
+# 0.58 in frame 2 (0.55, 0.77, 0.88 and 0.76); built here 0.58, 0.63, 0.63 and 0.53 in both frames (0.66,
+# 0.72, 0.72 and 0.65). The coloured area lies off the middle of the opening towards the camera in both frames
+# (0.05 to 0.20 below it in frame 1, 0.11 to 0.19 right of it in frame 2), so the colour lies deeper than the
+# ring: it is the bottom and the wall of a well of radius 0.58, 0.15 under the front of the ring.
+# Body: one dark colour all over, no lighter middle. Below the glint the glass of frame 1 reads (11.0, 5.6,
+# 4.8), (6.0, 9.1, 5.6), (7.0, 6.5, 16.0) and (11.0, 6.0, 6.0) (median of the lower half of the glass; the
+# face 17.7 to 23.4); the colours in build_scene are fitted to that. The wall is LAMP_WELL[2] times as light:
+# the camera of frame 1 sees it in the shade at the top of the opening, where the film reads 5.6 to 6.4 and
+# the model 4.6 to 4.9 (1.9 with a black wall).
+# Dome: in frame 1 the glint stands 0.13 to 0.21 above the line of the two screws, which are on the face, and a
+# point h above the face is drawn 0.82 h higher in that frame: the glass mirrors 0.2 to 0.3 above the face. So
+# the glass is a clear dome that rises 0.28 from the ring over a foot of radius 0.62 (part of a sphere of
+# radius 0.83, its top 0.31 above the face).
+# Gloss: the dome mirrors the key as a glint, and on its crown only: lower down a gloss would mirror the fill of
+# this scene, which stands for a room that the film's glass does not show. The film's glint is a patch wider
+# than high with a bright line in it: above half its peak 0.46 by 0.37, 0.35 by 0.29, 0.35 by 0.27 and 0.31 by
+# 0.19 in frame 1 (peaks 38, 63, 97 and 67), 0.23 to 0.31 by 0.08 to 0.15 in frame 2. The key of this scene is
+# a round lamp, so the gloss has two lobes that spread further sideways than up and down: a streak (slope 0.24
+# sideways, 0.03 up and down) and a sheen round it (0.28 and 0.14). The sheen has a strength of its own on
+# every lamp (build_scene), because the film's patch is broad and dim on the red lamp and narrow and bright on
+# the blue. Frame 1 at 192 samples: peaks 37, 67, 89 and 67, above half the peak 0.38 by 0.21, 0.40 by 0.19,
+# 0.35 by 0.17 and 0.31 by 0.17, 0.13 to 0.15 above the screws' line (film 0.13 to 0.21).
+LAMP_RING = (0.86, 0.03)                  # black ring: outer radius, thickness
+LAMP_SIZE = {"seconds.red": 0.93}         # radii of a lamp (ring, well, glass) relative to the DAYS lamps
+LAMP_LENS = (0.62, 0.28)                  # glass: radius of its foot on the ring, rise of the dome above it
+LAMP_WELL = (0.58, 0.15, 3.0)             # coloured body: radius, depth under the ring's front, tone of its wall
+# LAMP_GLOSS: streak and sheen, each with the roughness of the gloss and how many times as far it spreads
+# sideways (and as much less up and down); the gloss is full up to the first tilt of the dome (degrees) and
+# ends at the second.
+LAMP_GLOSS = ((0.291, 2.83), (0.45, 1.4), 22.0, 36.0)
 # A lit indicator lamp (off in both frames, so its look is a choice), relative to the lamp's strength. Filament:
 # its height above the face, the width of the cone in which a point of the glass passes its light on (1 - cos),
 # its brightness. Glow of the tinted glass around it: at the rim, added towards the middle.
 LAMP_FILAMENT = (0.14, 0.30, 3.0)
 LAMP_GLOW = (0.06, 0.45)
 # Towards the face the flank of the glass passes on LAMP_SPILL[0] times the filament's light. The lit glass is a
-# surface that shines, no brighter from the side than from the front, and so small a glass alone leaves the face
-# dark: at strength 1.5 it adds 1.2 of 1000 in red to the face 1.0 to 1.2 from the axis of the red lamp, which
-# reads 23.8 unlit. The former dome (radius 0.75, height 0.5, filament 0.22 above the face) added 5.6 there; a
-# bare bulb 0.14 above the face lights it two thirds as much as one at 0.22 (height over distance cubed). Three
-# times the light gives 3.1 there and 5.6 on the outer half of the ring (unlit 11.2). LAMP_SPILL[1]: the glass
-# is back at its own brightness where a ray leaves it with this cosine to the board normal (17 degrees above
-# the face), which is flatter than any view of the board.
-LAMP_SPILL = (3.0, 0.30)
+# surface that shines, no brighter from the side than from the front, and so flat a glass alone leaves the face
+# dark. With 4.5 times the light and strength 1.5 the face 0.9 to 1.2 from the axis gains 1.3, 1.7, 0.3 and
+# 2.8 of 1000 in luminance (red, green, blue, SECONDS; unlit 16.3 to 23.7, so 8, 9, 1.6 and 12 percent) and
+# the ring 11.6, 12.9, 1.9 and 4.8 (unlit 6.7 to 9.8), seen from the front at 192 samples (with 3 times the
+# light: 6, 7, 1.0 and 7.5 percent). The blue lamp is a quarter as bright as the red and its light lies in
+# the channel that counts least: the face gains 1.3 of 1000 in blue.
+# LAMP_SPILL[1]: the glass is back at its own brightness where a ray leaves it with this cosine to the board
+# normal (17 degrees above the face), which is flatter than any view of the board.
+LAMP_SPILL = (4.5, 0.30)
 NAMEPLATE = (35.3, 7.72, 39.1, 9.07)      # maker's print on the MINUTES access panel: x0, y0, x1, y1
 # Bright screw heads that both reference frames show. On the strips between the modules and on the end strips
 # they sit at two heights; on the lower edge of the panes of the HOURS and MINUTES windows; along the lip; one
@@ -1110,45 +1120,44 @@ def mat_led(name, strength, on_color, base=None, a=0.25, power=2.1, beam=0.8):
     return t.surface(t.add_shader(p.outputs[0], t.emission(col, st)))
 
 
-def mat_lens_base(name, body, centre):
-    """What is seen through the glass of an indicator lamp: a matte base in the dull colour of the glass,
-    strongest in the middle and fading to the rim (LAMP_BASE). `centre`: board X, Y of the lamp."""
+def mat_lens_base(name, body):
+    """What is seen through the glass of an indicator lamp: the coloured body at the bottom of its well, matte,
+    in one dark colour all over."""
     t = NT(name)
-    g = t.n("ShaderNodeNewGeometry")
-    off = t.n("ShaderNodeVectorMath", operation="SUBTRACT")
-    t.link(g.outputs["Position"], off.inputs[0])
-    off.inputs[1].default_value = (centre[0] * S, 0.0, -centre[1] * S)
-    sep = t.n("ShaderNodeSeparateXYZ")
-    t.link(off.outputs["Vector"], sep.inputs[0])
-    r = t.math("SQRT", t.math("ADD", t.math("POWER", sep.outputs["X"], 2.0), t.math("POWER", sep.outputs["Z"], 2.0)))
-    r0, r1, rim = LAMP_BASE
-    edge = tuple(c * rim for c in body[:3]) + (1.0,)
-    return t.surface(t.diffuse(t.mix_rgb(t.ramp(r, r0 * S, r1 * S), body, edge)))
+    return t.surface(t.diffuse(body))
 
 
-def mat_lens(name, glint, strength, on_color, centre):
-    """Glass of an indicator lamp: a clear dome that shows the base behind it (mat_lens_base) and mirrors the key
-    on its crown as a small glint, wider than high (`glint`; LAMP_GLOSS). The numbers of frame 1 stand with the
-    four glasses in build_scene. Lit, a small filament lamp shines through it from its axis (`centre`: board X,
-    Y), LAMP_FILAMENT above the face: every point of the glass is brightest along the line from the filament.
-    So the filament shows as a hot core where one looks at it, and its light also leaves through the flank of
-    the glass, onto the ring and the face around it (LAMP_SPILL). The glass itself glows around the core and
-    falls off to the rim."""
+def mat_lens(name, glint, sheen, strength, on_color, centre, size=1.0):
+    """Glass of an indicator lamp: a clear dome that shows the coloured body behind it (mat_lens_base) and
+    mirrors the key on its crown as a glint, wider than high: a streak (`glint`, its reflectance) and a sheen
+    round it (`sheen` times that reflectance; LAMP_GLOSS). The numbers of frame 1 stand with the four glasses in
+    build_scene. Lit, a small filament lamp shines through it from its axis (`centre`: board X, Y),
+    LAMP_FILAMENT above the face: every point of the glass is brightest along the line from the filament. So
+    the filament shows as a hot core where one looks at it, and its light also leaves through the flank of the
+    glass, onto the ring and the face around it (LAMP_SPILL). The glass itself glows around the core and falls
+    off to the rim (`size`: the radius of this glass relative to LAMP_LENS). Gloss and glow depend on the place
+    on the glass and the direction of view only, never on the light that falls on it."""
     t = NT(name)
     g = t.n("ShaderNodeNewGeometry")
     tilt = t.n("ShaderNodeSeparateXYZ")
     t.link(g.outputs["Normal"], tilt.inputs[0])
-    rough, wide, full, none = LAMP_GLOSS
+    (rough, wide), (haze_rough, haze_wide), full, none = LAMP_GLOSS
     facing = t.math("MULTIPLY", tilt.outputs["Y"], -1.0)
     crown = t.ramp(facing, math.cos(math.radians(none)), math.cos(math.radians(full)))
-    gloss = t.glossy(t.mix_rgb(crown, (0.0, 0.0, 0.0, 1.0), glint), rough)
-    gloss.node.distribution = "BECKMANN"      # no skirt
-    # a negative anisotropy spreads the gloss along the tangent, here board X: slope x wide along it, / wide across
-    gloss.node.inputs["Anisotropy"].default_value = 1.0 / wide - 1.0
     across = t.n("ShaderNodeCombineXYZ")
     across.inputs[0].default_value = 1.0
-    t.link(across.outputs[0], gloss.node.inputs["Tangent"])
-    sh = t.add_shader(t.transparent((1.0, 1.0, 1.0, 1.0)), gloss)
+
+    def lobe(color, rough, wide):
+        gloss = t.glossy(t.mix_rgb(crown, (0.0, 0.0, 0.0, 1.0), color), rough)
+        gloss.node.distribution = "BECKMANN"      # no skirt
+        # a negative anisotropy spreads the gloss along the tangent, here board X: slope x wide along it
+        gloss.node.inputs["Anisotropy"].default_value = 1.0 / wide - 1.0
+        t.link(across.outputs[0], gloss.node.inputs["Tangent"])
+        return gloss
+
+    sheen = (*(sheen * c for c in glint[:3]), 1.0)
+    sh = t.add_shader(t.transparent((1.0, 1.0, 1.0, 1.0)),
+                      t.add_shader(lobe(glint, rough, wide), lobe(sheen, haze_rough, haze_wide)))
     if strength <= 0:
         return t.surface(sh)
     ray = t.n("ShaderNodeVectorMath", operation="SUBTRACT")
@@ -1167,7 +1176,7 @@ def mat_lens(name, glint, strength, on_color, centre):
     sep = t.n("ShaderNodeSeparateXYZ")
     t.link(ray.outputs["Vector"], sep.inputs[0])
     r2 = t.math("MULTIPLY", t.math("ADD", t.math("POWER", sep.outputs["X"], 2.0), t.math("POWER", sep.outputs["Z"], 2.0)),
-                1.0 / (LAMP_LENS[0] * S) ** 2)
+                1.0 / (size * LAMP_LENS[0] * S) ** 2)
     glow = t.math("POWER", t.math("SUBTRACT", 1.0, r2, clamp=True), 1.5)
     prof = t.math("ADD", LAMP_GLOW[0], t.math("ADD", t.math("MULTIPLY", glow, LAMP_GLOW[1]),
                                                t.math("MULTIPLY", core, LAMP_FILAMENT[2])))
@@ -1397,7 +1406,9 @@ def build_unit(sc, M, tex, cfg):
     e = 0.12
     plate_with_holes(sc, "unit_skin_top", (X0, Y0, X1, LABEL_Y0), [], Z_SKIN, Z_SKIN + SKIN_T, M["paint_dark"])
     plate_with_holes(sc, "unit_skin", (X0, LABEL_Y0, X1, Y1),
-                     wins + [(x0 + e, y0 + e, x1 - e, y1 - e) for x0, y0, x1, y1 in labels],
+                     wins + [(x0 + e, y0 + e, x1 - e, y1 - e) for x0, y0, x1, y1 in labels] +
+                     [(lx - w, ly - w, lx + w, ly + w) for (lx, ly), w in
+                      ((L.LAMPS[lid], LAMP_SIZE.get(lid, 1.0) * LAMP_WELL[0]) for lid in L.LAMPS)],
                      Z_SKIN, Z_SKIN + SKIN_T, M["paint_cell"])
     # shell (top, bottom, sides, back)
     t = 0.12
@@ -1454,17 +1465,20 @@ def build_unit(sc, M, tex, cfg):
     # maker's print on the minutes access panel: a clear film that carries only the ink
     quad(sc, "nameplate", NAMEPLATE[0], NAMEPLATE[2], NAMEPLATE[1], NAMEPLATE[3], Z_SKIN - ACCESS_T - 0.005, M["nameplate"],
          uvs=planar_uv(*NAMEPLATE))
-    # indicator lamps: a dome of clear glass over a coloured base, in a flat black ring; a screw on either side
-    # of the DAYS lamps
-    (ring_r, ring_t), a = LAMP_RING, LAMP_LENS[0]
+    # indicator lamps: a flat black ring round a well in the skin, the coloured body at the bottom of the well, a
+    # dome of clear glass over it; a screw on either side of the DAYS lamps
+    (ring_r, ring_t), (well_r, well_d) = LAMP_RING, LAMP_WELL[:2]
     zf = Z_SKIN - ring_t
     glass = [(r, zf - h) for r, h in lamp_section()]
     for lid, (lx, ly) in L.LAMPS.items():
-        parts = [lathe(lx, ly, [(a, zf), (ring_r, zf), (ring_r, Z_SKIN)])]
+        k = LAMP_SIZE.get(lid, 1.0)
+        parts = [lathe(lx, ly, [(k * well_r, zf), (k * ring_r, zf), (k * ring_r, Z_SKIN)], seg=48)]
         set_smooth_by_angle(merged(sc, f"lamp_bezel_{lid}", parts, M["lamp_bezel"], smooth=False))
-        base = lathe(lx, ly, [(0.0, zf), (a, zf)], seg=48)
+        base = lathe(lx, ly, [(0.0, zf + well_d), (k * well_r, zf + well_d)], seg=48)
         merged(sc, f"lamp_base_{lid}", [base], M[f"lens_base_{lid}"], smooth=False)
-        ob = merged(sc, f"lamp_lens_{lid}", [lathe(lx, ly, glass, seg=48)], M[f"lens_{lid}"])
+        wall = lathe(lx, ly, [(k * well_r, zf + well_d), (k * well_r, zf)], seg=48)
+        merged(sc, f"lamp_wall_{lid}", [wall], M[f"lens_wall_{lid}"])
+        ob = merged(sc, f"lamp_lens_{lid}", [lathe(lx, ly, [(k * r, z) for r, z in glass], seg=48)], M[f"lens_{lid}"])
         set_smooth_by_angle(ob, 25.0)
         ob.lightgroup = emitter_group(f"lamp.{lid}")
         if lid.startswith("days"):
@@ -2448,35 +2462,39 @@ def build_scene(**kw):
     M["module"] = mat_module("module", c709(*cfg["module_color"]), seed=8)
     M["rivet"] = mat_plain("rivet", (0.42, 0.43, 0.43, 1.0), rough=0.42, metallic=1.0)
     M["screw"] = mat_plain("screw", (0.70, 0.71, 0.71, 1.0), rough=0.30, metallic=1.0)
-    M["lamp_bezel"] = mat_plain("lamp_bezel", c709(0.020, 0.020, 0.021), rough=0.9, spec=0.1)
-    # Indicator lamps: colour of the base in its middle, gloss of the dome, colour when lit. Fitted to frame 1
-    # (linear, x 1000; red, green, blue, SECONDS). Film: the middle of the glass (radius 0.25) reads 20.8, 23.0,
-    # 25.6 and 23.5 (median) with a 95th percentile of 35, 51, 78 and 52, the glass around it (to 0.5) 6.2 to 8.1
-    # and the black ring 5.5 to 6.4, where the face has 17.6 to 22.9. Model: 16.4, 18.6, 18.9 and 18.4 with 36,
-    # 49, 80 and 55, then 5.7 to 6.5 and 6.0 to 7.5. The film's glass is dull in colour: its middle reads (30, 18,
-    # 15), (21, 28, 15), (31, 32, 48) and (35, 22, 23), the glass below the glint (14.3, 6.9, 5.5), (6.3, 10.0,
-    # 5.9), (7.5, 8.1, 16.9) and (15.8, 8.7, 8.8); the model (29, 17, 13), (19, 27, 15), (28, 29, 44) and (33,
-    # 22, 20), and below the glint (16, 8, 6), (7, 12, 6), (7, 9, 17) and (17, 10, 10). The gloss is grey, so the
-    # glint has the colour of the key over that of the base, except on the blue lamp, whose glint is bluish white
-    # in the frame (its brightest tenth reads (76, 78, 104)).
-    # Frame 2 is darker than the key of this scene makes it: its face reads 5.4 to 6.1 at DAYS and 13.0 at
-    # SECONDS, here 17 to 23. Its DAYS lamps lie 0.17 to 0.31 right of where the camera of that frame puts them
-    # (by their screws), so each lamp is measured about the middle between its own screws there. The middle of
-    # the glass then has 1.00 to 1.16 of the face at DAYS, much as in frame 1 (1.08 to 1.23), but 0.32 at
-    # SECONDS (frame 1: 1.06). The model has 0.82 to 0.96 in frame 1 and 0.85 to 0.92 in frame 2: a matte base
-    # reads alike from every side, and the glass of SECONDS in frame 2 is darker than that allows. Frame 1
+    # black ring of an indicator lamp: matte, without gloss (a gloss would mirror the fill as a grey veil)
+    M["lamp_bezel"] = mat_plain("lamp_bezel", c709(0.023, 0.023, 0.024), rough=0.9, spec=0.0)
+    # Indicator lamps: colour of the body under the glass, reflectance of the streak on the dome, strength of the
+    # sheen relative to the streak, colour when lit. Fitted to frame 1 (linear, x 1000; red, green, blue,
+    # SECONDS; each lamp about the middle between its own screws). Glass below the glint: film (11.0, 5.6, 4.8),
+    # (6.0, 9.1, 5.6), (7.0, 6.5, 16.0), (11.0, 6.0, 6.0), model (11.0, 6.0, 5.2), (6.0, 9.1, 5.6), (7.0, 6.5,
+    # 16.0), (11.0, 6.0, 6.0). Peak of the glint: film 38, 63, 97, 67, model 37, 67, 89, 67 (192 samples; 39,
+    # 63, 108 and 63 at 128 with a tenth more on the blue lamp, so a peak is good to a tenth). Middle of the
+    # glass (radius 0.25): film median 18.6, 19.0, 19.5, 14.6 and 95th percentile 35, 47, 76, 51, model 14.2,
+    # 15.4, 18.9, 11.2 and 35, 57, 79, 58: the film's patch is broader and flatter than two lobes of gloss.
+    # Black ring, 0.5 to 0.7 from the axis (mean): film 5.2, 5.8, 6.2, 6.3, model 5.3, 6.2, 6.2, 6.3; darkest
+    # twentieth of the lamp within 0.85 (largest channel, sRGB): film 15, 14, 17, 17, model 15, 16, 19, 16.
+    # The streak is grey on the red lamp and tinted like the film's glint on the others (its pixels above half
+    # the peak read (65, 68, 92) on the blue lamp and (65, 44, 46) on SECONDS).
+    # Frame 2 is darker than the key of this scene makes it: its face reads 5.5 to 6.3 at DAYS and 13.0 at
+    # SECONDS, here 18 to 23. The middle of the glass (median within 0.25) has 1.27, 1.18 and 1.18 of the face
+    # at DAYS and 0.37 at SECONDS there, in frame 1 1.05, 0.97, 0.83 and 0.65; the model 0.51, 0.56, 0.51 and
+    # 0.46 in frame 2 and 0.74, 0.71, 0.80 and 0.49 in frame 1. A glass that is as dark as frame 1 shows it
+    # below the glint cannot have the face's brightness in frame 2 under one and the same light. Frame 1
     # decided.
     # No frame shows a lamp lit. Lit colours: one and the same filament lamp behind each glass, through a signal
     # glass of its colour (pipeline/metrology/jewel.py, linear Rec.2020 on the scale of the red lamp). So
     # the green is a yellowish green and brighter than the red, the blue deep and a quarter as bright, and the
     # lamp of SECONDS, whose glass is browner, an orange red.
-    lens = {"days.red": (c709(0.086, 0.044, 0.0325), c709(0.0140), (1.0, 0.028, 0.0, 1.0)),
-            "days.green": (c709(0.0336, 0.0575, 0.027), c709(0.0188), (0.215, 0.528, 0.048, 1.0)),
-            "days.blue": (c709(0.0343, 0.0393, 0.070), c709(0.0294, 0.0294, 0.0446), (0.018, 0.079, 0.218, 1.0)),
-            "seconds.red": (c709(0.075, 0.041, 0.044), c709(0.0181), (1.514, 0.143, 0.0, 1.0))}
-    for lid, (body, glint, onc) in lens.items():
-        M[f"lens_base_{lid}"] = mat_lens_base(f"lens_base_{lid}", body, L.LAMPS[lid])
-        M[f"lens_{lid}"] = mat_lens(f"lens_{lid}", glint, vals[f"lamp.{lid}"], onc, L.LAMPS[lid])
+    lens = {"days.red": (c709(0.0454, 0.0242, 0.0218), c709(0.0026), 4.6, (1.0, 0.028, 0.0, 1.0)),
+            "days.green": (c709(0.0223, 0.0334, 0.0211), c709(0.0045, 0.0058, 0.0042), 2.4, (0.215, 0.528, 0.048, 1.0)),
+            "days.blue": (c709(0.0230, 0.0208, 0.0506), c709(0.0075, 0.0080, 0.0115), 1.8, (0.018, 0.079, 0.218, 1.0)),
+            "seconds.red": (c709(0.0381, 0.0210, 0.0229), c709(0.0057, 0.0047, 0.0064), 2.6, (1.514, 0.143, 0.0, 1.0))}
+    for lid, (body, glint, sheen, onc) in lens.items():
+        M[f"lens_base_{lid}"] = mat_lens_base(f"lens_base_{lid}", body)
+        M[f"lens_wall_{lid}"] = mat_lens_base(f"lens_wall_{lid}", (*(LAMP_WELL[2] * c for c in body[:3]), 1.0))
+        M[f"lens_{lid}"] = mat_lens(f"lens_{lid}", glint, sheen, vals[f"lamp.{lid}"], onc, L.LAMPS[lid],
+                                    LAMP_SIZE.get(lid, 1.0))
     for k in range(L.N_DIGITS):
         for g in L.LED_GROUPS:
             eid = f"led.{k}.{g}"
