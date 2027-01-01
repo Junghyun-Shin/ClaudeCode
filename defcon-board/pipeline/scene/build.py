@@ -228,7 +228,8 @@ LAMP_GLOSS = ((0.291, 2.83), (0.45, 1.4), 22.0, 36.0)
 LAMP_GLOSS_LOW = (0.0, 12.0)
 # A lit indicator lamp (off in both frames, so its look is a choice), relative to the lamp's strength. Filament:
 # its height above the face, the width of the cone in which a point of the glass passes its light on (1 - cos),
-# its brightness. Glow of the tinted glass around it: at the rim, added towards the middle.
+# its brightness. Glow of the glass around it: at the rim, added towards the middle. (The lit colours are
+# those of a tinted signal glass, see the four glasses in build_scene; unlit, the colour is that of the body.)
 LAMP_FILAMENT = (0.14, 0.30, 3.0)
 LAMP_GLOW = (0.06, 0.45)
 # Towards the face the flank of the glass passes on LAMP_SPILL[0] times the filament's light. The lit glass is a
@@ -1375,7 +1376,9 @@ def build_unit(sc, M, cfg):
     wins = [window_rect(i) for i in range(4)]
     labels = [(cell_centre(i) - LABEL_W / 2, LABEL_Y0, cell_centre(i) + LABEL_W / 2, LABEL_Y1) for i in range(4)]
     # Front skin: a band of dark paint from the top strip down to the labels, the face below it with the
-    # openings of the four windows and, behind every label sheet, an opening for the light of its lamp.
+    # openings of the four windows, behind every label sheet an opening for the light of its lamp, and a
+    # square opening for the well of every indicator lamp (half width LAMP_WELL[0]; its corners, 0.82 from
+    # the axis, lie under the ring).
     e = 0.12
     plate_with_holes(sc, "unit_skin_top", (X0, Y0, X1, LABEL_Y0), [], Z_SKIN, Z_SKIN + SKIN_T, M["paint_dark"])
     plate_with_holes(sc, "unit_skin", (X0, LABEL_Y0, X1, Y1),
@@ -1806,8 +1809,9 @@ RIG = {
                       color="lamp_color", mask="lamp", diffuse=False),
 }
 # The two copies follow their lamps: a build option that moves, resizes or scales `key_pool` or `wall_wash`
-# (`rig`, `rig_gain`) acts on the copy as well, and `mask_key: False`, which opens the key to everything, leaves
-# `key_frames` out (the frames would have the key twice).
+# (`rig`, `rig_gain`) acts on the copy as well (all but `mask` and `mirror`, which make it the copy), and
+# `mask_key: False`, which opens the key to everything, leaves `key_frames` out (the frames would have the key
+# twice).
 RIG["key_frames"] = dict(RIG["key_pool"], mask="frame_key", mirror=False, same="key_pool")
 RIG["wash_frames"] = dict(RIG["wall_wash"], mask="frame_wash", mirror=False, same="wall_wash")
 # Shutter openings: (x0, y0, x1, y1, z) or (x0, y0, x1, y1, z, options) in board units. The ray of every light
@@ -2212,7 +2216,8 @@ def build_lights(sc, cfg):
         if same:
             if r["mask"] == "frame_key" and not cfg.get("mask_key", True):
                 continue
-            r.update(cfg.get("rig", {}).get(same, {}))
+            # the copy keeps its own shutter and its own place in the mirror images
+            r.update({k: v for k, v in cfg.get("rig", {}).get(same, {}).items() if k not in ("mask", "mirror")})
         r.update(cfg.get("rig", {}).get(name, {}))
         base = val.get(r["emitter"], 0.0) if r["emitter"] in act else 0.0
         energy = base * r["rel"] * gain.get(name, 1.0) * (gain.get(same, 1.0) if same else 1.0)

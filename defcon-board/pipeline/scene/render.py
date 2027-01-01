@@ -130,26 +130,39 @@ def setup(scene, vl, args, cam):
 def texture_cache(root):
     """{name: path} of the texture maps for this state of the lettering, drawn on first use.
 
-    The maps depend on textures.py and on the fonts it reads and on nothing else, so they lie in a folder named
-    after a hash of those files: checkouts with different lettering share one root without reading each
-    other's maps, and a change of textures.py needs no clean-up. (A cache that was taken whenever it existed
-    gave the old lettering after such a change, without a message, and the bake's check renders with it.)
+    The maps depend on textures.py and on the fonts it reads (and on the libraries that draw them, which the
+    key leaves out), so they lie in a folder named after a hash of those files: checkouts with different
+    lettering share one root without reading each other's maps, and a change of textures.py needs no
+    clean-up. (A cache that was taken whenever it existed gave the old lettering after such a change, without
+    a message, and the bake's check renders with it.) A folder counts only when it holds every map: one that
+    has lost a file is drawn again.
     """
     h = hashlib.sha256()
-    for f in [textures.__file__, *sorted(glob.glob(os.path.join(textures.FONTS, "*.ttf"))), textures.SIGN_FONT]:
+    for f in [textures.__file__, *sorted({*textures.LABEL_FONTS.values(), textures.SMALL_FONT, textures.SIGN_FONT})]:
         h.update(os.path.basename(f).encode())
         with open(f, "rb") as fh:
             h.update(fh.read())
     path = os.path.join(root, h.hexdigest()[:16])
-    if not os.path.isdir(path):
+    files = {name: os.path.join(path, name + ".png") for name in textures.names()}
+
+    def complete():
+        return all(os.path.isfile(f) for f in files.values())
+
+    if not complete():
+        for old in glob.glob(path + ".tmp*"):   # left by a process that was stopped while drawing
+            if time.time() - os.path.getmtime(old) > 3600.0:
+                shutil.rmtree(old, ignore_errors=True)
         tmp = f"{path}.tmp{os.getpid()}"
-        os.makedirs(tmp, exist_ok=True)
+        shutil.rmtree(tmp, ignore_errors=True)
+        os.makedirs(tmp)
         textures.build_all(tmp)
+        if not complete():                      # another process may have been faster
+            shutil.rmtree(path, ignore_errors=True)
         try:
-            os.rename(tmp, path)                # all or nothing; another process may have been faster
+            os.rename(tmp, path)                # all or nothing
         except OSError:
             shutil.rmtree(tmp, ignore_errors=True)
-    return {os.path.splitext(f)[0]: os.path.join(path, f) for f in sorted(os.listdir(path))}
+    return files
 
 
 def main(argv=None):

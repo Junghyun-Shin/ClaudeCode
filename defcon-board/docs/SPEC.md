@@ -742,44 +742,53 @@ Light
   outside the board.
 
 Countdown unit
-- Indicator lamps, unlit: the film's glint is an irregular, sharp, hook-shaped patch, broader and flatter than the
-  model's streak in a sheen: above half its peak it is 0.19 to 0.37 high, the model's 0.17 to 0.21, and the
+- Indicator lamps, unlit: the film's glint is an irregular, sharp, hook-shaped patch, broader and flatter than
+  the model's streak in a sheen: above half its peak it is 0.19 to 0.37 high, the model's 0.15 to 0.19, and the
   middle of the glass (median within 0.25 of the axis) has 1.05, 0.97, 0.83 and 0.65 of the face in frame 1, the
-  model 0.72, 0.74, 0.82 and 0.49. The film's glints also lie otherwise than the model's.
-  Measured on the face plane, the part of each glint above the half level between the glass and its peak: in
-  frame 1 its middle lies at (+0.05, -0.15), (+0.05, -0.22), (+0.07, -0.20) and (-0.07, -0.18) from the lamp's
-  axis (right, down), the model's at (-0.01, -0.14), (0.00, -0.15), (-0.01, -0.13) and (-0.10, -0.15): 0.03 to
-  0.08 further right on every lamp and 0.01 to 0.07 higher (a glint of the long lamp in place of the key's would
-  lie 0.04 right of it and 0.07 higher [I]). Its long axis falls to the right by 32, 26 and 24 degrees on the
-  DAYS lamps and rises by 21 on SECONDS; the model's falls by 8, 4 and 2 and rises by 13. Along and across that
-  axis it measures 0.45 by 0.30, 0.39 by 0.15, 0.38 by 0.14 and 0.32 by 0.11, the model's 0.34 by 0.19, 0.38 by
-  0.17, 0.34 by 0.15 and 0.30 by 0.15: the red lamp's is a broad patch, the others are thinner than the model's.
-  The three DAYS lamps agree with each other within 8 degrees and 0.07, so the tilt belongs to the light and not
-  to the single lamp. What light it is, the four glints do not say: a straight lamp parallel to the board, fitted
-  to them through the mirror geometry of the dome (its place, its length and the width of the gloss free),
-  reaches 17, 15 and 13 degrees on DAYS with 18 on SECONDS, and with its yaw and roll free as well 24, 22 and 21
-  with none on SECONDS. For the front view the first gives streaks that fall by 5 to 8 degrees towards the
-  middle of the unit on both sides, the second 17 to 19 degrees on DAYS and 8 the same way on SECONDS. The model
-  therefore keeps the level streak of the key from the front, the same on every lamp; two judges of a blind
+  model 0.64, 0.79, 0.79 and 0.47. The film's glints also lie otherwise than the model's. Measured on the face
+  plane about each lamp's own centre (the model at 768 samples; two ways of taking the middle of the part above
+  half the peak, which differ by up to 0.04 on the broad glint of the red lamp): in frame 1 the film's glints lie
+  at (+0.03, -0.14), (+0.06, -0.21), (+0.08, -0.19) and (-0.08, -0.18) (right, down), the model's at (0.00,
+  -0.15), (-0.01, -0.14), (-0.02, -0.14) and (-0.10, -0.16): on the red lamp and on SECONDS the two agree within
+  0.03, on the green and the blue lamp the film's lies 0.07 to 0.10 further right and 0.05 to 0.07 higher. The
+  glint of the model is the mirror image of the key, 27 degrees up. A straight lamp fitted to the four glints
+  through the mirror geometry of the dome (its place, its length and the width of the gloss free) stands 33.9
+  degrees up as seen from the lamps (32.9 to 33.9 from the five best of six starting points, whatever distance
+  and length they end at), and the long lamp that the sign and the frames mirror in the same frame (RIG) stands
+  33.9 degrees up from there as well. The film's glints lie at or between the mirror points of the two lamps: the
+  red one at the key's, the green one at the long lamp's, that of SECONDS between the two, the blue one 0.05 to
+  the right of the long lamp's, which suggests that the real glass shows both lamps [I]. A glass that shows its
+  glint at the mirror point of the long lamp was tried (the normal of the gloss turned by the difference of the
+  two half vectors; the picture stays linear): the glints then lie at (+0.05, -0.21), (+0.05, -0.19), (+0.03,
+  -0.19) and (-0.07, -0.21), nearer the film's on green and blue (0.03 and 0.05 from it instead of 0.11 and 0.11)
+  and further on red and SECONDS (0.07 and 0.04 instead of 0.03 and 0.03), and the middle of the glass, which is
+  too dark already, falls from 0.64, 0.79, 0.79 and 0.47 of the face to 0.47, 0.57, 0.50 and 0.39 (film 1.05,
+  0.97, 0.83, 0.65). From the front it moves the glint 0.04 to 0.06 up and 0.03 to 0.05 to the right, under one
+  pixel of the 2k plate. It was not taken over. The long axis of the film's glint falls to the right by 32, 26
+  and 24 degrees on the DAYS lamps and rises by 21 on SECONDS; the model's falls by 5, 9 and 3 and rises by 11.
+  The fitted lamp gives 14, 13 and 11 with 9 on SECONDS, a little under half of what the film shows, and 4 to 6
+  degrees towards the middle of the unit from the front. Along and across that axis the film's glint measures
+  0.45 by 0.30, 0.39 by 0.15, 0.38 by 0.14 and 0.32 by 0.11, the model's 0.38 by 0.17, 0.34 by 0.16, 0.34 by 0.13
+  and 0.30 by 0.16: the red lamp's is a broad patch, those of the others are as thin as the model's or thinner.
+  From the front the model shows the level streak of the key, the same on every lamp; two judges of a blind
   comparison, who each preferred this state to the one before it, name that repeated level streak as what most
-  gives the lamps away when they are enlarged [I]. Above the glint the film's glass is
-  brighter and warmer: the upper half of the glass without its brightest 15 percent reads (0.0106, 0.0063,
-  0.0055), (0.0076, 0.0094, 0.0057), (0.0077, 0.0078, 0.0128) and (0.0094, 0.0064, 0.0068), the model's (0.0081,
-  0.0051, 0.0051), (0.0049, 0.0080, 0.0057), (0.0056, 0.0063, 0.0145) and (0.0067, 0.0045, 0.0057): 0.0021 to
-  0.0027 more red and 0.0012 to 0.0019 more green on every lamp, whatever the colour of its glass, a warm skirt
-  round the glint of one kind with the red haze round the LEDs [I], which the model leaves out. The top of the
-  opening, in the model the shaded wall of the well in the colour of the body, is nearly neutral in the film
-  ((0.0065, 0.0060, 0.0097) against (0.0033, 0.0048, 0.0123) on the blue lamp); from the front that wall is not
-  seen. Between 0.85 and 1.0 from the axis the red and the green lamp have 1.30 and
-  1.17 of the frame, between 0.7 and 0.85 the DAYS lamps 0.76 to 0.84: the frame's edge is softer and its red
-  disc larger. The mean colour of the blue and the SECONDS lamp lies 2.5 and 2.5 sRGB from the frame's, further
-  than in the round before (1.5 and 2.0); red and green 4.0 and 3.0 (4.8 and 3.8). In frame 2 the glass of the
-  DAYS lamps has 0.48 to 0.56 of the face where the film has 1.18 to 1.27 (its face is a third as bright there
-  as the model's), the glass of SECONDS 0.45 against 0.37, and the glint stands 0.07 to 0.10 higher than the
-  film's and is 1.4 to 2.8 times as bright. From the front no frame shows the lamps: there the lower half of
-  each glass is as dark and as saturated as frame 1 shows it, and what the real glass mirrors of the room below
-  the eye line is not known [I]. Lit, no frame shows them either; the blue lamp adds 1.6 percent to the face
-  next to it (Indicator lamps). [M]
+  gives the lamps away when they are enlarged [I]. Above the glint the film's glass is brighter and warmer: the
+  upper half of the glass without its brightest 15 percent reads (0.0106, 0.0063, 0.0055), (0.0076, 0.0094,
+  0.0057), (0.0077, 0.0078, 0.0128) and (0.0094, 0.0064, 0.0068), the model's (0.0081, 0.0051, 0.0051), (0.0049,
+  0.0080, 0.0057), (0.0056, 0.0063, 0.0145) and (0.0067, 0.0045, 0.0057): 0.0021 to 0.0027 more red and 0.0012 to
+  0.0019 more green on every lamp, whatever the colour of its glass, a warm skirt round the glint of one kind
+  with the red haze round the LEDs [I], which the model leaves out. The top of the opening, in the model the
+  shaded wall of the well in the colour of the body, is nearly neutral in the film ((0.0065, 0.0060, 0.0097)
+  against (0.0033, 0.0048, 0.0123) on the blue lamp); from the front that wall is not seen. Between 0.85 and 1.0
+  from the axis the red and the green lamp have 1.31 and 1.17 of the frame, between 0.7 and 0.85 the DAYS lamps
+  0.76 to 0.85: the frame's edge is softer and its red disc larger. The mean colour of the blue and the SECONDS
+  lamp lies 2.5 and 2.5 sRGB from the frame's, further than in the round before (1.5 and 2.0); red and green 4.0
+  and 3.0 (4.8 and 3.8). In frame 2 the glass of the DAYS lamps has 0.48 to 0.56 of the face where the film has
+  1.18 to 1.27 (its face is a third as bright there as the model's), the glass of SECONDS 0.45 against 0.37, and
+  the glint stands 0.07 to 0.10 higher than the film's and is 1.4 to 2.8 times as bright. From the front no frame
+  shows the lamps: there the lower half of each glass is as dark and as saturated as frame 1 shows it, and what
+  the real glass mirrors of the room below the eye line is not known [I]. Lit, no frame shows them either; the
+  blue lamp adds 1.6 percent to the face next to it (Indicator lamps). [M]
 - Label lettering: the shapes of C, E, A, Y, H, S and R are the font's, fitted in width, stroke and bar only; the
   M is drawn (Label text). [M]
 - The pale left end of the lip stands out more from the front than in either frame; the left end strip has its

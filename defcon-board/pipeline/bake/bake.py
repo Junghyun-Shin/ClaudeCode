@@ -24,7 +24,9 @@ Usage (from the defcon-board directory, with the bpy virtualenv):
   python -m pipeline.bake.bake index    --plates <plates_dir> 1k 2k
 
 `render` skips passes whose EXR already exists, so it can be interrupted and resumed. `assemble --tier 1k
---from-tier 2k` writes a smaller tier by exact box filtering of the linear layers of a larger one.
+--from-tier 2k` writes a smaller tier by exact box filtering of the linear layers of a larger one. With the
+4k tier: `render --tier 4k --quality final4k`, `assemble --tier 4k`, then `assemble` and `verify` for 2k and
+1k with `--from-tier 4k`.
 """
 import argparse
 import json
@@ -55,6 +57,9 @@ QUALITY = {
     #          room spp, local denoised spp, led spp, lamp spp, check spp
     "draft": dict(room=96, local=128, led=96, lamp=128, check=64),
     "final": dict(room=320, local=768, led=512, lamp=512, check=128),
+    # for the 4k tier: half the samples of "final" on four times the pixels, so twice the samples on every
+    # part of the picture; the tiers made from it by box filtering have 4 and 16 of its pixels in one
+    "final4k": dict(room=160, local=384, led=256, lamp=256, check=64),
 }
 
 

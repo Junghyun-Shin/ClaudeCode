@@ -36,6 +36,8 @@ the countdown target, hold / resume / reset, exposure, room lights, sound and th
     pipeline/bake/       renders one scene-linear layer per emitter and writes the plate
     pipeline/common/     layout, tile codec, display transform, plate writer (the reference implementations)
     pipeline/audio/      synthesis of the relay, tick and room-tone sounds
+    pipeline/make_icons.py
+                         home screen and tab icons, cut from one render of the number panel
     app/                 the browser runtime: engine (WebGPU / WebGL2), simulation, sound, UI, tests
     app/plates/          the baked plates (log-encoded 16-bit PNG tiles, one or more per emitter)
 

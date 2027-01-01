@@ -360,6 +360,11 @@ def save16(a, path):
     Image.fromarray(np.clip(a * 65535.0 + 0.5, 0, 65535).astype(np.uint16)).save(path)
 
 
+def names():
+    """Names of the maps that build_all writes (each a file <name>.png)."""
+    return (*(f"label_{word.lower()}" for word in LABEL_WORDS), "sign_mask", "sign_mottle", "sign_stain", "nameplate")
+
+
 def build_all(cache):
     """Write every map into `cache` and return {name: path}."""
     out = {}
@@ -384,6 +389,7 @@ def build_all(cache):
     p = os.path.join(cache, "nameplate.png")
     save16(nameplate_mask(), p)
     out["nameplate"] = p
+    assert sorted(out) == sorted(names()), (sorted(out), names())
     return out, info
 
 
