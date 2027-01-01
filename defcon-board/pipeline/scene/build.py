@@ -244,7 +244,7 @@ WALL_RIM_Z = 0.30                         # the flat front of a rim stands this 
 # (means over two units: 0.88).
 RIM_OWN = 1.8
 # Between the rims of two rows, and of two neighbours, lies the face of what the sheets are fastened to: a dark
-# brown band from rim to rim, this far behind the front of the rims; the sides of the rims reach back to it.
+# band from rim to rim, this far behind the front of the rims; the sides of the rims reach back to it.
 # Under the upper rim of the middle channel reference frame 2 (11 degrees below) shows a dark line 0.10 to 0.15
 # high and frame 1 (37 degrees below) the underside of the rim 0.5 high, then 0.4 of the band in the shadow
 # of the rim and 0.45 of it lit.
@@ -2142,9 +2142,18 @@ def build_scene(**kw):
     # the noise where the middle channel left of the unit has the levels of frame 1 (its upper rim between
     # X -8 and 0: 0.052 to 0.060 there). The upright rims at the seams read 0.3 to 0.45 of the level rims beside
     # them in the pool and like them outside it: the same paint with little sheen. They show its colour, a
-    # neutral grey (sRGB 38, 45, 47 in frame 1 at the edge of the pool). The band between the rims is brown
-    # and reads 0.53, 0.47, 0.34 (red, green, blue) of the sheet beside it in frame 2; its finish is not
-    # resolved and is the sheets' own.
+    # neutral grey (sRGB 38, 45, 47 in frame 1 at the edge of the pool).
+    # The band between the rims. Frame 1 shows its lit strip just above the lower rim of the middle channel at
+    # sRGB 18, 27, 28 right of the unit (X 70 to 86) and 14, 22, 24 left of it (X -16 to -6): red 0.57 and 0.58
+    # of green and blue 1.05 and 1.17 of it, linear, where the sheets beside it have 0.59 and 0.69, 1.00 and
+    # 0.96. So the strip has the cast of the sheets or is bluer, at 0.77 and 0.54 of their level; the part of
+    # the band that the upper rim shades reads 2, 11, 15. Frame 2, in a light of its own from below, has the
+    # band a neutral to warm grey (22, 22, 19 under the upper rim, falling to 11, 11, 10), 0.53, 0.47, 0.34
+    # (red, green, blue) of the sheet beside it; all of its wall is more neutral than the model's (rims 39, 40,
+    # 41; model 35, 45, 51). The two frames disagree and frame 1 decides, its light being the rig's: the paint
+    # is a dark blue-grey that gives the lit strip 17, 25, 25 on both sides and the shaded part 5, 12, 18. (The
+    # brown of frame 2, 0.031, 0.027, 0.015, gave an olive 17, 20, 16 in frame 1.) The finish is not resolved
+    # and is the sheets' own.
     # The tubes: a dark matt paint. Between the unit and the number panels the key lights them (KEY_MASK), and
     # there frame 1 shows the lit side of a tube at sRGB 41 to 59, 5 to 9 pixels wide at half height on a tube
     # 11.8 pixels wide; above the unit, in the light of the room alone, it is as dark as the sheets, which a
@@ -2157,7 +2166,7 @@ def build_scene(**kw):
     M["wall_rim"] = mat_rim("wall_rim", rim, rough=(0.56, 0.47), spec=(0.8, 2.1), where=(37.2, 20.4, 27.6432))
     M["wall_rim_up"] = mat_rim("wall_rim_up", rim, rough=(0.56, 0.47), spec=(0.25, 0.56), where=(52.7384, 28.9, 39.1),
                                upright=True)
-    M["wall_band"] = mat_paint("wall_band", c709(0.031, 0.027, 0.015), rough=0.60, spec=0.35, var=0.15, grain=0.1,
+    M["wall_band"] = mat_paint("wall_band", c709(0.028, 0.043, 0.047), rough=0.60, spec=0.35, var=0.15, grain=0.1,
                               seed=13, dust=0.0)
     M["wall_back"] = mat_plain("wall_back", c709(0.035, 0.035, 0.036), rough=0.9)
     M["bracket"] = mat_paint("bracket", c709(0.039, 0.039, 0.038), rough=0.42, spec=0.88, var=0.15, grain=0.1,

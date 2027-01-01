@@ -132,7 +132,7 @@ middle of the picture and checked in frame 2. [M unless marked]
 | Sheet rows | four rows, separated by horizontal channels with centre lines at Y -10.5, 18.02 and 42.5 |
 | Sheet seams (X of the gaps) | top and third row 17.63 .. 19.22 and 52.23 .. 53.67; second row 8.93 .. 10.22 and 61.22 .. 62.70; bottom row -16.57 .. -15.48 and 34.93 .. 36.00 |
 | Rim of every sheet | a flat member 0.45 wide (flat-topped profile, 0.45 to 0.50 wide at half height, in both frames), standing 0.30 proud of the sheet, its sides reaching back 0.72 to the band between the rims (frame 1 sees the underside of an upper rim 0.5 high from 37 degrees below); lighter neutral grey paint with a satin sheen, uneven along a level rim (dull stretches some 6 P long at the same places on the two rims of a channel, and patches about 1 P long that every rim has on its own), and slight on the upright members; rim centres 1.45, 1.80 and 1.92 apart across the three channels |
-| Band between the rims | in every channel and in every upright seam a flat dark brown face from rim to rim, 0.72 behind the front of the rims; in frame 2 it reads 0.53, 0.47, 0.34 (red, green, blue) of the sheet beside it; its finish is taken to be the sheets' own [I] |
+| Band between the rims | in every channel and in every upright seam a flat dark face from rim to rim, 0.72 behind the front of the rims, painted a dark blue-grey (linear Rec.709 0.028, 0.043, 0.047). Frame 1 shows its lit strip just above the lower rim of the middle channel at sRGB 18, 27, 28 right of the unit (X 70 to 86) and 14, 22, 24 left of it (X -16 to -6): red 0.57 to 0.58 and blue 1.05 to 1.17 of green, linear (the sheets beside it 0.59 to 0.69 and 0.96 to 1.00), at 0.77 and 0.54 of the level of the sheet; the model's strip reads 17, 25, 25 on both sides. In frame 2, in a light of its own, the band is a neutral to warm grey, 0.53, 0.47, 0.34 (red, green, blue) of the sheet beside it; the frames disagree and frame 1 decided, its light being the rig's [M colour in both frames]. Its finish is taken to be the sheets' own [I] |
 | Clamp plates | 1.45, 1.70 and 1.85 wide at the top, middle and lower channel, reaching 0.5 beyond both rims (2.9, 3.25 and 3.37 high; measured 2.75, 3.0 to 3.2 and 3.3), 0.2 thick, with a round bolt head 0.64 across in the middle, painted like the plate (13 to 15 px in frame 2, 5 to 6 px in frame 1), a low stud, flat on top, with a tight edge (0.12 high, edge radius 0.03 [I]): top and bottom channel at X -24.3, -3.45, 9.1, 22.4, 50.9, 62.75, 81.4, 93.1; middle channel at -19.1, 5.75, 65.8, 89.9. Three more plates, 3.3 x 1.65, lie across upright seams: one in the bottom row at X -16.03, Y 53.2 (frame 1; its upper edge shows at the lower edge of the front view) and two on the left seam of the top row, 6.25 and 16.0 above the centre line of the top channel (frame 1: 3.15 .. 3.2 wide and 1.6 .. 1.7 high, at Y -17.3 and -27.05 where the rims of that channel read -11.7 and -10.4; model Y -16.75 and -26.5, the upper one above the front view). The other seam of the top row has none from the channel up to Y -30 |
 | Caps across the seams of the second row | 3.2 x 0.3 at Y 11.65, X 9.57 and 61.96 |
 | Slots | clusters of 2 x 2 slots with round ends (each slot 0.56 x 0.21, 0.26 apart in a row, the rows 0.12 apart: a cluster 1.38 x 0.54), cluster pitch 2.40 x 1.60, centred in every sheet; the sheet is pressed in around every cluster (depth 0.025 [I]) and grimy along the columns of clusters: darker there than between two columns by 0.17 from the top of a sheet to its bottom, on the middle sheet of the bottom row by 0.02 |
@@ -156,12 +156,21 @@ How well this is known:
   upright rims of the seam of the bottom row it shows a face at 0.4 to 0.8 of the sheets. One flat face 0.72
   behind the front of the rims gives these heights in both frames (frame 2: 0.20 x 0.72 = 0.14 of underside;
   frame 1: 0.76 x 0.72 = 0.54 of underside, then 0.37 of the face in the shadow that the upper rim casts
-  under the key lamp, the rest lit), so every channel and seam is modelled as that face, painted dark brown,
-  with the sides of the rims reaching back to it. [M depth, I that it is one flat face] A bar 0.4 high and
+  under the key lamp, the rest lit), so every channel and seam is modelled as that face, painted a dark
+  blue-grey, with the sides of the rims reaching back to it. [M depth, I that it is one flat face] A bar 0.4 high and
   1.3 behind the rims, the earlier model, lies in the shadow of the upper rim and leaves a black slot from
   the front. Not explained: frame 2 has the band lighter at the top, where a lamp from above puts the shadow
-  of the upper rim; and the lit part of the band has the colour and the level of the sheet in frame 1 but is
-  brown and half as bright in frame 2 (the colour is taken from frame 2). In the room light of frame 1
+  of the upper rim; and the lit part of the band has the colour of the sheet in frame 1 (sRGB 18, 27, 28
+  right of the unit and 14, 22, 24 left of it; the sheets 23, 31, 32 and 26, 32, 32) but is a warm grey and
+  half as bright in frame 2 (22, 22, 19 under the upper rim falling to 11, 11, 10 right of the unit; a
+  neutral 18 falling to 7 left of it). The colour is taken from frame 1, whose light the rig has: the paint
+  (linear Rec.709 0.028, 0.043, 0.047) gives the lit strip 17, 25, 25 on both sides and the part that the
+  upper rim shades 5, 12, 18 (frame 1: 2, 11, 15). The brown taken from frame 2 before (0.031, 0.027, 0.015)
+  gave an olive strip, 17, 20, 16. In frame 2 the model's band is now bluer than the frame's (lit 17, 25, 26,
+  shaded 6, 14, 19), as the model's rims are there (35, 45, 51; frame 39, 40, 41). The lit strip is 2 to 3
+  pixels high in frame 1 and 4 in the model, and between the tubes and the sign the frame has next to none
+  (12, 15, 16 down to the rim at X 8 to 15) where the model's is its brightest (26, 32, 30): the light
+  there, not the paint. In the room light of frame 1
   (right of the unit) the underside of an upper rim reads 0.5 of the front of the rim; in the render 0.2.
 - The sheets have not aged alike. Tone of each sheet relative to the common paint, from frame 1: second row
   0.86, 1.20, 0.98; third row 1.12, (hidden), 1.20; top row 1.20, 0.97, 0.75; bottom row: the middle sheet
