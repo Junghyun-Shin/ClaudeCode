@@ -77,10 +77,53 @@ TOP_STRIP_TONE = [(0.0, 0.43), (4.0, 0.61), (7.0, 0.88), (17.5, 0.98), (19.5, 0.
 TOP_STRIP_RISE = [(-8.0, 0.78), (-7.45, 1.0)]
 LIP_Y0 = 9.7             # upper edge of the lip along the bottom; its lower edge is the outer box
 LIP_PAINT = (14.0, 53.8)     # lip: painted between these X, bare under DAYS and under SECONDS (ragged ends)
+LIP_TONE = [(LIP_PAINT[0], 0.52), (LIP_PAINT[1], 1.04)]     # tone of its metal under DAYS and under SECONDS
 RAIL_PAINT = (5.0, 5.7, 4.4)     # strips between the modules: bare above this height, painted below (frame 1)
-# The three strips read alike in frame 1 (0.064, 0.062 and 0.065 on average from Y 0 to 4). The third one, whose
-# mottle comes out darker in the model, takes a factor on its tone to read like the others.
-RAIL_TONE = (1.0, 1.0, 1.13)
+# Tone of each of these strips in its dirty upper part and in its clean lower part (see RAIL_DIRT), on top of the
+# curve along Y that the three share. The three read alike in frame 1: 0.064, 0.062 and 0.065 on average from
+# Y 0 to 4, and 0.034, 0.036 and 0.034 from Y -7 to -3. The second and the third have paint left along one side
+# of their upper part; with the tone of the lower part they read 0.67 and 0.75 of the frame there, so their
+# metal is lighter there by that much.
+RAIL_TONE = ((0.97, 0.98), (1.45, 0.875), (1.45, 1.02))
+# Wear of the bare strips. Read along a strip, the frame's band is uneven by 2.3 to 3.7 % of its level between
+# quarter and half units, by 3.9 to 6.5 % between half units and units and by 5.7 to 7.3 % between one unit and
+# two (the three strips between the modules in frame 1; rms of the differences between running means of the
+# logarithm): its marks are mostly large, where an even speckle gives 2.4 to 2.7 %, 2.6 to 3.5 % and 2.3 to
+# 3.2 %. The wear is therefore soft blotches of about a unit (BARE_BLOT), dark chips of about 0.15 (BARE_CHIP)
+# and remains of paint some 0.1 wide and a unit or two long that run along the upright strips (BARE_STREAK),
+# under a speckle. The three numbers are scales of texture per metre; the sizes of chips and remains are by eye.
+BARE_BLOT, BARE_CHIP, BARE_STREAK = 50.0, 120.0, 180.0
+# Where the frames' strips are dirty (1) and where clean (0), from the unevenness of the band in windows of 2
+# units (rms of the level by quarter units against that by units), which both frames show alike. Lip under
+# DAYS: 9 to 13 % at X 8 to 12.5, 9 to 11 % around X 1.5 (a dark patch), 4.5 to 6.5 % between; left of X -2 the
+# 12 to 15 % are the step up to the left end, which is brighter (0.095 to 0.101 at X -4.25 to -3.5 against 0.063
+# to 0.070 at X -3.5 to -2.75) and level in itself. Under SECONDS 7 to 11 % from the paint's end to X 59, 2 to
+# 3.5 % from X 60 to 65 and beyond 68, 5 to 6 % at X 66 to 67.
+LIP_DIRT = [(-2.4, 0.5), (-1.2, 0.3), (0.2, 0.3), (1.0, 0.8), (2.2, 0.8), (3.2, 0.3), (7.2, 0.3), (8.6, 1.0),
+            (53.8, 1.0), (58.2, 0.9), (60.0, 0.1), (65.2, 0.1), (66.2, 0.45), (67.0, 0.45), (68.0, 0.1)]
+# Strips between the modules: 8 to 15 % from the top down to Y -3 (the second strip to Y -5, the third to -2),
+# 2 to 6 % below. RAIL_DIRTY is the share of this dirt on each strip: with all of it the second strip, whose
+# dirty run is the shortest, came out more uneven than the frame has it (4.3, 6.0 and 7.7 % at the three scales
+# against 2.3, 3.9 and 5.7 %) and the third too coarse (10.9 % against 7.3 %).
+RAIL_DIRT = [(-3.6, 1.0), (-1.6, 0.2)]
+RAIL_DIRTY = (1.0, 0.4, 0.8)
+# Strip along the top: 9 to 12 % at X 0 to 3 and at X 37 to 38, 6 to 10 % at X 19 to 21 and 48 to 51, 3 to 6 %
+# from X 5 to 13 and from 39 to 47 in frame 1 (0.5 to 4 % in frame 2).
+TOP_DIRT = [(-1.2, 0.3), (0.0, 1.0), (3.2, 1.0), (5.0, 0.2), (18.4, 0.2), (19.4, 0.8), (21.0, 0.8), (22.0, 0.5),
+            (35.6, 0.5), (36.8, 1.0), (38.4, 1.0), (39.4, 0.2), (47.4, 0.2), (48.8, 0.8), (51.0, 0.8), (52.0, 0.5)]
+# Paint left on along one side of two of the strips between the modules (x0, y0, x1, y1, share of the wander
+# of the paint's ends). Both frames show the bare metal of the second strip only 0.39 to 0.45 wide from Y -5.5
+# to -2.5 (its left 0.3 is painted) and that of the third only 0.34 to 0.41 wide from Y -6.5 to -3.5 (its right
+# quarter is painted), where the strips are 0.59 to 0.70 wide elsewhere; the first strip is bare over its width.
+# The ends of these remains are oblique.
+RAIL_SIDE_PAINT = [(32.0, [(32.59, -6.6), (32.87, -5.8)], 32.87, [(32.59, -1.8), (32.87, -2.6)], 0.3),
+                   (51.98, [(51.98, -6.4), (52.23, -6.8)], 53.0, [(51.98, -3.6), (52.23, -2.6)], 0.3)]
+# The paint of the face reaches down over the upper edge of the lip: under DAYS the bare band is 0.60 high on
+# average against 0.70 of sheet, and its upper edge wavers by 0.10 (rms by steps of one unit, frame 1) and lies
+# 0.25 to 0.3 lower from X -0.5 to 0.5; under SECONDS the band is 0.63 high and its edge wavers by 0.045.
+LIP_EDGE_PAINT = [(None, None, LIP_PAINT[0], [(-1.0, LIP_Y0 + 0.05), (-0.4, LIP_Y0 + 0.28), (0.5, LIP_Y0 + 0.28),
+                                              (1.1, LIP_Y0 + 0.05)], 0.3),
+                  (LIP_PAINT[1], None, None, LIP_Y0 + 0.04, 0.12)]
 TRIM_L_PAINT = (-3.2, 6.9)   # left end strip: painted between these heights, bare above and below (ragged ends)
 # Right end strip: dark paint above, bare below. The paint ends in a taper that both frames show alike: the
 # bare metal begins as a faint tip in the middle of the strip at Y -3.5, is 0.2 wide at -3 and reaches the inner
@@ -797,60 +840,90 @@ def mat_print(name, mask_path, ink, opacity):
     return t.surface(t.mix_shader(t.math("MULTIPLY", m, opacity), t.transparent((1, 1, 1, 1)), t.diffuse(ink)))
 
 
+def dirty(knots, clean, dirt):
+    """Curve along a strip that goes from `clean` where the frames' strip is clean to `dirt` where it is dirty
+    (knots such as RAIL_DIRT: position, 0 to 1)."""
+    return [(p, clean + (dirt - clean) * d) for p, d in knots]
+
+
 def mat_bare(name, color, grime=0.5, rough=0.6, seed=0.0, scale=60.0, tone=1.0, mottle=1.0, specks=0.0, paint=None,
-             ragged=1.2):
-    """Sheet metal with worn paint. Where it is bare it is dull and mottled all over, with olive-brown grime in
-    blotches and, with `specks`, small dark spots: `tone` scales the metal, `mottle` its unevenness, `grime`
-    the blotches. Each of these three is a number, a curve (axis, knots) along board "x" or "y", or a list of
-    such curves, which multiply. `paint` (colour, (x0, y0, x1, y1)) leaves the paint on inside that board
-    rectangle (None: no end on that side); the ends are rough and wander by `ragged` units. An end in Y can be
-    a list of knots (x, y) instead, for paint that ends at a height which changes along the sheet."""
+             ragged=1.2, along="y", soft=False, fine=0.6, streaks=0.0):
+    """Sheet metal with worn paint. Where it is bare it is dull and uneven: mottled all over or, with `soft`,
+    in soft blotches of about a unit (BARE_BLOT), under a speckle of depth `fine`; with olive-brown grime in
+    blotches and, with `specks`, dark chips (BARE_CHIP). `streaks` leaves thin remains of the paint that run
+    along the strip (`along`, board "x" or "y"). `tone` scales the metal, `mottle` its unevenness, `grime` the
+    blotches; each of these, `specks` and `streaks` is a number, a curve (axis, knots) along board "x" or "y",
+    or a list of such curves, which multiply: so a strip can be clean in one stretch and dirty in the next.
+    `paint` (colour, (x0, y0, x1, y1)) leaves the paint on inside that board rectangle (None: no end on that
+    side), or inside any of a list of rectangles; the ends are rough and wander by `ragged` units, or by a fifth
+    number of the rectangle times that. An end in Y can be a list of knots (x, y) instead, for paint that ends
+    at a height which changes along the sheet."""
     t = NT(name)
     off = (seed * 2.7, seed * 1.3, seed * 3.9)
     sep = t.n("ShaderNodeSeparateXYZ")
     t.link(t.coords(), sep.inputs[0])
     board = {"x": t.math("MULTIPLY", sep.outputs["X"], 1.0 / S), "y": t.math("MULTIPLY", sep.outputs["Z"], -1.0 / S)}
 
-    def along(v):
+    def run(v):
         if isinstance(v, list):
-            out = along(v[0])
+            out = run(v[0])
             for w in v[1:]:
-                out = t.math("MULTIPLY", out, along(w))
+                out = t.math("MULTIPLY", out, run(w))
             return out
         return t.curve(board[v[0]], v[1]) if isinstance(v, tuple) else v
 
+    def lay(e):
+        """Scale of the texture space that draws a pattern out e times along the strip."""
+        return (1.0 / e, 1.0, 1.0) if along == "x" else (1.0, 1.0, 1.0 / e)
+
+    on = lambda v: not isinstance(v, (int, float)) or v > 0
     big = t.noise(scale, detail=5.0, rough=0.65, distortion=0.9, offset=off)
-    fine = t.noise(scale * 6.0, detail=3.0, rough=0.6, offset=(off[1], off[2], off[0]))
-    k = t.math("ADD", t.math("MULTIPLY", t.math("SUBTRACT", big, 0.5), 1.6),
-               t.math("MULTIPLY", t.math("SUBTRACT", fine, 0.5), 0.6))
-    k = t.math("MULTIPLY", t.math("MAXIMUM", t.math("ADD", 1.0, t.math("MULTIPLY", k, along(mottle))), 0.1), along(tone))
+    speck = t.noise(scale * 6.0, detail=3.0, rough=0.6, offset=(off[1], off[2], off[0]))
+    if soft:
+        blot = t.noise(BARE_BLOT, detail=3.0, rough=0.55, distortion=0.9, offset=(off[2] + 1, off[0] + 2, off[1]),
+                       stretch=lay(1.5))
+        k = t.math("MULTIPLY", t.math("SUBTRACT", blot, 0.5), 2.0)
+    else:
+        k = t.math("MULTIPLY", t.math("SUBTRACT", big, 0.5), 1.6)
+    k = t.math("ADD", k, t.math("MULTIPLY", t.math("SUBTRACT", speck, 0.5), fine))
+    k = t.math("MULTIPLY", t.math("MAXIMUM", t.math("ADD", 1.0, t.math("MULTIPLY", k, run(mottle))), 0.1), run(tone))
     col = t.mix_rgb(1.0, t.rgb(color), k, blend="MULTIPLY")
     g = t.noise(scale * 1.6, detail=5.0, rough=0.7, distortion=1.6, offset=(off[2] + 3, off[0], off[1] + 7))
-    col = t.mix_rgb(t.math("MULTIPLY", t.ramp(g, 0.38, 0.72), along(grime)), col, t.rgb(c709(0.040, 0.038, 0.026)))
-    if specks > 0:
-        sp = t.noise(scale * 5.0, detail=2.0, rough=0.5, offset=(off[1] + 5, off[2], off[0] + 2))
-        col = t.mix_rgb(t.math("MULTIPLY", t.ramp(sp, 0.60, 0.68), specks), col, t.rgb(c709(0.012, 0.011, 0.008)))
+    col = t.mix_rgb(t.math("MULTIPLY", t.ramp(g, 0.38, 0.72), run(grime)), col, t.rgb(c709(0.040, 0.038, 0.026)))
+    if on(specks):
+        sp = t.noise(BARE_CHIP, detail=2.0, rough=0.5, offset=(off[1] + 5, off[2], off[0] + 2))
+        col = t.mix_rgb(t.math("MULTIPLY", t.ramp(sp, 0.56, 0.68), run(specks)), col, t.rgb(c709(0.012, 0.011, 0.008)))
     rgh = t.math("ADD", rough, t.math("MULTIPLY", t.math("SUBTRACT", big, 0.5), 0.2), clamp=True)
     metallic, spec = 0.35, 0.3
+    m = None
+    if on(streaks):
+        st = t.noise(BARE_STREAK, detail=1.0, rough=0.5, offset=(off[0] + 6, off[2] + 2, off[1]), stretch=lay(7.0))
+        m = t.math("MULTIPLY", t.ramp(st, 0.57, 0.63), run(streaks))
     if paint is not None:
-        pc, (x0, y0, x1, y1) = paint
+        pc, rects = paint
         edge = t.noise(scale * 0.5, detail=4.0, rough=0.7, distortion=1.0, offset=(off[0] + 11, off[1], off[2]))
         wander = t.math("MULTIPLY", t.math("ADD", t.math("MULTIPLY", t.math("SUBTRACT", edge, 0.5), 2.0),
-                                           t.math("SUBTRACT", fine, 0.5)), ragged)
-        soft = 0.125 * ragged
-        m = 1.0
-        for axis, lo, hi in (("x", x0, x1), ("y", y0, y1)):
-            pos = t.math("ADD", board[axis], wander)
-            for end, sign in ((lo, 1.0), (hi, -1.0)):
-                if end is not None:
-                    end = t.curve(board["x"], end) if isinstance(end, list) else end
-                    m = t.math("MULTIPLY", m, t.ramp(t.math("MULTIPLY", t.math("SUBTRACT", pos, end), sign), -soft, soft))
+                                           t.math("SUBTRACT", speck, 0.5)), ragged)
+        for rc in rects if isinstance(rects, list) else [rects]:
+            w = rc[4] if len(rc) > 4 else 1.0
+            soft = 0.125 * ragged * w
+            mr = 1.0
+            for axis, lo, hi in (("x", rc[0], rc[2]), ("y", rc[1], rc[3])):
+                pos = t.math("ADD", board[axis], wander if w == 1.0 else t.math("MULTIPLY", wander, w))
+                for end, sign in ((lo, 1.0), (hi, -1.0)):
+                    if end is not None:
+                        end = t.curve(board["x"], end) if isinstance(end, list) else end
+                        mr = t.math("MULTIPLY", mr, t.ramp(t.math("MULTIPLY", t.math("SUBTRACT", pos, end), sign),
+                                                           -soft, soft))
+            m = mr if m is None else t.math("MAXIMUM", m, mr)
+    if m is not None:
+        pc = paint[0] if paint is not None else c709(0.012, 0.011, 0.008)
         col = t.mix_rgb(m, col, t.mix_rgb(1.0, t.rgb(pc), t.math("ADD", 0.8, t.math("MULTIPLY", big, 0.4)),
                                           blend="MULTIPLY"))
         rgh = t.mix_f(m, rgh, 0.8)
         metallic = t.mix_f(m, 0.35, 0.0)
         spec = t.mix_f(m, 0.3, 0.25)
-    nrm = t.bump(fine, strength=0.3, distance=0.0002, normal=t.bevel(0.0006))
+    nrm = t.bump(speck, strength=0.3, distance=0.0002, normal=t.bevel(0.0006))
     p = t.principled(**{"Base Color": col, "Roughness": rgh, "Metallic": metallic, "Specular IOR Level": spec,
                         "Normal": nrm})
     return t.surface(p.outputs[0])
@@ -1141,7 +1214,8 @@ def build_unit(sc, M, tex, cfg):
     # lip under DAYS and SECONDS.
     box(sc, "unit_trim_t", X0, X1, Y0, TOP_STRIP_Y1, Z_FRONT, Z_SKIN, M["trim_top"])
     for k, rx in enumerate(RAIL_X):
-        box(sc, f"unit_rail_{k}", rx - RAIL_W / 2, rx + RAIL_W / 2, TOP_STRIP_Y1, LIP_Y0, Z_FRONT, Z_SKIN, M["rail"])
+        box(sc, f"unit_rail_{k}", rx - RAIL_W / 2, rx + RAIL_W / 2, TOP_STRIP_Y1, LIP_Y0, Z_FRONT, Z_SKIN,
+            M[f"rail_{k}"])
     box(sc, "unit_trim_l", X0, X0 + TRIM_W, TOP_STRIP_Y1, Y1, Z_FRONT, Z_SKIN, M["trim_left"])
     box(sc, "unit_trim_r", X1 - TRIM_W, X1, TOP_STRIP_Y1, Y1, Z_FRONT, Z_SKIN, M["trim_right"])
     box(sc, "unit_lip", X0 + TRIM_W, X1 - TRIM_W, LIP_Y0, Y1, Z_FRONT - 0.04, Z_SKIN, M["lip"])
@@ -1922,25 +1996,34 @@ def build_scene(**kw):
     trim = c709(0.0360, 0.0430, 0.0537)
     # Bare metal of the strips: `tone` along Y is what the strip reads in frame 1 over what the metal gives under
     # the light of the scene, height by height. The strips between the modules (one curve for the three, times
-    # RAIL_TONE): one tone within an eighth from the top down to Y 3.5, a little duller half way up the labels.
-    # Their paint ends at RAIL_PAINT, a height for each strip. Top strip: its tone changes along X and rises
-    # across it (TOP_STRIP_TONE, TOP_STRIP_RISE). Left end strip: dull above the paint (half its tone, nine
-    # tenths at the ragged point where the paint begins), pale below it and brightest at its lower tip, under a
-    # key that is at half its level at that end of the unit;
+    # the tone of each strip's upper and lower part, RAIL_TONE): one tone within an eighth from the top down to
+    # Y 3.5, a little duller half way up the labels. Their paint ends at RAIL_PAINT, a height for each strip,
+    # and stays on along one side of two of them (RAIL_SIDE_PAINT). Top strip: its tone changes along X and
+    # rises across it (TOP_STRIP_TONE, TOP_STRIP_RISE). These strips and the lip wear in soft blotches and are
+    # dirty only where the frames' are (`soft`; RAIL_DIRT, TOP_DIRT, LIP_DIRT); the two end strips keep the even
+    # mottle, which gives what frame 1 has on them (uneven by 3.6 to 6.3 %, 3.9 to 6.5 % and 3.4 to 4.9 % at the
+    # three scales of BARE_BLOT's comment; model 3.3 to 4.7 %, 3.8 to 6.3 % and 3.5 to 7.8 %). Left end strip:
+    # dull above the paint (half its tone, nine tenths at the ragged point where the paint begins), pale below
+    # it and brightest at its lower tip, under a key that is at half its level at that end of the unit;
     # its paint is darker and less blue than that of the other strips (frame 1: 0.0084 to 0.0098 at B/G 1.11 to
     # 1.21 where their paint would read 0.0102 to 0.0125 at B/G 1.3). Right end strip: two tones in both frames,
     # half of its full tone down to Y 2, full at Y 3.6 and two thirds of that at Y 9. The last knot of both end
     # strips makes up for the key, which falls off over the lip: frame 1 has the strips level down to the
     # corner. Both end strips are the same metal: at their lower ends frame 1 has them at R/G 0.99 to 1.07 and
     # 0.89 to 1.0, B/G 0.77 to 0.85 and 0.83 to 0.99.
-    M["trim_top"] = mat_bare("trim_top", c709(0.151, 0.162, 0.168), grime=0.15, seed=6, scale=120.0,
-                             tone=[("x", TOP_STRIP_TONE), ("y", TOP_STRIP_RISE)], mottle=1.5,
+    M["trim_top"] = mat_bare("trim_top", c709(0.151, 0.162, 0.168), seed=6, scale=120.0, along="x", soft=True,
+                             tone=[("x", TOP_STRIP_TONE), ("y", TOP_STRIP_RISE)],
+                             mottle=("x", dirty(TOP_DIRT, 0.9, 2.2)), grime=("x", dirty(TOP_DIRT, 0.05, 0.3)),
                              paint=(dark_top, (None, None, None, TOP_STRIP_PAINT)), ragged=0.5)
-    M["rail"] = mat_bare("rail", c709(0.151, 0.162, 0.168), grime=0.55, seed=5,
-                         tone=[("y", [(-7.0, 1.18), (-6.0, 1.05), (-5.0, 0.99), (-4.3, 0.93), (-3.5, 1.02),
-                                      (-2.6, 1.11), (-1.0, 1.15), (0.6, 1.03), (3.5, 1.03), (5.5, 0.88)]),
-                               ("x", list(zip(RAIL_X, RAIL_TONE)))],
-                         paint=(trim, (None, list(zip(RAIL_X, RAIL_PAINT)), None, None)), ragged=0.5)
+    for k, (end, (up, low), d) in enumerate(zip(RAIL_PAINT, RAIL_TONE, RAIL_DIRTY)):
+        M[f"rail_{k}"] = mat_bare(
+            f"rail_{k}", c709(0.151, 0.162, 0.168), seed=5, soft=True,
+            tone=[("y", [(-7.0, 1.18), (-6.0, 1.05), (-5.0, 0.99), (-4.3, 0.93), (-3.5, 1.02), (-2.6, 1.11),
+                         (-1.0, 1.15), (0.6, 1.03), (3.5, 1.03), (5.5, 0.88)]),
+                  ("y", [(RAIL_DIRT[0][0], up), (RAIL_DIRT[-1][0], low)])],
+            mottle=("y", dirty(RAIL_DIRT, 0.8, 0.8 + 1.4 * d)), grime=("y", dirty(RAIL_DIRT, 0.3, 0.3 + 0.3 * d)),
+            streaks=("y", dirty(RAIL_DIRT, 0.05, 0.5 * d)),
+            paint=(trim, [(None, end, None, None)] + RAIL_SIDE_PAINT), ragged=0.5)
     M["trim_left"] = mat_bare("trim_left", c709(0.190, 0.190, 0.182), seed=13,
                               tone=("y", [(-7.3, 0.58), (-6.2, 0.53), (-5.0, 0.52), (-4.4, 0.56), (-3.7, 0.91),
                                           (-1.0, 0.70), (7.5, 0.58), (8.8, 1.58), (9.4, 1.50), (10.2, 1.68)]),
@@ -1951,12 +2034,15 @@ def build_scene(**kw):
                                tone=("y", [(2.0, 0.97), (3.6, 1.82), (6.5, 1.45), (9.0, 1.22), (10.2, 1.62)]),
                                paint=(dark, (None, None, None, taper)), ragged=0.3)
     # Lip: under DAYS the metal is duller and dirtier than under SECONDS (frame 1: 0.63 of it, and uneven by
-    # 17 % from one quarter unit to the next against 12 %).
-    M["lip"] = mat_bare("lip", c709(0.135, 0.135, 0.138), rough=0.5, seed=7, scale=36.0,
-                        tone=("x", [(LIP_PAINT[0], 0.63), (LIP_PAINT[1], 1.0)]),
-                        mottle=("x", [(LIP_PAINT[0], 2.0), (LIP_PAINT[1], 1.0)]),
-                        grime=("x", [(LIP_PAINT[0], 1.6), (LIP_PAINT[1], 0.70)]), specks=0.7,
-                        paint=(trim, (LIP_PAINT[0], None, LIP_PAINT[1], None)))
+    # 17 % from one quarter unit to the next against 12 %). Grime and dark chips lie where the frames have them
+    # (LIP_DIRT), little of either on the clean stretches, and the paint of the face wavers over its upper edge
+    # (LIP_EDGE_PAINT).
+    M["lip"] = mat_bare("lip", c709(0.135, 0.135, 0.138), rough=0.5, seed=7, scale=36.0, along="x", soft=True,
+                        fine=0.3, tone=("x", LIP_TONE),
+                        mottle=[("x", [(LIP_PAINT[0], 1.6), (LIP_PAINT[1], 1.0)]), ("x", dirty(LIP_DIRT, 0.45, 1.5))],
+                        grime=[("x", [(LIP_PAINT[0], 1.6), (LIP_PAINT[1], 0.70)]), ("x", dirty(LIP_DIRT, 0.4, 0.85))],
+                        specks=("x", dirty(LIP_DIRT, 0.05, 0.55)),
+                        paint=(trim, [(LIP_PAINT[0], None, LIP_PAINT[1], None)] + LIP_EDGE_PAINT))
     trans = np.linalg.solve(M709_2020, np.array(cfg["label_trans"][:3]))
     for nm, tint in zip(CELL_NAMES, LABEL_TINT):
         M[f"label_{nm}"] = mat_label(f"label_{nm}", tex[f"label_{nm}"], cfg["label_refl"], c709(*(trans * tint)),
