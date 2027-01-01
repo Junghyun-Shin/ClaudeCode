@@ -960,6 +960,30 @@ def mat_numeral(name, refl, trans, rough=0.02):
     return t.surface(t.mix_shader(coat, body, t.glossy((1, 1, 1, 1), rough)))
 
 
+def mat_gloss_paint(name, color, rough=0.08, var=0.10, dust=0.25, bevel=0.0006, mottle_scale=9.0, seed=0.0,
+                    spec=0.5):
+    """Dark paint under a smooth clear coat: the frames of the number panels and of the sign and the open frame
+    between them. The coat is even: its roughness has no patches and the surface no grain, which a mirror image
+    in it (the long lamp in reference frame 1, see RIG) would show. The colour varies by `var` in large soft
+    patches; dust lightens upward-facing surfaces and takes their gloss."""
+    t = NT(name)
+    off = (seed * 3.1, seed * 1.7, seed * 2.3)
+    big = t.noise(mottle_scale, detail=5.0, rough=0.6, distortion=0.4, offset=off)
+    k = t.math("ADD", t.math("MULTIPLY", t.math("SUBTRACT", big, 0.5), 2.0 * var), 1.0)
+    col = t.mix_rgb(1.0, t.rgb(color), k, blend="MULTIPLY")
+    rgh = rough
+    if dust > 0:
+        dn = t.noise(25.0, detail=4.0, rough=0.7, offset=off)
+        d = t.math("MULTIPLY", t.math("MULTIPLY", t.math("POWER", t.facing_up(), 2.0), dust),
+                   t.math("ADD", 0.5, t.math("MULTIPLY", dn, 0.8)), clamp=True)
+        col = t.mix_rgb(d, col, t.rgb(c709(0.32, 0.31, 0.29)))
+        rgh = t.mix_f(d, rough, 0.9)
+    p = t.principled(**{"Base Color": col, "Roughness": rgh, "Specular IOR Level": spec})
+    if bevel:
+        t.link(t.bevel(bevel), p.inputs["Normal"])
+    return t.surface(p.outputs[0])
+
+
 def mat_sign_face(name, mask_path, mottle_path, stain_path):
     """Face of the sign: a matt red coat with the letters left open, on a pale translucent sheet. The red has
     paled unevenly, more in the middle of the sign than at its ends (the mottle map): where it has it is more
@@ -1285,7 +1309,7 @@ def build_panels(sc, M, cfg):
         ob.lightgroup = emitter_group(eid)
         if i:
             # The joint to the left neighbour: a strip in the paint of the frames, set back between them. The key
-            # lamp is shuttered to the panels, so the strip has only the light of the room.
+            # and the long lamp are shuttered to the frames, so the strip has the wash and the light of the room.
             box(sc, f"panel_joint_{n}", fx0 - PANEL_JOINT, fx0, y0, y1, PANEL_ZF + PANEL_JOINT_STEP, PANEL_ZF + 0.4,
                 M["olive"])
 
@@ -1501,10 +1525,28 @@ def _aim(target, az, el, dist):
 #        the plane of the opening. Cycles' light linking would do the same but, as measured here, it then
 #        weights the other lamps wrongly on the linked objects (1.6 times too bright), which would break the
 #        linearity the bake relies on.
+#        The painted frames of the lower assembly (the frames of the number panels and the joints between
+#        them, the open frame under the sign) take the light of these two lamps from `key_frames` and
+#        `wash_frames`: the same lamps once more, shuttered to those members, which light them and are not
+#        mirrored in them (FRAME_KEY, FRAME_WASH; the openings of each pair are complementary, so the light on
+#        matt paint is what one lamp gives). The coat of these frames is glossy, and for the camera of frame 1
+#        the mirror image of the key lies 10 units below the number panels, its rim 2 units below their lowest
+#        members. Mirrored in the coat, the key and the wash put 0.21 to 0.26 and 0.05 to 0.08 (scene-linear)
+#        on the lowest member of panel 4 and 0.09 to 0.17 on the lower ends of the uprights beside it, five to
+#        ten times what the paint gives (a render with both lamps mirrored); frame 1 has no such glow, the
+#        lowest members of panels 5 and 4 read 0.022 to 0.045 (display-linear) there.
+#        A lamp is kept out of the mirror images by hiding its object from glossy rays, and out of the light on
+#        matt surfaces by hiding it from diffuse rays. (Cycles takes no notice of the Specular and Diffuse
+#        factors of a light: a test plane of roughness 0.15 under an area lamp reads 0.748 with either factor
+#        at 1 or at 0. Hidden from glossy rays the lamp leaves 0.088 on it and hidden from diffuse rays 0.672,
+#        which is the whole less the 0.012 that the grey world of the test adds to both.)
+# lamp : `long_lamp` is what the glossy coat of those frames and the face of the sign mirror in frame 1 (LAMP_*
+#        below says what the frame shows of it). It is mirrored only: hidden from diffuse rays.
 # fill : `fill_room` is the blue-green light of the room itself, seen from the wall as a glowing dome (world
 #        shader): dark above the eye line, bright below it, where the consoles and screens are. It is both the
 #        ambient light and what the glass and the glossy panel faces mirror.
 KEY_DIR = (-8.0, 27.0, 340.0)             # azimuth right of the board normal, elevation, distance
+LAMP_DIR = (-2.15, 36.2, 340.0)           # the same for the long lamp, from the top of the middle number panel
 RIG = {
     "key_pool": dict(emitter="room.key", kind="SPOT", target=(33.0, 12.0, 0.0),
                      loc=_aim((33.0, 12.0, 0.0), *KEY_DIR), radius=20.0, cone=40.0, blend=0.9, rel=1.0,
@@ -1512,7 +1554,12 @@ RIG = {
     "wall_wash": dict(emitter="room.key", kind="SPOT", target=(33.0, 12.0, 0.0),
                       loc=_aim((33.0, 12.0, 0.0), *KEY_DIR), radius=13.0, cone=60.0, blend=0.3, rel=0.288,
                       color="wash_color", mask="wash"),
+    "long_lamp": dict(emitter="room.key", kind="AREA", target=(33.0, 25.3, 0.2),
+                      loc=_aim((33.0, 25.3, 0.2), *LAMP_DIR), size=(184.0, 70.0), rel=0.310,
+                      color="lamp_color", mask="lamp", diffuse=False),
 }
+RIG["key_frames"] = dict(RIG["key_pool"], mask="frame_key", mirror=False)
+RIG["wash_frames"] = dict(RIG["wall_wash"], mask="frame_wash", mirror=False)
 # Shutter openings: (x0, y0, x1, y1, z) or (x0, y0, x1, y1, z, options) in board units. The ray of every light
 # sample is tested where it crosses the plane Z = z (with "lean": the wall plane, wall_z); a ray that passes an
 # opening lights everything along it, so an opening for a part follows the silhouette of that part. Openings
@@ -1521,8 +1568,11 @@ RIG = {
 # sy, a) or a list of them: Gaussian patches, each adding a times the level at its centre, "gain": a factor on
 # the whole opening, "profile_x" and "profile_y" ((coordinate, factor), ...): a factor that runs linearly
 # between the given points and stays constant outside them, "cut": the rectangle is no opening but a shade, it
-# takes the light away from every opening it overlaps.
-# The build option `key_mask` or `wash_mask` (same form, lists allowed) replaces a mask for one render.
+# takes the light away from every opening it overlaps, "only": the rectangle is no opening but a window, the
+# lamp passes its openings only where it also passes one of its windows, "hole": rectangles (x0, y0, x1, y1)
+# that are left out of this opening, shade or window.
+# The build option `key_mask` or `wash_mask` (same form, lists allowed) replaces a mask for one render, and
+# `masks` (name of the mask in RIG -> list) any of them.
 #
 # Run of the key along Y over the unit and the sign (reference frame 1), as a factor on the level of the lamp.
 # The face of the unit is one paint from the labels down: beside the windows it brightens downwards by 1.75
@@ -1562,14 +1612,19 @@ KEY_CORNER = (-4.6, -2.0, 2.2, 3.0, -0.18)
 # reads 1.31 times the left in frame 1 and 1.2 times under equal key (the wash is brighter there).
 KEY_TUBES = ((12.0, 0.35), (15.0, 0.62), (19.0, 1.07))
 KEY_TUBE_GAIN = (0.88, 1.10)
-# The members of the open frame under the sign read 1.35 to 1.95 times what the paint of the panel frames gives
-# under the lamp (top member 1.35, post 1.6, right upright 1.7, lower member 1.7 to 1.95).
-KEY_STAND = 1.42
+# The members of the open frame under the sign, in the paint of the panel frames, are lighter than those in
+# frame 2, where the coat mirrors no lamp: 0.018 on average (display-linear: top member 0.014, left upright
+# 0.013, post 0.019, right upright 0.021, lower member 0.023) against 0.013 on the frames of panels 4 to 2 under
+# them, and 1.87 times the black faces under them where the panel members read 1.34 to 1.47. Both lie at the
+# black floor of the film, which stretches ratios; the key on the open frame is set for members 1.2 times
+# those of the panel frames (1.80 times the faces), the lower end of what the film gives.
+KEY_STAND = 1.5
 # The faces of the number panels: solved like the face of the unit, the unlit numerals need the key at 1.25
 # (5), 0.97 (4) and 1.22 (1) and the black faces at 0.96, 1.15 and 1.16. No run along the row. Panel 2 needs
 # 1.6 on both and is left out: there it is the face that is lighter.
 KEY_PANELS = 1.1
 KEY_EDGE_TUBE = 0.04                      # soft border of the openings of the tubes, inside their silhouette
+MASK_EDGE = 0.03                          # soft border of every other opening (half width)
 
 
 def stand_members():
@@ -1581,19 +1636,46 @@ def stand_members():
     return members, bays
 
 
-# The key: one opening on the front of every part (the number panels: on their frames, which stand out sideways
-# over the boxes; the joints between them get no key). The tubes are lit between the unit and the number panels
-# (in frame 1 a tube is 2.6 to 5.5 times as bright there as the wall beside it, and as dark as the sheets above
-# the unit); seen from the lamp a tube is as wide on the plane of its axis as it is thick, and the openings stay
-# inside that. The flat blocks under the unit lie in its shadow and get no opening.
+def panel_inner_rect(i):
+    """What lies inside the frame of number panel i, less the soft border of a shutter (MASK_EDGE): the part of
+    the panel that `key_pool` and `wall_wash` light themselves."""
+    x0, y0, x1, y1 = panel_frame_rect(i)
+    w = PANEL_FRAME_W + MASK_EDGE
+    return (x0 + w, y0 + w, x1 - w, y1 - w)
+
+
+# The key: one opening on the front of every part. The number panels: on what lies inside their frames; the
+# frames themselves, which stand out sideways over the boxes, and the members of the open frame under the sign
+# take the key from `key_frames` (FRAME_KEY: the same openings as one lamp would have, less what lies inside
+# the frames of the panels). The joints between the panels get no key. The tubes are lit between the unit and
+# the number panels (in frame 1 a tube is 2.6 to 5.5 times as bright there as the wall beside it, and as dark
+# as the sheets above the unit); seen from the lamp a tube is as wide on the plane of its axis as it is thick,
+# and the openings stay inside that. The flat blocks under the unit lie in its shadow and get no opening.
 KEY_MASK = [(L.UNIT_X0, L.UNIT_Y0, L.UNIT_X1, L.UNIT_Y1, Z_FRONT,
              dict(profile_y=KEY_RUN, profile_x=KEY_ENDS, spot=KEY_CORNER)),
             (SIGN_X0, SIGN_Y0, SIGN_X1, SIGN_Y1, SIGN_ZF, dict(profile_y=KEY_RUN))] + \
-           [(*_r, PANEL_ZF, dict(gain=KEY_STAND)) for _r in stand_members()[0]] + \
-           [(*panel_frame_rect(_i), PANEL_ZF, dict(gain=KEY_PANELS)) for _i in range(len(L.LEVELS))] + \
+           [(*panel_inner_rect(_i), PANEL_ZF, dict(gain=KEY_PANELS)) for _i in range(len(L.LEVELS))] + \
            [(_x - POLE_R + KEY_EDGE_TUBE, L.UNIT_Y1, _x + POLE_R - KEY_EDGE_TUBE, L.PANEL_Y0, POLE_Z,
              dict(profile_y=KEY_TUBES, gain=_g, edge=KEY_EDGE_TUBE))
             for _x, _g in zip(POLES_X, KEY_TUBE_GAIN)]
+FRAME_KEY = [(*_r, PANEL_ZF, dict(gain=KEY_STAND)) for _r in stand_members()[0]] + \
+            [(*panel_frame_rect(_i), PANEL_ZF, dict(gain=KEY_PANELS, hole=[panel_inner_rect(_i)]))
+             for _i in range(len(L.LEVELS))]
+
+
+def frame_regions(bays=True, **opt):
+    """Where the painted frames take the wash from `wash_frames`, as rectangles for light_mask with the options
+    `opt`: the open frame under the sign (without its two bays, or all of it), the frames of the number panels
+    without what lies inside them, and the joints between the panels on their own plane."""
+    out = [(SIGN_X0, STAND_Y0, SIGN_X1, STAND_Y1, PANEL_ZF, dict(opt, hole=stand_members()[1] if bays else []))]
+    for i in range(len(L.LEVELS)):
+        x0, y0, x1, y1 = panel_frame_rect(i)
+        out.append((x0, y0, x1, y1, PANEL_ZF, dict(opt, hole=[panel_inner_rect(i)])))
+        if i:
+            out.append((x0 - PANEL_JOINT, y0, x0, y1, PANEL_ZF + PANEL_JOINT_STEP, dict(opt)))
+    return out
+
+
 # The wash: everything below a soft border on the wall plane that rises to the right (Y = 14.5 - 0.0218 X is
 # where the pool is full). Needed wash on cells of the wall in frame 1, as a share of the level in the pool:
 # left of the board 0.06 at Y 7, 0.18 at 9, 0.26 at 11, 0.45 at 13 and full from 15 on, right of it 0.1 at 9,
@@ -1609,12 +1691,45 @@ KEY_MASK = [(L.UNIT_X0, L.UNIT_Y0, L.UNIT_X1, L.UNIT_Y1, Z_FRONT,
 # 1.09, without 1.02 and 1.05. WASH_SIGN is the share of the wash that is left out over the sign, along X.
 WASH_SIGN = ((16.6, 0.28), (18.25, 0.17), (20.0, 0.065), (22.5, 0.0), (46.0, 0.0), (47.0, 0.09), (48.5, 0.19),
              (49.4, 0.24))
-WASH_MASK = [(-600.0, -600.0, 700.0, 600.0, WALL_Z,
+# The painted frames take the wash from `wash_frames`: `wall_wash` is shaded on them (on the whole open frame,
+# which shades its bays as before) and `wash_frames` passes the same pool through windows on them (FRAME_WASH).
+_WASH_POOL = (-600.0, -600.0, 700.0, 600.0, WALL_Z,
               dict(lean=True, skew=-0.0218, profile_y=((6.0, 0.0), (11.5, 0.25), (14.5, 1.0)),
                    profile_x=((-12.0, 1.0), (72.0, 1.17)),
-                   spot=((64.0, 16.3, 8.0, 9.0, 0.75), (52.0, 16.3, 3.0, 9.0, 0.75), (14.0, 16.3, 3.0, 9.0, 0.75))))] + \
-            [(*_r, PANEL_ZF, dict(cut=True)) for _r in stand_members()[1]] + \
-            [(SIGN_X0, SIGN_Y0, SIGN_X1, SIGN_Y1, SIGN_ZF, dict(cut=True, profile_x=WASH_SIGN))]
+                   spot=((64.0, 16.3, 8.0, 9.0, 0.75), (52.0, 16.3, 3.0, 9.0, 0.75), (14.0, 16.3, 3.0, 9.0, 0.75))))
+_WASH_SIGN = (SIGN_X0, SIGN_Y0, SIGN_X1, SIGN_Y1, SIGN_ZF, dict(cut=True, profile_x=WASH_SIGN))
+WASH_MASK = [_WASH_POOL] + frame_regions(bays=False, cut=True) + [_WASH_SIGN]
+FRAME_WASH = [_WASH_POOL] + frame_regions(only=True) + [_WASH_SIGN]
+
+# The long lamp: the factors on its openings are its image as the members show it in frame 1 (first estimate).
+LAMP_EDGE = 0.015                         # soft border of its openings
+LAMP_SIGN = dict(profile_y=((13.9, 0.0), (19.7, 1.0)),
+                 profile_x=((17.05, 0.0), (18.0, 0.50), (20.0, 0.56), (24.0, 0.78), (28.0, 0.85), (32.0, 0.82),
+                            (36.0, 0.69), (40.0, 0.61), (44.0, 0.67), (48.0, 0.51), (48.9, 0.45), (49.0, 0.27)))
+# members of the open frame under the sign, in the order of stand_members(): top, bottom, left, right, post
+LAMP_STAND = (dict(profile_x=((19.5, 0.53), (22.5, 0.70), (25.5, 0.82), (28.5, 0.83), (31.5, 0.71), (34.5, 0.59),
+                              (37.5, 0.50), (43.5, 0.52), (46.5, 0.57))),
+              dict(profile_x=((18.0, 0.55), (22.0, 0.80), (28.5, 0.86), (43.0, 0.83), (48.0, 0.66))),
+              dict(gain=0.29), dict(gain=0.57), dict(gain=0.75))
+# number panels 5, 4, 3, 2, 1: along X and along Y
+_LAMP_FALL = ((26.3, 1.0), (28.3, 0.87), (30.3, 0.65), (32.3, 0.58), (34.3, 0.46), (36.9, 0.34), (37.0, 0.15))
+LAMP_PANELS = (
+    dict(profile_x=((-0.5, 0.10), (2.0, 0.17), (11.0, 0.19), (12.2, 0.25)), profile_y=_LAMP_FALL),
+    dict(profile_x=((13.1, 0.12), (13.9, 0.32), (15.9, 0.48), (17.9, 0.66), (19.9, 0.78), (21.9, 0.91),
+                    (23.9, 0.95)), profile_y=_LAMP_FALL),
+    dict(profile_x=((26.3, 0.85), (28.0, 0.98), (33.0, 0.95), (37.0, 0.84), (39.0, 0.80)), profile_y=_LAMP_FALL),
+    dict(profile_x=((39.7, 0.45), (40.1, 0.65), (40.7, 0.74), (42.7, 0.90), (44.7, 0.97), (47.7, 1.03),
+                    (49.7, 1.0), (51.7, 0.89), (52.8, 0.85)), profile_y=_LAMP_FALL),
+    dict(profile_x=((53.1, 0.80), (54.1, 0.74), (56.1, 0.69), (58.1, 0.61), (60.1, 0.47), (62.1, 0.345),
+                    (64.1, 0.25), (66.2, 0.23)), profile_y=_LAMP_FALL),
+)
+LAMP_MASK = [(SIGN_X0, SIGN_Y0, SIGN_X1, SIGN_Y1, SIGN_ZF, dict(LAMP_SIGN, edge=LAMP_EDGE))] + \
+            [(*_r, PANEL_ZF, dict(_o, edge=LAMP_EDGE)) for _r, _o in zip(stand_members()[0], LAMP_STAND)] + \
+            [(*panel_frame_rect(_i), PANEL_ZF,
+              dict(_o, edge=LAMP_EDGE, hole=[tuple(_v + _d * PANEL_FRAME_W for _v, _d in
+                                                   zip(panel_frame_rect(_i), (1, 1, -1, -1)))]))
+             for _i, _o in enumerate(LAMP_PANELS)]
+MASKS = {"board": KEY_MASK, "wash": WASH_MASK, "frame_key": FRAME_KEY, "frame_wash": FRAME_WASH, "lamp": LAMP_MASK}
 
 # The dome `fill_room`: radiance per unit of room.fill below the eye line, the share left above it, and the
 # elevations (degrees above the horizontal, seen from the wall) between which it changes. The front camera
@@ -1669,7 +1784,7 @@ def world_dome(world, color, strength):
     nt.links.new(bg.outputs[0], out.inputs["Surface"])
 
 
-def light_mask(li, rects, edge=0.03):
+def light_mask(li, rects, edge=MASK_EDGE):
     """Give the lamp `li` shutters: its emission is the factor of the opening of `rects` that the ray crosses
     (1 for a plain opening, see KEY_MASK for the options) and 0 elsewhere. The test uses the point on the lamp
     and the ray direction of every light sample, so the cut does not depend on the size of the lamp."""
@@ -1682,7 +1797,7 @@ def light_mask(li, rects, edge=0.03):
     sp, si = t.n("ShaderNodeSeparateXYZ"), t.n("ShaderNodeSeparateXYZ")
     t.link(g.outputs["Position"], sp.inputs[0])
     t.link(g.outputs["Incoming"], si.inputs[0])
-    total = shade = None
+    total = shade = keep = None
     planes = {}
     for r in rects:
         x0, y0, x1, y1, z = r[:5]
@@ -1703,12 +1818,19 @@ def light_mask(li, rects, edge=0.03):
         if o.get("skew"):
             by = t.math("SUBTRACT", by, t.math("MULTIPLY", bx, o["skew"]))
         e = o.get("edge", edge)
-        m = None
-        for v, lo, hi in ((bx, x0, x1), (by, y0, y1)):
-            a = t.math("MULTIPLY", t.math("SUBTRACT", v, lo - e), 0.5 / e, clamp=True)
-            b = t.math("MULTIPLY", t.math("SUBTRACT", hi + e, v), 0.5 / e, clamp=True)
-            ab = t.math("MULTIPLY", a, b)
-            m = ab if m is None else t.math("MULTIPLY", m, ab)
+
+        def inside(x0, y0, x1, y1):
+            f = None
+            for v, lo, hi in ((bx, x0, x1), (by, y0, y1)):
+                a = t.math("MULTIPLY", t.math("SUBTRACT", v, lo - e), 0.5 / e, clamp=True)
+                b = t.math("MULTIPLY", t.math("SUBTRACT", hi + e, v), 0.5 / e, clamp=True)
+                ab = t.math("MULTIPLY", a, b)
+                f = ab if f is None else t.math("MULTIPLY", f, ab)
+            return f
+
+        m = inside(x0, y0, x1, y1)
+        for h in o.get("hole", ()):
+            m = t.math("MULTIPLY", m, t.math("SUBTRACT", 1.0, inside(*h)))
         if "spot" in o:
             # brighter patches: gain 1 + sum of a exp(-(dx^2 / 2 sx^2 + dy^2 / 2 sy^2))
             spots = o["spot"] if isinstance(o["spot"][0], (tuple, list)) else [o["spot"]]
@@ -1731,10 +1853,14 @@ def light_mask(li, rects, edge=0.03):
             m = t.math("MULTIPLY", m, float(o["gain"]))
         if o.get("cut"):
             shade = m if shade is None else t.math("MAXIMUM", shade, m)
+        elif o.get("only"):
+            keep = m if keep is None else t.math("MAXIMUM", keep, m)
         else:
             total = m if total is None else t.math("MAXIMUM", total, m)
     if shade is not None:
         total = t.math("MULTIPLY", total, t.math("SUBTRACT", 1.0, shade, clamp=True))
+    if keep is not None:
+        total = t.math("MULTIPLY", total, keep)
     em = t.n("ShaderNodeEmission")
     t.link(total, em.inputs["Strength"])
     out = nt.nodes.new("ShaderNodeOutputLight")
@@ -1773,11 +1899,14 @@ def build_lights(sc, cfg):
         d = tgt - Vector(ob.location)
         ob.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
         ob.lightgroup = emitter_group(cal_group(name) if split else r["emitter"])
+        # a lamp that is not to be mirrored, or that is to be mirrored only (see RIG)
+        ob.visible_glossy = r.get("mirror", True)
+        ob.visible_diffuse = ob.visible_transmission = r.get("diffuse", True)
         sc.link(ob)
-        if r.get("mask") == "board" and cfg.get("mask_key", True):
-            light_mask(li, cfg.get("key_mask") or KEY_MASK)
-        elif r.get("mask") == "wash":
-            light_mask(li, cfg.get("wash_mask") or WASH_MASK)
+        mask = r.get("mask")
+        if mask and (mask != "board" or cfg.get("mask_key", True)):
+            light_mask(li, cfg.get({"board": "key_mask", "wash": "wash_mask"}.get(mask, "")) or
+                       cfg.get("masks", {}).get(mask) or MASKS[mask])
 
 
 def add_camera(sc, name, kind):
@@ -1841,6 +1970,8 @@ DEFAULT_CFG = dict(
     mask_key=True,                     # key_pool lights the board only (shuttered spot)
     key_mask=None,                     # replaces KEY_MASK (calibration)
     wash_mask=None,                    # replaces WASH_MASK (calibration)
+    masks={},                          # name of a mask in RIG -> list that replaces it (calibration)
+    lamp_color=(0.942, 1.0, 0.707),    # colour of the long lamp
     split_lights=False,                # calibration: one light group per rig light
     rig_gain={},                       # rig light (or 'fill_room') -> multiplier
     rig={},                            # rig light -> overrides of its RIG entry
@@ -1981,24 +2112,33 @@ def build_scene(**kw):
         for g in L.LED_GROUPS:
             eid = f"led.{k}.{g}"
             M[f"emit_{eid}"] = mat_led(f"led_{k}_{g}", vals[eid], cfg["led_color"], base=c709(*cfg["led_body"]))
-    # Paint of the panel frames and of the open frame under the sign: a dark olive with a satin sheen. Frame 1
-    # looks within ten degrees of the mirror direction of the key lamp: two thirds of what it shows of a member
-    # is the warm sheen of the lamp (linear R/G 1.09 on its own) and one third the paint. There the uprights read
-    # R/G 0.89 to 0.91, the top members 0.93 to 0.95 and the members of the open frame 0.96 to 1.07, with B/G
-    # 0.61 to 0.77. One paint (R/G 0.75, B/G 0.58) lies between them: uprights 0.94 to 0.96, top members 0.94
-    # to 0.95, open frame 0.96 to 0.99, B/G 0.68 to 0.70. Frame 2, where the members lie at the black floor of
-    # the film, does not show the hue.
-    M["olive"] = mat_paint("olive", c709(0.0526, 0.0702, 0.0407), rough=0.5, var=0.2, seed=9, dust=0.5)
+    # Paint of the panel frames, of the joints between them and of the open frame under the sign: a dark, nearly
+    # neutral paint under a glossy coat. Frame 2 shows the paint alone, no lamp is mirrored towards its camera.
+    # There a member reads 1.47 (top members, 30 stations) and 1.34 (uprights, 46 stations) times the black face
+    # beside it at the same height, single stations 0.8 to 2.1: the members lie at 0.007 to 0.020
+    # (display-linear), at the black floor of the film, and the faces are darker there than the model's. The
+    # members of the open frame read 1.87 times the faces under them. Here 1.50, 1.52 and 1.75. The hue of the
+    # film's members there is neutral (R/G 0.93 to 0.96, B/G 1.0 at the floor; open frame 1.00 and 0.92), here
+    # R/G 0.95, B/G 0.92 and 1.00, 0.89. In frame 1 a member shows this paint and on it the mirror image of the
+    # long lamp in the coat (LAMP_*): the paint alone reads 0.016 to 0.018 there and the darkest members of the
+    # film, the left upright and the lowest member of panel 5, 0.019 to 0.035.
+    # Inferred: the roughness of the coat. The image of the lamp ends over 8 units along the top member of
+    # panel 4 (3.4 degrees of its direction), which a coat of roughness 0.15 would give if the lamp ended
+    # sharply; the coat is at least that smooth, and 0.08 is a choice.
+    M["olive"] = mat_gloss_paint("olive", c709(0.0498, 0.0471, 0.0446), seed=9, dust=0.5)
     # Sides of the sign box and of the panel boxes. Reference frame 1 sees their undersides in the light of the
     # room only, as a dark blue, sRGB about (12, 20, 28): in that cool light a neutral dark paint. Satin.
     M["box_dark"] = mat_paint("box_dark", c709(0.052, 0.060, 0.060), rough=0.35, var=0.15, seed=10)
-    # Frame of the sign: a dark paint with the same satin sheen, of which four fifths of what reference frame 1
-    # shows of a member is the sheen of the lamp. Its four members read 0.044 (top), 0.025 (left), 0.045 (right)
-    # and 0.116 (bottom) there, which no one paint gives (here 0.054, 0.078, 0.054, 0.061). Frame 2, where
-    # that sheen does not reach the camera, has 0.034, 0.018, 0.029 and 0.020 (here 0.020, 0.016, 0.029,
-    # 0.019): the level of the paint. In frame 1 all four have less blue than the lamp's sheen (B/G 0.62 to
-    # 0.68 against 0.76), so the paint is a dark brown (B/G 0.52).
-    M["olive_sign"] = mat_paint("olive_sign", c709(0.030, 0.027, 0.014), rough=0.5, var=0.2, seed=15, dust=0.3)
+    # Frame of the sign: the same coat on a lighter and warmer paint. No one paint gives its four members.
+    # Frame 2, which shows the paint alone, has 0.026 to 0.041 on the top member (rising to the right), 0.016
+    # to 0.023 on the bottom one, 0.014 to 0.018 on the left and 0.026 to 0.032 on the right one; here 0.027,
+    # 0.028, 0.027 and 0.029. Frame 1 has 0.031 to 0.049 on the top member and 0.020 to 0.026 on the left one,
+    # which the image of the long lamp does not reach; here 0.027 to 0.030 and 0.029 to 0.033. The level is the
+    # one at which the members, weighted by their length, are right on average over both frames (top member
+    # 0.75 of the film in both, bottom 1.4 and right 1.08 in frame 2, left 1.4 to 1.6 in both). Hue: B/G 0.82
+    # to 0.95 in frame 2 and 0.66 to 0.74 in frame 1, here 0.78 in both; the film's R/G is raised by the red
+    # face beside the members (1.0 to 1.2 in frame 2, 1.3 to 1.7 in frame 1) and was not used.
+    M["olive_sign"] = mat_gloss_paint("olive_sign", c709(0.0887, 0.0793, 0.0647), seed=15, dust=0.3)
     M["lightbox"] = mat_plain("lightbox", c709(0.82, 0.82, 0.80), rough=0.7)
     M["sign_face"] = mat_sign_face("sign_face", tex["sign_mask"], tex["sign_mottle"], tex["sign_stain"])
     t = NT("emit_sign")

@@ -20,7 +20,9 @@ from ..common import display as D
 from ..metrology import patches as P
 from .render import passes, read_exr
 
-CLASSES = ["key_pool", "fill_room", "wall_wash", "led", "level", "sign", "label", "lamp"]
+CLASSES = ["key_pool", "fill_room", "wall_wash", "long_lamp", "led", "level", "sign", "label", "lamp"]
+# rig lights that are one lamp with another (build.RIG): their passes are added to that lamp's
+SAME_LAMP = {"key_frames": "key_pool", "wash_frames": "wall_wash"}
 
 
 def load(path):
@@ -32,7 +34,7 @@ def load(path):
             continue
         g = name[len("Combined_"):]
         if g.startswith("cal_"):
-            c = g[4:]
+            c = SAME_LAMP.get(g[4:], g[4:])
         elif g.startswith("led_"):
             c = "led"
         elif g.startswith("level_"):
