@@ -62,16 +62,16 @@ TOP_STRIP_Y1 = -7.35     # lower edge of the strip along the top of the unit
 # Strip along the top: the dark paint is left above this height (X, Y), below it the strip is bare. Both frames
 # show the strip bare over its whole height from the left end to X 21 and from X 32 to 52 (band of light 0.56 to
 # 0.70 high by cells of 2 along X), as a line 0.22 to 0.35 high from X 22 to 32 and 0.33 to 0.45 high from X 52
-# to 64, which ends before the right end.
+# to 64, which goes on 0.2 high to X 66 and ends there.
 TOP_STRIP_PAINT = [(21.0, -8.25), (22.2, -7.61), (31.6, -7.61), (32.4, -8.25), (51.6, -8.25), (52.4, -7.78),
-                   (63.6, -7.78), (65.4, -7.15)]
+                   (63.4, -7.78), (64.4, -7.56), (66.0, -7.56), (66.8, -7.15)]
 # Tone of its metal along X, from the peak of the band in frame 1 by cells of 2 (0.009 and 0.011 at the left end,
 # 0.019 to 0.023 from X 6 to 18, 0.012 to 0.015 at X 18 to 22, 0.018 to 0.026 from X 32 to 42, 0.014 to 0.017
-# at X 44 to 48, 0.022 to 0.025 from X 48 to 62), and across the strip, which is a fifth darker at its upper
-# edge than at the lower one in frame 1.
+# at X 44 to 48, 0.022 to 0.025 from X 48 to 62, 0.012 at X 64 to 66), and across the strip, which is a fifth
+# darker at its upper edge than at the lower one in frame 1.
 TOP_STRIP_TONE = [(0.0, 0.16), (4.0, 0.24), (7.0, 0.37), (17.5, 0.40), (19.5, 0.23), (21.5, 0.18), (22.5, 0.28),
                   (31.5, 0.28), (33.0, 0.33), (35.0, 0.42), (41.0, 0.44), (43.5, 0.31), (47.0, 0.27), (49.0, 0.41),
-                  (52.0, 0.43), (54.0, 0.56)]
+                  (52.0, 0.43), (54.0, 0.56), (62.8, 0.56), (64.6, 0.38)]
 TOP_STRIP_RISE = [(-8.0, 0.78), (-7.45, 1.0)]
 LIP_Y0 = 9.7             # upper edge of the lip along the bottom; its lower edge is the outer box
 LIP_PAINT = (14.0, 53.8)     # lip: painted between these X, bare under DAYS and under SECONDS (ragged ends)
