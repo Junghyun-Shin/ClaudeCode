@@ -1552,16 +1552,27 @@ KEY_RUN = ((-8.0, 0.16), (-1.0, 0.65), (8.0, 1.28), (10.4, 1.0), (13.15, 0.80), 
 # a soft patch).
 KEY_ENDS = ((-3.6, 0.53), (-2.0, 0.62), (2.5, 0.88), (10.0, 1.0), (59.5, 1.0), (62.5, 0.74), (69.0, 0.66))
 KEY_CORNER = (-4.6, -2.0, 2.2, 3.0, -0.18)
-# Run of the key along Y over the two tubes. In frame 1 the lit side of a tube brightens downwards between the
-# unit and the panels (peak sRGB 41 and 44 at Y 12.5, 45 and 52 at 14.5, 52 and 58 from 18.5 on); in frame 2 it
-# is level (42 to 45 and 50 to 53), and above the unit, in the light of the room alone, the tube reads like the
-# sheets, which fixes its paint. Solved on the peaks the key is 0.35 at Y 12.5, 0.7 at 14.5 and 1.2 to 1.4
-# from 18.5 on. The lit band of the matt tube of the model is wider than in the frame (8 against 6 pixels at
-# half height), so with 1.4 the tube as a whole is too bright (patches over its width 1.32 and 1.11); the lower
-# end is set where the patches agree. KEY_TUBE_GAIN, left and right tube: at the lower end the right tube
-# reads 1.31 times the left in frame 1 and 1.2 times under equal key (the wash is brighter there).
-KEY_TUBES = ((12.0, 0.35), (15.0, 0.62), (19.0, 1.07))
-KEY_TUBE_GAIN = (0.88, 1.10)
+# Run of the key along Y over the two tubes, one run for each tube (left, right). Frame 1, mean over the width
+# of the tube (display-linear x 1000) in bands of two units from Y 10.6 down: left tube 13.2, 20.2, 20.8, 20.5,
+# 20.8, 21.2, right tube 16.1, 21.8, 24.3, 24.5, 25.3, 28.8. A tube is at its full level two to three units
+# under the unit and level from there on; only the right tube gains another eighth over its last two units (its
+# lit streak too, 37.3 to 41.8; the gain sits at Y 20.9 to 22.4, where a rim of the wall passes behind the
+# tube in that frame). Frame 2 agrees on the run (left 20.8 to 19.3 from Y 12.6 to 20.6, right 23.4 to 21.1).
+# Above the unit, in the light of the room alone, the tube reads like the sheets, which fixes its paint.
+# The key that gives these means was solved twice by half units: first from a render with the lamps apart, as
+# (film - tube without key) / (tube under the whole key - tube without key), then corrected on a render with
+# that run. Left tube 0.30 at Y 11.4, 0.38 at 11.9, 0.49 at 12.4, 0.63 at 12.9, 0.84 at 13.4, 0.93 at 13.9
+# and 0.9 to 1.05 below; right tube 0.37 at Y 11.9 and 12.4, 0.47 at 12.9, 0.63 at 13.4, 0.81 at 13.9, 0.85 at
+# 14.4 to 14.9, 0.95 to 1.07 from 15.4 to 20.7. These heights are on the plane of the axes, where the opening
+# is tested: a ray of the lamp that meets the front of a tube crosses it a quarter unit lower, and down to
+# Y 11.4 on that plane the tube stands in the shadow of the unit. The rise of the right tube over its last two
+# units is set for the mean of the band from Y 20.6 to 22.6; half a unit above and below that gain the tube
+# then reads 6 to 8 % over frame 1. The first run of this key was solved on the peak of the lit streak and rose
+# until Y 19: the means then read 0.70 and 0.79 of frame 1 from Y 12.6 to 16.6 on the left tube and 0.88 and
+# 0.91 on the right. At the lower end the right tube reads 1.36 times the left in frame 1; under equal key it
+# reads 1.1 to 1.2 times (the wash is brighter there).
+KEY_TUBES = (((11.4, 0.30), (12.4, 0.48), (13.4, 0.84), (14.0, 0.96)),
+             ((12.4, 0.36), (14.0, 0.83), (15.4, 0.97), (20.4, 1.05), (21.4, 1.30)))
 # The members of the open frame under the sign read 1.35 to 1.95 times what the paint of the panel frames gives
 # under the lamp (top member 1.35, post 1.6, right upright 1.7, lower member 1.7 to 1.95).
 KEY_STAND = 1.42
@@ -1592,8 +1603,8 @@ KEY_MASK = [(L.UNIT_X0, L.UNIT_Y0, L.UNIT_X1, L.UNIT_Y1, Z_FRONT,
            [(*_r, PANEL_ZF, dict(gain=KEY_STAND)) for _r in stand_members()[0]] + \
            [(*panel_frame_rect(_i), PANEL_ZF, dict(gain=KEY_PANELS)) for _i in range(len(L.LEVELS))] + \
            [(_x - POLE_R + KEY_EDGE_TUBE, L.UNIT_Y1, _x + POLE_R - KEY_EDGE_TUBE, L.PANEL_Y0, POLE_Z,
-             dict(profile_y=KEY_TUBES, gain=_g, edge=KEY_EDGE_TUBE))
-            for _x, _g in zip(POLES_X, KEY_TUBE_GAIN)]
+             dict(profile_y=_run, edge=KEY_EDGE_TUBE))
+            for _x, _run in zip(POLES_X, KEY_TUBES)]
 # The wash: everything below a soft border on the wall plane that rises to the right (Y = 14.5 - 0.0218 X is
 # where the pool is full). Needed wash on cells of the wall in frame 1, as a share of the level in the pool:
 # left of the board 0.06 at Y 7, 0.18 at 9, 0.26 at 11, 0.45 at 13 and full from 15 on, right of it 0.1 at 9,

@@ -299,8 +299,22 @@ How well this is known:
   unit (1.17 at 2000 px, 0.95 on the half-size picture, where the frame reads 0.0040), and the key lights it
   between the unit and the panels through openings no wider than the tube (`KEY_TUBES`). The matt tube is lit
   wider than the frame shows (on average 7.9 against 6.7 px at half height on the left tube, 6.6 against 6.0 on
-  the right), so the level is set on the patches over its width (1.00 and 0.99 on crops of the two tubes); the
-  peaks then read 0.77 to 0.88 of the frame's on the left tube and 0.82 to 1.06 on the right. Over their lit
+  the right), so the run of the key is set on the mean over the width of the tube, band by band, one run for
+  each tube. In bands of two units from Y 10.6 down frame 1 reads 13.2, 20.2, 20.8, 20.5, 20.8, 21.2 on the left
+  tube and 16.1, 21.8, 24.3, 24.5, 25.3, 28.8 on the right (display-linear x 1000): a tube reaches its full
+  level two to three units under the unit and is level from there on, and the right tube gains an eighth over
+  its last two units. The model reads 0.95 to 1.02 of that on the left tube and 0.92 to 1.02 on the right; by
+  half units from Y 10.9 on 0.93 to 1.08 and 0.91 to 1.06, but 0.86 at Y 21.4 to 21.9 on the right tube, where
+  a rim of the wall passes behind it in the frame, and 0.57 and 0.45 in the first half unit under the unit,
+  which lies in the unit's shadow in the model and is lit in the frame. The peaks of the lit streak read 0.98
+  to 1.12 of the frame's on the left tube and 0.94 to 1.05 on the right. Frame 2 agrees on the run (both tubes
+  level from Y 12.6 on) but not on the side the light comes from. Its camera sees the left tube from 50 degrees
+  to the right; the frame has that tube lit about the middle of the width it sees (peak at X 3.95 on the plane
+  of the axes, 0.9 wide at half height), and the model, lit from 8 degrees left, has its streak at the left limb
+  (X 3.45) and the right 0.4 of the width in the tube's own shade (2 to 5 against 14 to 21). So in frame 2 the
+  model's left tube reads 0.59 to 0.87 of the frame in the mean over its width while its streak is 1.15 to 1.39
+  times the frame's; the right tube, seen from 26 degrees, reads 0.82 to 1.07 from Y 12.6 on. That is the light
+  of frame 2, which comes from nearer its camera, and the key is not bent to it. Over their lit
   length frame 1 has the tubes at sRGB 34, 41, 40 (left) and 36, 46, 44 (right), linear R : G 0.72 and 0.67 and
   B : G 0.93 and 0.95: the colour of the lit wall, although the key that lights them here is warm. A neutral
   paint (0.051, 0.051, 0.048) gave R : G 0.90 and 0.91, so the paint has the cast of the sheets (red 0.74,
@@ -359,7 +373,7 @@ by lamp: the factor is what the key has to be multiplied with so that the develo
 | sign (`KEY_RUN`) | 0.80 at its upper edge, 0.88 from Y 16.5 on | the letters: 6 % brighter below Y 16 than at 14.5, then level; render / frame along Y 0.94 to 0.98. The red field has a stronger run of its own (R 0.226 at Y 14.5, 0.282 at 16.3, 0.262 at 18.7) which the letters do not share, so it is not in the light; frame 2 has the field even along Y, so it is not in the paint either (see DEFCON sign, Red field), and it is not modelled [M] |
 | frame under the sign (`KEY_STAND`) | 1.42 on all members | top member 1.35, post 1.6, right upright 1.7, lower member 1.7 to 1.95, with the paint of the panel frames [M] |
 | number panels (`KEY_PANELS`) | 1.1 on all five | unlit numerals 1.25 (5), 0.97 (4), 1.22 (1), black faces 0.96, 1.15, 1.16. No run along the row. Panel 2 asks for 1.6 on both and is left out [M] |
-| tubes (`KEY_TUBES`, `KEY_TUBE_GAIN`) | 0.35 at Y 12, 0.62 at 15, 1.07 from 19 on; left tube 0.88, right tube 1.10 of that | the tubes, see Wall and mounting. The right tube stood at 1.03 until the patches of the wash beside the sign took some wash off it (its front then read 0.87 at Y 13 to 17 and 0.91 at Y 17 to 23, with 1.10 it reads 0.92 and 0.96) [M] |
+| tubes (`KEY_TUBES`, a run for each tube) | left tube 0.30 at Y 11.4, 0.48 at 12.4, 0.84 at 13.4, 0.96 from 14 on; right tube 0.36 at Y 12.4, 0.83 at 14, 0.97 at 15.4, 1.05 at 20.4, 1.30 from 21.4 on | the tubes, see Wall and mounting: solved on the mean over the width of the tube in frame 1 by half units, first from a render with the lamps apart, then corrected once on a render with that run. Down to Y 11.4 on the plane of the axes the tubes stand in the shadow of the unit [M] |
 
 The bays of the frame under the sign have no opening. One lamp with one pool does not explain these levels:
 the narrow parts (tubes, frame members) ask for 1.1 to 1.4 where the faces between them ask for 0.9 (letters
