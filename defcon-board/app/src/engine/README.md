@@ -111,7 +111,7 @@ their accumulation and their developed picture are equal bit for bit (0 differin
    clamping, exactly as the specification says. Draws are added in the order of `orderOps`: stretched
    groups first, then 1:1 batches from the smallest rectangle to the largest, so that a 16-bit target rounds
    the running sum as few times as possible. The baked plates store every tile at full size, cropped to
-   the rectangle its light reaches, so almost every tile is a draw of its own: 115 draws for 116 tiles with
+   the rectangle its light reaches, so almost every tile is a draw of its own: 116 draws for 117 tiles with
    every emitter lit. (The development plate of `make_synthetic_plate.py`, 226 tiles with shared rectangles
    and reduced sizes, needs 27.)
 2. **Glare** (`display-params.js`). Kernels narrower than 3 plate pixels run at full resolution with the
@@ -235,29 +235,29 @@ both):
 
 | Gate | Limit | Measured |
 | --- | --- | --- |
-| T3 mean / max relative error, default weights | 5e-4 / 3e-3 | 1.48e-4 / 4.94e-4 |
-| T3, random scalar weights | | 1.58e-4 / 4.97e-4 |
-| T3, random RGB weights | | 1.49e-4 / 4.90e-4 |
-| T3 with the 16-bit target forced (worst of four sets) | | 3.15e-4 / 2.43e-3 |
-| T4 glare off, max abs error, peak 1 (worst of sRGB / P3, two weight sets) | 2e-3 | 2.85e-4 |
-| T4 glare off, max abs error, peak 4 | 2e-3 | 8.79e-4 |
-| T4 glare on, mean abs error relative to peak | 1e-2 | 3.25e-6 |
-| T4 glare energy (sum with glare / sum without, minus 1) | 1e-2 | 1.6e-6 |
+| T3 mean / max relative error, default weights | 5e-4 / 3e-3 | 1.44e-4 / 4.95e-4 |
+| T3, random scalar weights | | 1.54e-4 / 5.01e-4 |
+| T3, random RGB weights | | 1.46e-4 / 4.97e-4 |
+| T3 with the 16-bit target forced (worst mean and worst maximum of four sets) | | 2.65e-4 / 2.24e-3 |
+| T4 glare off, max abs error, peak 1 (worst of sRGB / P3, two weight sets) | 2e-3 | 2.83e-4 |
+| T4 glare off, max abs error, peak 4 | 2e-3 | 6.96e-4 |
+| T4 glare on, mean abs error relative to peak | 1e-2 | 3.03e-6 |
+| T4 glare energy (sum with glare / sum without, minus 1) | 1e-2 | 1.4e-6 |
 | T5 canvas at 1:1 against `to_srgb8`, mean abs difference | 2/255 | 0.25/255 (max 1) |
 
 ## Known limits
 
 - **16-bit accumulation at peak 4.** When a backend cannot blend into a 32-bit float target, the sum is
   formed in `rgba16float`, as the specification prescribes. T3 still passes, and T4 passes at peak 1 (max
-  abs error 1.16e-3). At peak 4 with glare off the max abs error is 2.92e-3 (sRGB) and 2.51e-3 (P3) against
+  abs error 9.2e-4). At peak 4 with glare off the max abs error is 2.35e-3 (sRGB) and 1.90e-3 (P3) against
   the limit of 2e-3. The limit is absolute on a range of 0..4, the resolution of a half float is 2^-11 =
   4.9e-4 relative, and the matrix and the tone curve amplify the rounding. The reference driver of the
   tests measures how far a 16-bit target can get at all (`sixteen_bit_floor` in
   `app/tests/lib/reference.py`): the exact sum of the half-float tiles, rounded once to the nearest half
-  float, gives 9.9e-4 (sRGB) and 8.5e-4 (P3) on the installed 1k plate with default weights; the same sum
-  without that rounding gives 8.8e-4 and 7.9e-4, which is what the 32-bit target measures. So the limit is
+  float, gives 1.0e-3 (sRGB) and 8.0e-4 (P3) on the installed 1k plate with default weights; the same sum
+  without that rounding gives 5.5e-4 and 4.4e-4, which is what the 32-bit target measures. So the limit is
   within reach of a 16-bit sum that is rounded a single time; the engine rounds once per draw, and the
-  baked plate needs up to 115 draws (on the development plate with its 27 draws the same path measured
+  baked plate needs up to 116 draws (on the development plate with its 27 draws the same path measured
   2.72e-3 and 2.24e-3, and there even a single rounding gave 2.23e-3 and 1.73e-3). The tests report the
   two cases as known limits (TAP `TODO`) with the measured error and the floor, not as passes. Only a
   WebGPU device without `float32-blendable` that drives an HDR display is affected (WebGL2 has no HDR

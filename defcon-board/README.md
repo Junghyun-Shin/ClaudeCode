@@ -65,11 +65,12 @@ region of the board within 2 %. The plate in `app/plates/` measured:
 
 | State | mean | RMS | worst region | picture, mean difference |
 |---|---|---|---|---|
-| 03 00 22 34, level 3 (2k / 1k) | +0.08 % / +0.08 % | 0.31 % / 0.24 % | 0.21 % | 0.22 / 255, 0.15 / 255 |
-| every emitter on (2k / 1k) | +0.06 % / +0.06 % | 0.48 % / 0.40 % | 0.31 % | 0.27 / 255, 0.20 / 255 |
+| 03 00 22 34, level 3 (2k / 1k) | +0.10 % / +0.11 % | 0.46 % / 0.37 % | 0.47 % | 0.23 / 255, 0.17 / 255 |
+| every emitter on (2k / 1k) | +0.09 % / +0.10 % | 0.55 % / 0.44 % | 0.45 % | 0.28 / 255, 0.21 / 255 |
 
-On 4 CPU cores the 2k bake takes about an hour and three quarters (two full-plate room layers of 26 minutes
-each, 104 LED layers of about 15 seconds, the rest in 8 minutes, two check renders of 10 minutes).
+On 4 CPU cores the 2k bake takes about two hours (two full-plate room layers of 26 to 35 minutes, 104 LED
+layers of about 17 seconds, the rest in 11 minutes, two check renders of 11 to 12 minutes; the cores were
+shared with other renders during this run, alone it is about a quarter of an hour less).
 
 ## Tests
 
