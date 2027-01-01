@@ -999,12 +999,11 @@ def mat_lens_base(name, body, centre):
 def mat_lens(name, glint, strength, on_color, centre):
     """Glass of an indicator lamp: a clear dome that shows the base behind it (mat_lens_base) and mirrors the key
     on its crown as a small glint, wider than high (`glint`; LAMP_GLOSS). The numbers of frame 1 stand with the
-    four glasses
-    in build_scene. Lit, a small filament lamp shines through it from its axis (`centre`: board X, Y),
-    LAMP_FILAMENT above the face: every point of the glass is brightest along the line from the filament. So
-    the filament shows as a hot core where one looks at it, and its light also leaves through the flank of the
-    glass, onto the ring and the face around it (LAMP_SPILL). The glass itself glows around the core and falls
-    off to the rim."""
+    four glasses in build_scene. Lit, a small filament lamp shines through it from its axis (`centre`: board X,
+    Y), LAMP_FILAMENT above the face: every point of the glass is brightest along the line from the filament.
+    So the filament shows as a hot core where one looks at it, and its light also leaves through the flank of
+    the glass, onto the ring and the face around it (LAMP_SPILL). The glass itself glows around the core and
+    falls off to the rim."""
     t = NT(name)
     g = t.n("ShaderNodeNewGeometry")
     tilt = t.n("ShaderNodeSeparateXYZ")
