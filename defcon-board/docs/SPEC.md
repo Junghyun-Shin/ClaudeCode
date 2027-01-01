@@ -240,22 +240,26 @@ How well this is known:
 - The clamp plates read differently at the three channels: 1.43 to 1.57 wide at the top channel (both frames),
   1.60 to 1.80 at the middle one, 1.77 to 1.90 at the lower one (frame 1); 2.75 high at the top (frame 2), 3.0
   to 3.2 at the middle (both frames), 3.3 at the lower channel. The bolt head is round; in frame 2 it has a
-  flat top as light as its plate and a narrow shadow at its lower right, and in frame 1 it reads 0.8 to 1.4 of
-  its plate. Modelled as a low stud, flat on top with a tight edge (radius 0.03), in the paint of the plate. In
-  the pool four fifths of what a plate reflects into frame 1 is sheen, which a face turned 15 degrees away
-  loses: a domed head reads 0.3 to 0.8 of the plate; an edge rounded over 0.08 puts a dark ring all round the
-  head, which the frames do not show (mean of a ring from 0.6 to 1.25 of the radius: 0.69 to 0.76 of the plate
-  in frame 1, 0.77 and 0.83 in frame 2; 0.60 to 0.78 with a head 0.18 high and an edge of 0.10); with the tight
-  edge the top is as light as the plate (0.92 to 1.01) and only the side that faces away from the camera is
-  dark, in frame 2 the lower right one as in the frame (ring 0.75 to 0.85). [M] The model follows these
-  readings. They are sizes on the fitted wall plane: the slot pitch read the same way scatters by 5 to 10 %
-  between regions (2.16 next to the top channel in frame 2), so plates of one size, about 1.7 x 3.1, are not
-  excluded. [I that they differ] In frame 1 the plates near the mirror direction of the wash read brighter than
-  the frame's: 1.34, 1.55 and 1.63 at X -3.45, 9.1 and 22.4 of the lower channel, and 1.2 to 1.6 on the plate
-  across the seam of the bottom row; the plates at -19.1 and 65.8 read 0.94 and 0.99 and the one at 89.9 0.78.
-  One paint does not give all of them: with less sheen and a lighter paint (albedo 0.0975, specular level 0.40)
-  the three of the lower channel come to 1.06 to 1.12 but the plate at -19.1 falls to 0.82, and outside the
-  pool the plates then read 1.6 times the sheets, where the frame has them alike. [M]
+  flat top at least as light as its plate and a narrow shadow at its lower right, and in frame 1 it reads 0.8
+  to 1.4 of its plate. Modelled as a low stud, flat on top with a tight edge (radius 0.03), in the paint of the
+  plate. In the pool four fifths of what a plate reflects into frame 1 is sheen, which a face turned 15 degrees
+  away loses: a domed head reads 0.3 to 0.8 of the plate; an edge rounded over 0.08 puts a dark ring all round
+  the head, which the frames do not show (mean of a ring from 0.6 to 1.25 of the radius: 0.69 to 0.76 of the
+  plate in frame 1, 0.77 and 0.83 in frame 2; 0.60 to 0.78 with a head 0.18 high and an edge of 0.10); with the
+  tight edge the top is as light as the plate (0.92 to 1.01) and only the side that faces away from the camera
+  is dark, in frame 2 the lower right one as in the frame (ring 0.75 to 0.85). Round the head's own centre,
+  which lies up to 0.4 P from the model's, frame 2 has the ring at 0.82 of the plate, its darkest tenth at 0.23
+  and the top at 1.45 (X 65.8; render 0.82, 0.38 and 0.99), and frame 1 the top at 1.24 to 1.28 (X 9.1; render
+  0.92 to 1.04): the ring is the frame's, and the top of the head is lighter than its plate in the frames,
+  which the model does not have. [M] The model follows these readings. They are sizes on the fitted wall plane:
+  the slot pitch read the same way scatters by 5 to 10 % between regions (2.16 next to the top channel in frame
+  2), so plates of one size, about 1.7 x 3.1, are not excluded. [I that they differ] In frame 1 the plates near
+  the mirror direction of the wash read brighter than the frame's: 1.34, 1.55 and 1.63 at X -3.45, 9.1 and 22.4
+  of the lower channel, and 1.2 to 1.6 on the plate across the seam of the bottom row; the plates at -19.1 and
+  65.8 read 0.94 and 0.99 and the one at 89.9 0.78. One paint does not give all of them: with less sheen and a
+  lighter paint (albedo 0.0975, specular level 0.40) the three of the lower channel come to 1.06 to 1.12 but
+  the plate at -19.1 falls to 0.82, and outside the pool the plates then read 1.6 times the sheets, where the
+  frame has them alike. [M]
 - The seam of the bottom row at X -16 in frame 1. The patch over it (wall L 44-54) reads 1.21, and neither the
   sheets nor the band of the seam are the cause. The patch is laid out on Z = 5, and on the wall, which is at Z
   6.5 to 7.1 there, it covers X -18.4 to -10.4 and Y 43.1 to 52.8. Its upper 1.4 P lie on the lower rim of the
