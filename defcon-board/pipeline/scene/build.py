@@ -917,7 +917,7 @@ def mat_lens(name, color, glint, strength, on_color, centre):
     hot core where one looks at it, and its light also leaves through the flank of the dome, onto the bezel and
     the face around it. The glass itself glows around the core and falls off to the rim."""
     t = NT(name)
-    p = t.principled(**{"Base Color": color, "Roughness": 0.33, "Specular IOR Level": 0.25, "Specular Tint": glint})
+    p = t.principled(**{"Base Color": color, "Roughness": 0.40, "Specular IOR Level": 0.41, "Specular Tint": glint})
     if strength <= 0:
         return t.surface(p.outputs[0])
     g = t.n("ShaderNodeNewGeometry")
