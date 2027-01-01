@@ -149,6 +149,8 @@ def main(argv=None):
     ap.add_argument("--exposure", type=float, default=1.0)
     ap.add_argument("--contrast", type=float, default=1.2)
     ap.add_argument("--glare", default="2.0:0.05,12.0:0.03")
+    ap.add_argument("--outset", type=float, default=0.7,
+                    help="outset strength of the display transform; the default is that of the plate (bake.py DISPLAY)")
     ap.add_argument("--save-blend", default="")
     ap.add_argument("--texcache", default=os.environ.get("DEFCON_TEXCACHE", "/tmp/defcon_texcache"))
     args = ap.parse_args(argv)
@@ -199,7 +201,8 @@ def main(argv=None):
         comb = next(iter(ps.values()))
     glare = [[float(a), float(b)] for a, b in (g.split(":") for g in args.glare.split(","))] if args.glare else []
     scale = comb.shape[1] / (1920.0 if args.view == "front" else 2000.0)
-    png = D.to_srgb8(comb, dict(exposure=args.exposure, contrast=args.contrast, glare=glare), plate_width=1920.0 * scale)
+    png = D.to_srgb8(comb, dict(exposure=args.exposure, contrast=args.contrast, glare=glare, outset_strength=args.outset),
+                     plate_width=1920.0 * scale)
     from PIL import Image
     Image.fromarray(png).save(os.path.abspath(args.out) + ".png")
     rep = dict(view=args.view, res=args.res, samples=args.samples, active=len(active), seconds_build=round(t_build, 2),

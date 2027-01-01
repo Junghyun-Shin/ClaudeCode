@@ -1575,11 +1575,17 @@ KEY_MASK = [(L.UNIT_X0, L.UNIT_Y0, L.UNIT_X1, L.UNIT_Y1, Z_FRONT,
 # the pool at X 75 down to Y 28): a narrow patch on either side of the sign and a wide one right of it.
 # Through the two bays of the frame under the sign the wash would light the wall behind them, which the front
 # view sees as a lit band; reference frame 2 shows the wall behind the bays dark and even, so they are shaded.
+# The patches beside the sign would reach the two ends of its face as well (a fifth more wash at the left end
+# of the red field, a sixth at the right), which frame 1 does not ask for: with them the ends read 1.07 and
+# 1.09, without 1.02 and 1.05. WASH_SIGN is the share of the wash that is left out over the sign, along X.
+WASH_SIGN = ((16.6, 0.28), (18.25, 0.17), (20.0, 0.065), (22.5, 0.0), (46.0, 0.0), (47.0, 0.09), (48.5, 0.19),
+             (49.4, 0.24))
 WASH_MASK = [(-600.0, -600.0, 700.0, 600.0, WALL_Z,
               dict(lean=True, skew=-0.0218, profile_y=((6.0, 0.0), (11.5, 0.25), (14.5, 1.0)),
                    profile_x=((-12.0, 1.0), (72.0, 1.17)),
                    spot=((64.0, 16.3, 8.0, 9.0, 0.75), (52.0, 16.3, 3.0, 9.0, 0.75), (14.0, 16.3, 3.0, 9.0, 0.75))))] + \
-            [(*_r, PANEL_ZF, dict(cut=True)) for _r in stand_members()[1]]
+            [(*_r, PANEL_ZF, dict(cut=True)) for _r in stand_members()[1]] + \
+            [(SIGN_X0, SIGN_Y0, SIGN_X1, SIGN_Y1, SIGN_ZF, dict(cut=True, profile_x=WASH_SIGN))]
 
 # The dome `fill_room`: radiance per unit of room.fill below the eye line, the share left above it, and the
 # elevations (degrees above the horizontal, seen from the wall) between which it changes. The front camera
