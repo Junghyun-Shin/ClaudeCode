@@ -1516,8 +1516,13 @@ KEY_RUN = ((-1.0, 0.65), (8.0, 1.28), (10.4, 1.0), (13.15, 0.80), (16.5, 0.88))
 # next to it (X 1.4 to 3.6) and 0.67 of the face at X 6 to 13; right of X 62.3 it reads 0.80 falling to 0.70
 # of the face at X 52 to 59. Frame 2 has neither step (1.03 of the next strip at the left end, 1.02 to 0.92
 # at the right), so it is the light. The key alone has to fall further than the face reads, because the room
-# and the wash light the ends too.
-KEY_ENDS = ((-2.0, 0.62), (2.5, 0.88), (10.0, 1.0), (59.5, 1.0), (62.5, 0.74), (69.0, 0.66))
+# and the wash light the ends too. Left of the DAYS window it falls on: under a key that stays level from
+# X -2 the face there reads 1.30 of frame 1 at the upper edge of the window, 1.16 half way down and 1.08 at the
+# lip, and the end strip beside it, another paint, 1.33, 1.06 and 1.08. So the key is lower at the very end
+# and lower still towards the upper left corner of the window band (KEY_CORNER: X, Y, half widths and depth of
+# a soft patch).
+KEY_ENDS = ((-3.6, 0.53), (-2.0, 0.62), (2.5, 0.88), (10.0, 1.0), (59.5, 1.0), (62.5, 0.74), (69.0, 0.66))
+KEY_CORNER = (-4.6, -2.0, 2.2, 3.0, -0.18)
 # Run of the key along Y over the two tubes. In frame 1 the lit side of a tube brightens downwards between the
 # unit and the panels (peak sRGB 41 and 44 at Y 12.5, 45 and 52 at 14.5, 52 and 58 from 18.5 on); in frame 2 it
 # is level (42 to 45 and 50 to 53), and above the unit, in the light of the room alone, the tube reads like the
@@ -1527,7 +1532,7 @@ KEY_ENDS = ((-2.0, 0.62), (2.5, 0.88), (10.0, 1.0), (59.5, 1.0), (62.5, 0.74), (
 # end is set where the patches agree. KEY_TUBE_GAIN, left and right tube: at the lower end the right tube
 # reads 1.31 times the left in frame 1 and 1.2 times under equal key (the wash is brighter there).
 KEY_TUBES = ((12.0, 0.35), (15.0, 0.62), (19.0, 1.07))
-KEY_TUBE_GAIN = (0.88, 1.03)
+KEY_TUBE_GAIN = (0.88, 1.10)
 # The members of the open frame under the sign read 1.35 to 1.95 times what the paint of the panel frames gives
 # under the lamp (top member 1.35, post 1.6, right upright 1.7, lower member 1.7 to 1.95).
 KEY_STAND = 1.42
@@ -1552,7 +1557,8 @@ def stand_members():
 # (in frame 1 a tube is 2.6 to 5.5 times as bright there as the wall beside it, and as dark as the sheets above
 # the unit); seen from the lamp a tube is as wide on the plane of its axis as it is thick, and the openings stay
 # inside that. The flat blocks under the unit lie in its shadow and get no opening.
-KEY_MASK = [(L.UNIT_X0, L.UNIT_Y0, L.UNIT_X1, L.UNIT_Y1, Z_FRONT, dict(profile_y=KEY_RUN, profile_x=KEY_ENDS)),
+KEY_MASK = [(L.UNIT_X0, L.UNIT_Y0, L.UNIT_X1, L.UNIT_Y1, Z_FRONT,
+             dict(profile_y=KEY_RUN, profile_x=KEY_ENDS, spot=KEY_CORNER)),
             (SIGN_X0, SIGN_Y0, SIGN_X1, SIGN_Y1, SIGN_ZF, dict(profile_y=KEY_RUN))] + \
            [(*_r, PANEL_ZF, dict(gain=KEY_STAND)) for _r in stand_members()[0]] + \
            [(*panel_frame_rect(_i), PANEL_ZF, dict(gain=KEY_PANELS)) for _i in range(len(L.LEVELS))] + \
