@@ -33,7 +33,7 @@ the countdown target, hold / resume / reset, exposure, room lights, sound and th
                          simulation, sound, tests
     pipeline/metrology/  LED lattice detection, homographies, rectification, camera fit, patch comparison
     pipeline/scene/      the 3D scene (Blender as a Python module, Cycles), look calibration against the frames
-    pipeline/bake/       renders one scene-linear layer per emitter and writes the plate
+    pipeline/bake/       renders one scene-linear layer per emitter, writes the plate and checks both
     pipeline/common/     layout, tile codec, display transform, plate writer (the reference implementations)
     pipeline/audio/      synthesis of the relay, tick and room-tone sounds
     pipeline/make_icons.py
