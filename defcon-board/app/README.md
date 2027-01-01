@@ -12,7 +12,7 @@ The contract it implements is `docs/RUNTIME_SPEC.md`; the engine has its own not
 Then open http://127.0.0.1:8080/. Node 22, nothing to install.
 
 - Any static file server will do for a page of its own: the page requests only files below its own URL
-  (`src/`, `plates/`, `audio/`) and needs nothing from the server but the usual MIME types for `.js` and
+  (`src/`, `plates/`, `audio/`, `icons/` and `manifest.webmanifest`) and needs nothing from the server but the usual MIME types for `.js` and
   `.css`. Copy `app/` anywhere.
 - One case needs more. Inside a frame that is sandboxed without `allow-same-origin` (some embedding hosts
   do that) the page has no origin, so its own modules, plates and sounds are cross-origin requests, and
@@ -24,10 +24,9 @@ Then open http://127.0.0.1:8080/. Node 22, nothing to install.
 - WebGPU exists only in a secure context (https, or `localhost` / `127.0.0.1`). On plain http from another
   host the page runs on WebGL2, which shows the same picture without HDR output.
 - The page can go on a home screen: it links `manifest.webmanifest` (fullscreen, relative addresses, so it
-  works from any folder) and the icons in `icons/`. A browser offers that only at an https address (Add to
-  Home Screen in the share menu of Safari on iOS and iPadOS, Install app or Add to Home screen in the menu of
-  Chrome). There is no service worker, so the installed page needs the network like the page in a tab. This
-  was not tried on a device: see the limits below.
+  works from any folder) and the icons in `icons/`. A browser offers that only at an https address (on a
+  phone or a tablet through its share menu or its main menu). There is no service worker, so the installed
+  page needs the network like the page in a tab. This was not tried on a device: see the limits below.
 - `serve.mjs` sends `Cache-Control: no-store`, so a reload always shows the files on disk. Other options:
   `--host`, `--root <dir>`, and `--throttle-kbps N --latency-ms N` to try a slow line.
 - Switches in the address bar: `?backend=webgpu|webgl2`, `?tier=<name>` (for example `1k`), `?hdr=off|force`.

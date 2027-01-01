@@ -44,8 +44,8 @@ Hard rules:
     pipeline/reference_composite.py  numpy reference of the full runtime picture (used by the tests)
     pipeline/make_synthetic_plate.py development plate (schematic stand-in, same format as the real bake)
 
-The real path-traced plate replaces `app/plates/` later without any runtime change. Nothing in the runtime may
-depend on the synthetic picture content, only on the manifest.
+The plate in `app/plates/` is the path-traced bake; a new bake replaces it without any runtime change. Nothing
+in the runtime may depend on the picture content, only on the manifest.
 
 ## 3. Plate format (`emitter-basis/1`)
 
@@ -86,8 +86,9 @@ Emitter ids (see `layout.emitter_ids()`):
 
 Tiles:
 - An emitter's image is the sum of its tiles. Tiles of one emitter may overlap (a full-resolution "near" tile
-  plus a low-resolution "far" tile is the normal case: the pipeline has already feathered them so that the plain
-  sum is correct). Pixels outside every tile are zero.
+  plus a low-resolution "far" tile, which the pipeline has already feathered so that the plain sum is correct:
+  the development plate is built that way; the bake writes one full-size tile for each emitter, cropped to
+  where its light reaches). Pixels outside every tile are zero.
 - `rect` is integer plate pixels. `size` is the PNG size. When `size != [w, h]` the tile is stretched over
   the rect with bilinear interpolation: plate pixel centre (px+0.5, py+0.5) samples the tile at
   u = (px+0.5-x) * tw / w, v = (py+0.5-y) * th / h, texel centres at half-integers, clamp to edge.
@@ -228,7 +229,7 @@ The picture is the interface. Everything else stays out of the way.
 - Settings panel (a side sheet that does not cover the board's centre on wide screens):
   Countdown: target date and time (`datetime-local`), or a duration (days, hours, minutes, seconds), Start /
   Hold / Reset. DEFCON: five buttons. Display: exposure (+-2 EV), room lights, sign backlight, glare, HDR on/off and headroom
-  (only when available), quality tier (Auto, 1k, 2k, 4k). Sound: master volume, relay, tick, room tone.
+  (only when available), quality tier (Auto and one key for each tier of the index: 1k and 2k at present). Sound: master volume, relay, tick, room tone.
   Indicators: on/off. Diagnostics: section 9a.
 - Keyboard: 1..5 level, Space hold/resume, F fullscreen, S settings, M mute, Esc closes panels.
 - Persist settings and the countdown target in localStorage under one versioned key (`defcon-board/v1`).
@@ -286,8 +287,8 @@ viewport meta without `viewport-fit=cover` unless safe-area padding is used. No 
 
 The page can be put on a home screen. It links a web app manifest, `app/manifest.webmanifest` (name, short name,
 `start_url` and `scope` relative to the manifest, `display: fullscreen`, background and theme colour equal to
-the `theme-color` of the page), and icons in `app/icons/`: 192 and 512 pixels, a maskable one of 512 pixels, and
-an `apple-touch-icon` of 180 pixels, which is also what the tab shows (`<link rel="icon">` with the 192 pixel
-icon). The icons are opaque pictures of the lit number panel, rendered by the scene pipeline like the plate.
+the `theme-color` of the page), and icons in `app/icons/`: 192 and 512 pixels, a maskable one of 512 pixels and
+an `apple-touch-icon` of 180 pixels. The tab shows the 192 pixel icon (`<link rel="icon">`). The icons are
+opaque pictures of the lit number panel, rendered by the scene pipeline like the plate.
 There is no service worker (section 1), so the page on a home screen loads from the network like the page in a
 tab. Installing needs the page at an HTTPS address; inside the sandboxed iframe the links do nothing.

@@ -112,8 +112,8 @@ their accumulation and their developed picture are equal bit for bit (0 differin
    groups first, then 1:1 batches from the smallest rectangle to the largest, so that a 16-bit target rounds
    the running sum as few times as possible. The baked plates store every tile at full size, cropped to
    the rectangle its light reaches, so almost every tile is a draw of its own: 116 draws for 117 tiles with
-   every emitter lit. (The development plate of `make_synthetic_plate.py`, 226 tiles with shared rectangles
-   and reduced sizes, needs 27.)
+   every emitter lit. (The development plate of `make_synthetic_plate.py`, 227 tiles with shared rectangles
+   and reduced sizes, needs 28.)
 2. **Glare** (`display-params.js`). Kernels narrower than 3 plate pixels run at full resolution with the
    taps of `scipy.ndimage.gaussian_filter`. Wider ones use a pyramid: binomial downsamples, a small Gaussian
    at the coarse level, cubic B-spline upsampling; the three stages add their variances to the requested
@@ -137,7 +137,8 @@ recovery). Weights that did not change do not cause an accumulation; a display c
   choice in words.
 - The smallest tier loads first and is shown as soon as its tiles arrive; the chosen tier loads behind it
   and replaces it in one frame when it is complete. The replaced tier is freed in the same step.
-- Load order: `room.*`, `sign`, `level.*`, lit LED groups and lamps, then everything else. An emitter
+- Load order: `room.*` and `label` (the lamps behind the label plates), `sign`, `level.*`, lit LED groups and
+  lamps, then everything else. An emitter
   counts as zero until all its tiles are on the GPU; `onProgress` reports bytes and `waitingLit`.
 - Each tile: download with progress, PNG decode, checksum against the manifest, log16 to half floats
   through a 65536-entry table. Workers receive the URL and return transferable buffers. Without module
@@ -161,7 +162,7 @@ recovery). Weights that did not change do not cause an accumulation; a display c
   by `setTier()`. A cause that was reported is not reported again by the retries; a failure right after
   `setTier()` always is. The smallest tier is no exception when another tier is on screen; with nothing
   on screen the first usable tier is shown with whatever it has.
-- **The index and the manifests** are fetched with up to three attempts (250 ms doubling) and a watchdog:
+- **The index and the manifests** are fetched with up to four attempts (three retries, 250 ms doubling) and a watchdog:
   an attempt that delivers no header or no further byte for 15 s is given up. Every failure carries its
   cause in a few words (`network error`, `connection stalled`, `incomplete transfer`, `HTTP 404`, `not
   valid JSON`). At start-up a tier whose manifest cannot be loaded is skipped and the next one becomes the
@@ -257,7 +258,7 @@ both):
   float, gives 1.05e-3 (sRGB) and 8.45e-4 (P3) on the installed 1k plate with default weights; the same sum
   without that rounding gives 5.56e-4 and 4.43e-4, which is what the 32-bit target measures. So the limit is
   within reach of a 16-bit sum that is rounded a single time; the engine rounds once per draw, and the
-  baked plate needs up to 116 draws (on the development plate with its 27 draws the same path measured
+  baked plate needs up to 116 draws (on the development plate, which needed 27 draws when this was measured and needs 28 now, the same path measured
   2.72e-3 and 2.24e-3, and there even a single rounding gave 2.23e-3 and 1.73e-3). The tests report the
   two cases as known limits (TAP `TODO`) with the measured error and the floor, not as passes. Only a
   WebGPU device without `float32-blendable` that drives an HDR display is affected (WebGL2 has no HDR
